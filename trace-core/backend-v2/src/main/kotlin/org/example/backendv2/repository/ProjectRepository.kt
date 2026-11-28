@@ -27,6 +27,8 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
         @Param("id") id: UUID,
     ): Project?
 
+    fun existsByManagerId(id: UUID): Boolean
+
     /**
      * Найти проект и проверить, что у пользователя есть права на упраление им
      */

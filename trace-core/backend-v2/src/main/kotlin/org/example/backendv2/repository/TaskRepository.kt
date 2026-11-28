@@ -15,4 +15,6 @@ interface TaskRepository : JpaRepository<Task, UUID> {
     ): Slice<Task>
 
     fun findByIdAndProjectId(id: UUID, projectId: UUID): Task?
+
+    fun existsByTemplateId(id: UUID): Boolean
 }

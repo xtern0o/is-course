@@ -14,6 +14,7 @@ import jakarta.persistence.UniqueConstraint
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import org.example.backendv2.dto.task_template.response.TaskParameterResponse
 import org.example.backendv2.entity.enums.ParameterType
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -60,3 +61,13 @@ class TaskParameter(
     @field:Column(nullable = false)
     var required: Boolean = false,
 )
+
+fun TaskParameter.toResponse(): TaskParameterResponse =
+    TaskParameterResponse(
+        id = requireNotNull(id),
+        name = name,
+        description = description,
+        dataType = dataType,
+        defaultValue = defaultValue,
+        required = required,
+    )
