@@ -9,8 +9,29 @@ import java.util.UUID
 @Repository
 interface ReviewRepository : JpaRepository<Review, UUID> {
 
-    @EntityGraph(attributePaths = ["reviewer"])
-    fun findBySubmissionId(submissionId: UUID, ): Review?
+    @EntityGraph(
+        attributePaths = [
+            "reviewer",
+            "submission",
+            "submission.assignment",
+            "submission.assignment.team",
+            "submission.assignment.team.project",
+            "submission.assignment.team.project.manager",
+        ],
+    )
+    fun findOneById(id: UUID): Review?
+
+    @EntityGraph(
+        attributePaths = [
+            "reviewer",
+            "submission",
+            "submission.assignment",
+            "submission.assignment.team",
+            "submission.assignment.team.project",
+            "submission.assignment.team.project.manager",
+        ],
+    )
+    fun findBySubmissionId(submissionId: UUID): Review?
 
     fun existsBySubmissionId(submissionId: UUID): Boolean
 }

@@ -207,7 +207,6 @@ class ProjectService(
         }
     }
 
-
     fun checkActive(project: Project) {
         check(project.status == ProjectStatus.ACTIVE) {
             "операция доступна только в активном проекте"

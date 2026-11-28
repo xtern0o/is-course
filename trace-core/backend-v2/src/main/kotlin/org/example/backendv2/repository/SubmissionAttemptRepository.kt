@@ -1,10 +1,12 @@
 package org.example.backendv2.repository
 
+import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.SubmissionAttempt
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
@@ -20,4 +22,15 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
     fun findFirstByAssignmentIdOrderByAttemptNumberDesc(
         assignmentId: UUID,
     ): SubmissionAttempt?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(
+        attributePaths = [
+            "assignment",
+            "assignment.team",
+            "assignment.team.project",
+            "assignment.team.project.manager",
+        ],
+    )
+    fun findOneById(id: UUID): SubmissionAttempt?
 }
