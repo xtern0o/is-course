@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.example.backendv2.dto.task.response.TaskResponse
+import org.example.backendv2.dto.task.response.TaskSummaryResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -67,6 +68,17 @@ fun Task.toResponse(): TaskResponse =
         createdBy = createdBy.toSummaryResponse(),
         title = title,
         instructions = instructions,
+        deadlineAt = deadlineAt,
+        createdAt = requireNotNull(createdAt),
+    )
+
+
+fun Task.toSummaryResponse(): TaskSummaryResponse =
+    TaskSummaryResponse(
+        id = requireNotNull(id),
+        projectId = requireNotNull(project.id),
+        templateId = requireNotNull(template.id),
+        title = title,
         deadlineAt = deadlineAt,
         createdAt = requireNotNull(createdAt),
     )

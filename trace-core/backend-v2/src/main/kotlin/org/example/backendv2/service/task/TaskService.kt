@@ -5,7 +5,6 @@ import org.example.backendv2.dto.task.request.UpdateTaskRequest
 import org.example.backendv2.dto.task.response.TaskResponse
 import org.example.backendv2.dto.task.response.TaskSummaryResponse
 import org.example.backendv2.entity.Task
-import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.TaskRepository
 import org.example.backendv2.repository.projection.toResponse
@@ -41,7 +40,7 @@ class TaskService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(project.status)
+        projectService.checkEditable(project)
 
         val template = taskTemplateService.requireById(request.templateId)
         val creator = userService.requireCurrentUser(jwt)
@@ -101,7 +100,7 @@ class TaskService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(task.project.status)
+        projectService.checkEditable(task.project)
 
         return task.apply {
             title = request.title.trim()
@@ -126,14 +125,5 @@ class TaskService(
         ) ?: throw AccessDeniedException(
             "задание не найдено или пользователь не управляет его проектом",
         )
-
-    private fun checkProjectEditable(status: ProjectStatus) {
-        check(
-            status == ProjectStatus.DRAFT ||
-                    status == ProjectStatus.ACTIVE,
-        ) {
-            "задания завершённого или архивного проекта нельзя изменять"
-        }
-    }
 
 }

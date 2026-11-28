@@ -21,10 +21,12 @@ import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.security.access.AccessDeniedException
 import java.util.UUID
 
+@Service
 class TeamService(
     private val teamRepository: TeamRepository,
     private val teamMemberRepository: TeamMemberRepository,
@@ -43,7 +45,7 @@ class TeamService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(project.status)
+        projectService.checkEditable(project)
 
         val team = Team(
             project = project,
@@ -107,7 +109,7 @@ class TeamService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(team.project.status)
+        projectService.checkEditable(team.project)
 
         return team.apply {
             name = request.name.trim()
@@ -126,7 +128,7 @@ class TeamService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(team.project.status)
+        projectService.checkEditable(team.project)
 
         team.recruitmentOpen = open
         return team.toResponse()
@@ -146,7 +148,7 @@ class TeamService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(team.project.status)
+        projectService.checkEditable(team.project)
 
         val user = userService.requireById(userId)
         addMemberToTeam(team, user)
@@ -168,7 +170,7 @@ class TeamService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        checkProjectEditable(team.project.status)
+        projectService.checkEditable(team.project)
         removeMemberFromTeam(teamId, userId)
     }
 
@@ -202,7 +204,7 @@ class TeamService(
             "перемещать пользователя можно только между командами одного проекта"
         }
 
-        checkProjectEditable(sourceTeam.project.status)
+        projectService.checkEditable(sourceTeam.project)
 
         val user = userService.requireById(userId)
 
@@ -239,6 +241,23 @@ class TeamService(
             "команда не найдена или пользователь не управляет её проектом",
         )
 
+    fun checkMemberOrManagerAccess(
+        team: Team,
+        ssoSubject: String,
+    ) {
+        val manager = team.project.manager.ssoSubject == ssoSubject
+        val member = teamMemberRepository.existsByTeamIdAndUserSsoSubject(
+            teamId = requireNotNull(team.id),
+            ssoSubject = ssoSubject,
+        )
+
+        if (!manager && !member) {
+            throw AccessDeniedException(
+                "команда недоступна пользователю",
+            )
+        }
+    }
+
 
     private fun requireVisibleTeam(
         id: UUID,
@@ -256,15 +275,6 @@ class TeamService(
         }
 
         return team
-    }
-
-    private fun checkProjectEditable(status: ProjectStatus) {
-        check(
-            status == ProjectStatus.DRAFT ||
-                    status == ProjectStatus.ACTIVE,
-        ) {
-            "команды завершённого или архивного проекта нельзя изменять"
-        }
     }
 
     private fun addMemberToTeam(

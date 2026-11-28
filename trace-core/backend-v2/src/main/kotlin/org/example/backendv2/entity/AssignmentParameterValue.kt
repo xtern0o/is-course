@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import org.example.backendv2.dto.assignment.response.AssignmentParameterValueResponse
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
 import java.util.UUID
@@ -46,3 +47,9 @@ class AssignmentParameterValue(
     @field:Column(nullable = false, columnDefinition = "text")
     var value: String,
 )
+
+fun AssignmentParameterValue.toResponse(): AssignmentParameterValueResponse =
+    AssignmentParameterValueResponse(
+        parameter = parameter.toResponse(),
+        value = value,
+    )

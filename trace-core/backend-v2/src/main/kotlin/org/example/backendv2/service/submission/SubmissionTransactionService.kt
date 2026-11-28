@@ -5,25 +5,30 @@ import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
 import org.example.backendv2.entity.SubmissionAttempt
 import org.example.backendv2.entity.enums.AssignmentStatus
-import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.SubmissionAttachmentRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TeamMemberRepository
+import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.storage.StoredObject
+import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
+import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
+@Service
 class SubmissionTransactionService(
     private val assignmentRepository: AssignmentRepository,
     private val submissionAttemptRepository: SubmissionAttemptRepository,
     private val submissionAttachmentRepository: SubmissionAttachmentRepository,
     private val teamMemberRepository: TeamMemberRepository,
+    private val projectService: ProjectService,
+    private val teamService: TeamService,
     private val userService: UserService,
 ) {
     @Transactional(readOnly = true)
@@ -213,9 +218,7 @@ class SubmissionTransactionService(
         assignment: Assignment,
         authorId: UUID,
     ) {
-        check(assignment.team.project.status == ProjectStatus.ACTIVE) {
-            "сдавать задания можно только в активном проекте"
-        }
+        projectService.checkActive(assignment.team.project)
 
         val teamId = requireNotNull(assignment.team.id)
 
@@ -233,19 +236,9 @@ class SubmissionTransactionService(
         assignment: Assignment,
         ssoSubject: String,
     ) {
-        val teamId = requireNotNull(assignment.team.id)
-
-        val member = teamMemberRepository.existsByTeamIdAndUserSsoSubject(
-            teamId = teamId,
-            ssoSubject = ssoSubject
+        teamService.checkMemberOrManagerAccess(
+            team = assignment.team,
+            ssoSubject = ssoSubject,
         )
-
-        val manager = assignment.team.project.manager.ssoSubject == ssoSubject
-
-        if (!member && !manager) {
-            throw AccessDeniedException(
-                "история сдачи недоступна пользователю",
-            )
-        }
     }
 }

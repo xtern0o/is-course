@@ -24,6 +24,7 @@ import java.time.Instant
 import java.util.UUID
 
 
+@Service
 class ProjectService(
     private val projectRepository: ProjectRepository,
     private val userService: UserService,
@@ -197,7 +198,7 @@ class ProjectService(
             "проект не найден или пользователь не является его управляющим",
         )
 
-    private fun checkEditable(project: Project) {
+    fun checkEditable(project: Project) {
         check(
             project.status == ProjectStatus.DRAFT ||
                     project.status == ProjectStatus.ACTIVE,
@@ -206,4 +207,21 @@ class ProjectService(
         }
     }
 
+
+    fun checkActive(project: Project) {
+        check(project.status == ProjectStatus.ACTIVE) {
+            "операция доступна только в активном проекте"
+        }
+    }
+
+    fun checkManaged(
+        project: Project,
+        ssoSubject: String,
+    ) {
+        if (project.manager.ssoSubject != ssoSubject) {
+            throw AccessDeniedException(
+                "операция доступна только управляющему проектом",
+            )
+        }
+    }
 }

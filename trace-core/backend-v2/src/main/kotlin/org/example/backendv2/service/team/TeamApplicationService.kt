@@ -5,7 +5,6 @@ import org.example.backendv2.dto.team_application.request.RejectTeamApplicationR
 import org.example.backendv2.dto.team_application.response.TeamApplicationResponse
 import org.example.backendv2.entity.TeamApplication
 import org.example.backendv2.entity.enums.ApplicationStatus
-import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.TeamApplicationRepository
 import org.example.backendv2.repository.TeamMemberRepository
@@ -15,7 +14,6 @@ import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
-import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -46,9 +44,7 @@ class TeamApplicationService(
         val applicant = userService.requireCurrentUser(jwt)
         val applicantId = requireNotNull(applicant.id)
 
-        check(team.project.status == ProjectStatus.ACTIVE) {
-            "подать заявку можно только в команду активного проекта"
-        }
+        projectService.checkActive(team.project)
 
         check(team.recruitmentOpen) {
             "набор в команду закрыт"
@@ -179,9 +175,7 @@ class TeamApplicationService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        check(application.team.project.status == ProjectStatus.ACTIVE) {
-            "принять заявку можно только в активном проекте"
-        }
+        projectService.checkActive(application.team.project)
 
         val reviewer = userService.requireCurrentUser(jwt)
 
@@ -228,11 +222,10 @@ class TeamApplicationService(
                 "заявка с id=$id не найдена",
             )
 
-        if (application.team.project.manager.ssoSubject != ssoSubject) {
-            throw AccessDeniedException(
-                "рассматривать заявку может только управляющий проектом",
-            )
-        }
+        projectService.checkManaged(
+            project = application.team.project,
+            ssoSubject = ssoSubject,
+        )
 
         check(application.status == ApplicationStatus.PENDING) {
             "заявка уже рассмотрена"
