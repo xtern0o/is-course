@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
+import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -55,3 +56,17 @@ class SubmissionAttempt(
     @field:Column(name = "submitted_at", nullable = false, updatable = false)
     var submittedAt: Instant? = null,
 )
+
+
+fun SubmissionAttempt.toResponse(
+    attachments: List<SubmissionAttachment>,
+): SubmissionResponse =
+    SubmissionResponse(
+        id = requireNotNull(id),
+        assignmentId = requireNotNull(assignment.id),
+        submittedBy = submittedBy.toSummaryResponse(),
+        attemptNumber = attemptNumber,
+        content = content,
+        attachments = attachments.map(SubmissionAttachment::toResponse),
+        submittedAt = requireNotNull(submittedAt),
+    )

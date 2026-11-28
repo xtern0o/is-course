@@ -67,4 +67,9 @@ interface TeamMemberRepository : JpaRepository<TeamMember, UUID> {
         @Param("ssoSubject") ssoSubject: String,
         pageable: Pageable,
     ): Slice<TeamSummaryProjection>
+
+    fun existsByTeamIdAndUserSsoSubject(
+        teamId: UUID,
+        ssoSubject: String,
+    ): Boolean
 }

@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import org.example.backendv2.dto.submission.response.SubmissionAttachmentResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -55,3 +56,12 @@ class SubmissionAttachment(
     @field:Column(name = "uploaded_at", nullable = false, updatable = false)
     var uploadedAt: Instant? = null,
 )
+
+fun SubmissionAttachment.toResponse(): SubmissionAttachmentResponse =
+    SubmissionAttachmentResponse(
+        id = requireNotNull(id),
+        originalName = originalName,
+        contentType = mimeType,
+        sizeBytes = sizeBytes,
+        uploadedAt = requireNotNull(uploadedAt),
+    )

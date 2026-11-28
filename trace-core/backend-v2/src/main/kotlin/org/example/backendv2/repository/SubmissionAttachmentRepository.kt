@@ -7,8 +7,11 @@ import java.util.UUID
 
 @Repository
 interface SubmissionAttachmentRepository : JpaRepository<SubmissionAttachment, UUID> {
-
     fun findAllBySubmissionIdOrderByUploadedAtAsc(submissionId: UUID, ): List<SubmissionAttachment>
 
     fun findByObjectKey(objectKey: String): SubmissionAttachment?
+
+    fun findAllBySubmissionIdInOrderByUploadedAtAsc(
+        submissionIds: Collection<UUID>,
+    ): List<SubmissionAttachment>
 }
