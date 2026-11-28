@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import org.example.backendv2.dto.task.response.TaskResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -57,3 +58,15 @@ class Task(
     @field:Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,
 )
+
+fun Task.toResponse(): TaskResponse =
+    TaskResponse(
+        id = requireNotNull(id),
+        projectId = requireNotNull(project.id),
+        template = template.toSummaryResponse(),
+        createdBy = createdBy.toSummaryResponse(),
+        title = title,
+        instructions = instructions,
+        deadlineAt = deadlineAt,
+        createdAt = requireNotNull(createdAt),
+    )
