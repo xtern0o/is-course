@@ -14,8 +14,68 @@ import java.util.UUID
 @Repository
 interface TeamApplicationRepository : JpaRepository<TeamApplication, UUID> {
 
-    @EntityGraph(attributePaths = ["applicant"])
-    fun findAllByTeamIdAndStatusOrderByCreatedAtAsc(
+    @EntityGraph(
+        attributePaths = [
+            "team",
+            "team.project",
+            "applicant",
+            "reviewedBy",
+        ],
+    )
+    fun findAllByApplicantSsoSubjectOrderByCreatedAtDesc(
+        ssoSubject: String,
+        pageable: Pageable,
+    ): Slice<TeamApplication>
+
+    @EntityGraph(
+        attributePaths = [
+            "team",
+            "team.project",
+            "applicant",
+            "reviewedBy",
+        ],
+    )
+    fun findAllByTeamProjectIdOrderByCreatedAtDesc(
+        projectId: UUID,
+        pageable: Pageable,
+    ): Slice<TeamApplication>
+
+    @EntityGraph(
+        attributePaths = [
+            "team",
+            "team.project",
+            "applicant",
+            "reviewedBy",
+        ],
+    )
+    fun findAllByTeamProjectIdAndStatusOrderByCreatedAtDesc(
+        projectId: UUID,
+        status: ApplicationStatus,
+        pageable: Pageable,
+    ): Slice<TeamApplication>
+
+    @EntityGraph(
+        attributePaths = [
+            "team",
+            "team.project",
+            "applicant",
+            "reviewedBy",
+        ],
+    )
+    fun findAllByTeamIdOrderByCreatedAtDesc(
+        teamId: UUID,
+        pageable: Pageable,
+    ): Slice<TeamApplication>
+
+    @EntityGraph(
+        attributePaths = [
+            "team",
+            "team.project",
+            "applicant",
+            "reviewedBy",
+        ],
+    )
+    fun findAllByTeamIdAndStatusOrderByCreatedAtDesc(
         teamId: UUID,
         status: ApplicationStatus,
         pageable: Pageable,

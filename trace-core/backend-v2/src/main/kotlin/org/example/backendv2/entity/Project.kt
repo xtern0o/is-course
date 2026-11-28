@@ -19,6 +19,7 @@ import org.example.backendv2.entity.enums.ProjectType
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
+import org.springframework.data.annotation.Version
 import java.time.Instant
 import java.util.UUID
 
@@ -62,6 +63,10 @@ class Project(
 
     @field:Column(name = "completed_at")
     var completedAt: Instant? = null,
+
+    @field:Version
+    @field:Column(nullable = false)
+    var version: Long = 0,
 )
 
 fun Project.toResponse(): ProjectResponse =

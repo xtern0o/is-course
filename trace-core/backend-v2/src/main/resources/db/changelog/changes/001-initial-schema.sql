@@ -30,6 +30,7 @@ CREATE TABLE project (
     manager_id UUID NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     completed_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,
 
     CONSTRAINT fk_project_manager
         FOREIGN KEY (manager_id) REFERENCES app_user(id) ON DELETE RESTRICT,
@@ -83,7 +84,8 @@ CREATE TABLE team_application (
     team_id UUID NOT NULL,
     applicant_id UUID NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
-    comment TEXT,
+    message TEXT,
+    review_comment TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     reviewed_at TIMESTAMPTZ,
     reviewed_by UUID,

@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.validation.constraints.NotNull
+import org.example.backendv2.dto.team_application.response.TeamApplicationResponse
 import org.example.backendv2.entity.enums.ApplicationStatus
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
@@ -42,7 +43,10 @@ class TeamApplication(
     var status: ApplicationStatus = ApplicationStatus.PENDING,
 
     @field:Column(columnDefinition = "text")
-    var comment: String? = null,
+    var message: String? = null,
+
+    @field:Column(name = "review_comment", columnDefinition = "text")
+    var reviewComment: String? = null,
 
     @field:CreationTimestamp
     @field:Column(name = "created_at", nullable = false, updatable = false)
@@ -55,3 +59,16 @@ class TeamApplication(
     @field:JoinColumn(name = "reviewed_by")
     var reviewedBy: User? = null,
 )
+
+fun TeamApplication.toResponse(): TeamApplicationResponse =
+    TeamApplicationResponse(
+        id = requireNotNull(id),
+        team = team.toSummaryResponse(),
+        applicant = applicant.toSummaryResponse(),
+        status = status,
+        message = message,
+        reviewComment = reviewComment,
+        createdAt = requireNotNull(createdAt),
+        reviewedAt = reviewedAt,
+        reviewedBy = reviewedBy?.toSummaryResponse(),
+    )

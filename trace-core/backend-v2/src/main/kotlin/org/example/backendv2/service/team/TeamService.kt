@@ -59,8 +59,7 @@ class TeamService(
         id: UUID,
         jwt: Jwt,
     ): TeamResponse =
-        requireVisibleTeam(id, jwtService.getSubject(jwt))
-            .toResponse()
+        requireVisibleTeam(id, jwtService.getSubject(jwt)).toResponse()
 
     @Transactional(readOnly = true)
     fun getByProjectId(
