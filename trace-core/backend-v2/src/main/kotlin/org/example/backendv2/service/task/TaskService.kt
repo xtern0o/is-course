@@ -15,6 +15,7 @@ import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,6 +29,7 @@ class TaskService(
     private val userService: UserService,
     private val jwtService: JwtService,
 ) {
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     fun create(
         projectId: UUID,
@@ -87,6 +89,7 @@ class TaskService(
             .map { it.toResponse() }
     }
 
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     fun update(
         id: UUID,
