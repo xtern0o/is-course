@@ -26,13 +26,15 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
+
     implementation(platform("io.awspring.cloud:spring-cloud-aws-dependencies:4.2.0"))
     implementation("io.awspring.cloud:spring-cloud-aws-starter-s3")
 
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
 
-    implementation("org.liquibase:liquibase-core")
+    implementation("org.springframework.boot:spring-boot-starter-liquibase")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

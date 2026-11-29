@@ -13,7 +13,6 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.PositiveOrZero
 import jakarta.validation.constraints.Size
-import org.example.backendv2.dto.milestone.response.ProjectMilestoneResponse
 import org.example.backendv2.dto.project_milestone.response.ProjectMilestoneResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator

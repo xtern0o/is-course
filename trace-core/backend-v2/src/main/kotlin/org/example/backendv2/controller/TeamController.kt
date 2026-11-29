@@ -131,8 +131,7 @@ class TeamController(
         @PathVariable targetTeamId: UUID,
         @PathVariable userId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ): UserSummaryResponse =
-        teamService.moveMember(
+    ): UserSummaryResponse = teamService.moveMember(
             sourceTeamId = sourceTeamId,
             targetTeamId = targetTeamId,
             userId = userId,

@@ -29,7 +29,16 @@ class SecurityConfig {
             }
 
             authorizeHttpRequests {
-                authorize(DispatcherTypeRequestMatcher(DispatcherType.ERROR), permitAll)
+                authorize(
+                    DispatcherTypeRequestMatcher(DispatcherType.ERROR),
+                    permitAll,
+                )
+
+                // swagger
+                authorize("/v3/api-docs/**", permitAll)
+                authorize("/swagger-ui/**", permitAll)
+                authorize("/swagger-ui.html", permitAll)
+
                 authorize("/api/**", authenticated)
                 authorize(anyRequest, denyAll)
             }
