@@ -245,13 +245,14 @@ class TeamService(
         team: Team,
         ssoSubject: String,
     ) {
-        val manager = team.project.manager.ssoSubject == ssoSubject
+        if (team.project.manager.ssoSubject == ssoSubject) return // manager
+
         val member = teamMemberRepository.existsByTeamIdAndUserSsoSubject(
             teamId = requireNotNull(team.id),
             ssoSubject = ssoSubject,
         )
 
-        if (!manager && !member) {
+        if (!member) {
             throw AccessDeniedException(
                 "команда недоступна пользователю",
             )
