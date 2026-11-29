@@ -2,29 +2,42 @@ services:
   postgres:
     image: postgres:18
     environment:
-      POSTGRES_DB: trace
-      POSTGRES_USER: trace
-      POSTGRES_PASSWORD: trace-local
-    ports: [ "127.0.0.1:55432:5432" ]
-    volumes: [ "trace-postgres:/var/lib/postgresql" ]
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    volumes:
+      - trace-postgres:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.3.3
     command: [ "start-dev", "--import-realm" ]
-    ports: [ "127.0.0.1:8180:8080" ]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT}:8080"
     volumes:
       - trace-keycloak:/opt/keycloak/data
       - ./infra/trace-realm.json:/opt/keycloak/data/import/trace-realm.json:ro
-      - ./infra/theme/trace:/opt/keycloak/themes/trace:ro
+    restart: unless-stopped
 
   s3:
     image: docker.io/pgsty/silo
     command: [ "server", "/data", "--console-address", ":9001" ]
     environment:
-      MINIO_ROOT_USER: trace
-      MINIO_ROOT_PASSWORD: trace-local
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:${S3_API_PORT}:9000"
+      - "127.0.0.1:${S3_CONSOLE_PORT}:9001"
     volumes:
       - trace-s3:/data
     healthcheck:
@@ -37,18 +50,43 @@ services:
 
   s3-init:
     image: docker.io/pgsty/mc
+    entrypoint: [ "/bin/sh", "/init.sh" ]
+    environment:
+      MINIO_ENDPOINT: http://s3:9000
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      MINIO_BUCKET: ${S3_BUCKET}
+    volumes:
+      - ./infra/s3/init.sh:/init.sh:ro
     depends_on:
       s3:
         condition: service_healthy
-    volumes:
-      - ./infra/s3/init.sh:/init.sh:ro
-    environment:
-      MINIO_ENDPOINT: http://s3:9000
-      MINIO_ROOT_USER: trace
-      MINIO_ROOT_PASSWORD: trace-local
-      MINIO_BUCKET: trace-attachments
-    entrypoint: [ "/bin/sh", "/init.sh" ]
     restart: "no"
+
+  backend:
+    build:
+      context: ./backend-v2
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI}
+      S3_ENDPOINT: http://s3:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_REGION: ${S3_REGION}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      s3-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
 volumes:
   trace-postgres:

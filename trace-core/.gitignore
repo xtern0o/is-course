@@ -6,3 +6,7 @@ backend/src/main/resources/static/
 .idea/
 *.iml
 backend/data/
+
+.env
+.env.*
+!.env.example
