@@ -1,0 +1,143 @@
+package org.example.backendv2.service.task
+
+import org.example.backendv2.dto.announcement.request.CreateAnnouncementRequest
+import org.example.backendv2.dto.announcement.response.AnnouncementResponse
+import org.example.backendv2.entity.Announcement
+import org.example.backendv2.entity.Task
+import org.example.backendv2.entity.toResponse
+import org.example.backendv2.repository.AnnouncementRepository
+import org.example.backendv2.repository.TeamMemberRepository
+import org.example.backendv2.service.jwt.JwtService
+import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.task.TaskService
+import org.example.backendv2.service.user.UserService
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+@Service
+class AnnouncementService(
+    private val announcementRepository: AnnouncementRepository,
+    private val teamMemberRepository: TeamMemberRepository,
+    private val taskService: TaskService,
+    private val projectService: ProjectService,
+    private val userService: UserService,
+    private val jwtService: JwtService,
+) {
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun create(
+        taskId: UUID,
+        request: CreateAnnouncementRequest,
+        jwt: Jwt,
+    ): AnnouncementResponse {
+        val task = taskService.requireById(taskId)
+        val ssoSubject = jwtService.getSubject(jwt)
+
+        checkCanPublish(
+            task = task,
+            ssoSubject = ssoSubject,
+        )
+
+        projectService.checkActive(task.project)
+
+        val announcement = Announcement(
+            task = task,
+            author = userService.requireCurrentUser(jwt),
+            title = request.title.trim(),
+            content = request.content.trim(),
+        )
+
+        return announcementRepository
+            .save(announcement)
+            .toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getById(
+        id: UUID,
+        jwt: Jwt,
+    ): AnnouncementResponse {
+        val announcement = announcementRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "объявление с id=$id не найдено",
+            )
+
+        checkCanRead(
+            task = announcement.task,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        return announcement.toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getByTaskId(
+        taskId: UUID,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<AnnouncementResponse> {
+        val task = taskService.requireById(taskId)
+
+        checkCanRead(
+            task = task,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        return announcementRepository
+            .findAllByTaskIdOrderByCreatedAtDesc(
+                taskId = taskId,
+                pageable = pageable,
+            )
+            .map { it.toResponse() }
+    }
+
+    /**
+     * publish может только менеджер проекта
+     */
+    private fun checkCanPublish(
+        task: Task,
+        ssoSubject: String,
+    ) {
+        val creator = task.createdBy.ssoSubject == ssoSubject
+        val manager = task.project.manager.ssoSubject == ssoSubject
+
+        if (!creator && !manager) {
+            throw AccessDeniedException(
+                "публиковать объявления может только создатель задания " +
+                        "или управляющий проектом",
+            )
+        }
+    }
+
+    /**
+     * read может участник и менеджер
+     */
+    private fun checkCanRead(
+        task: Task,
+        ssoSubject: String,
+    ) {
+        val creator = task.createdBy.ssoSubject == ssoSubject
+        val manager = task.project.manager.ssoSubject == ssoSubject
+
+        if (creator || manager) return
+
+        val assignedTeamMember = teamMemberRepository.existsByTaskIdAndUserSsoSubject(
+            taskId = requireNotNull(task.id),
+            ssoSubject = ssoSubject,
+        )
+
+        if (!assignedTeamMember) {
+            throw AccessDeniedException(
+                "объявления задания недоступны пользователю",
+            )
+        }
+    }
+}

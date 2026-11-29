@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -51,3 +52,14 @@ class DiscussionMessage(
     @field:Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,
 )
+
+fun DiscussionMessage.toResponse(): DiscussionMessageResponse =
+    DiscussionMessageResponse(
+        id = requireNotNull(id),
+        assignmentId = requireNotNull(assignment.id),
+        author = author.toSummaryResponse(),
+        submissionId = submission?.id,
+        reviewId = review?.id,
+        content = content,
+        createdAt = requireNotNull(createdAt),
+    )

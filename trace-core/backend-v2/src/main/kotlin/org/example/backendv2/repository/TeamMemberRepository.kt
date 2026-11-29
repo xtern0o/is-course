@@ -72,4 +72,24 @@ interface TeamMemberRepository : JpaRepository<TeamMember, UUID> {
         teamId: UUID,
         ssoSubject: String,
     ): Boolean
+
+    /**
+     * состоит ли пользователь хотя бы в одной команде, которой назначено задание
+     */
+    @Query(
+        """
+    select case when count(member) > 0 then true else false end
+    from TeamMember member
+    where member.user.ssoSubject = :ssoSubject
+      and member.team.id in (
+          select assignment.team.id
+          from Assignment assignment
+          where assignment.task.id = :taskId
+      )
+    """,
+    )
+    fun existsByTaskIdAndUserSsoSubject(
+        @Param("taskId") taskId: UUID,
+        @Param("ssoSubject") ssoSubject: String,
+    ): Boolean
 }

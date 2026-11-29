@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import org.example.backendv2.dto.announcement.response.AnnouncementResponse
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -49,3 +50,13 @@ class Announcement(
     @field:Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,
 )
+
+fun Announcement.toResponse(): AnnouncementResponse =
+    AnnouncementResponse(
+        id = requireNotNull(id),
+        taskId = requireNotNull(task.id),
+        author = author.toSummaryResponse(),
+        title = title,
+        content = content,
+        createdAt = requireNotNull(createdAt),
+    )

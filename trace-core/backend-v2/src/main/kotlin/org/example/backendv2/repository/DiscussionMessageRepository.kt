@@ -9,11 +9,23 @@ import org.springframework.stereotype.Repository
 import java.util.UUID
 
 @Repository
-interface DiscussionMessageRepository : JpaRepository<DiscussionMessage, UUID> {
+interface DiscussionMessageRepository :
+    JpaRepository<DiscussionMessage, UUID> {
 
     @EntityGraph(attributePaths = ["author"])
     fun findAllByAssignmentIdOrderByCreatedAtDesc(
         assignmentId: UUID,
         pageable: Pageable,
     ): Slice<DiscussionMessage>
+
+    @EntityGraph(
+        attributePaths = [
+            "author",
+            "assignment",
+            "assignment.team",
+            "assignment.team.project",
+            "assignment.team.project.manager",
+        ],
+    )
+    fun findOneById(id: UUID): DiscussionMessage?
 }
