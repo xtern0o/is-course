@@ -26,7 +26,7 @@ services:
       - "127.0.0.1:${KEYCLOAK_PORT}:8080"
     volumes:
       - trace-keycloak:/opt/keycloak/data
-      - ./infra/trace-realm.json:/opt/keycloak/data/import/trace-realm.json:ro
+      - ./infra/keycloak/trace-realm.json:/opt/keycloak/data/import/trace-realm.json:ro
     restart: unless-stopped
 
   s3:
