@@ -11,3 +11,6 @@ databaseChangeLog:
   - include:
       file: changes/004-project-milestones.sql
       relativeToChangelogFile: true
+  - include:
+      file: 005-user-search-indexes.sql
+      relativeToChangelogFile: true
