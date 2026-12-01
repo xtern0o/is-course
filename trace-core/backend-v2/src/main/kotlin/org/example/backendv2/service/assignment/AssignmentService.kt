@@ -2,6 +2,7 @@ package org.example.backendv2.service.assignment
 
 import org.example.backendv2.dto.assignment.request.UpsertAssignmentRequest
 import org.example.backendv2.dto.assignment.response.AssignmentResponse
+import org.example.backendv2.dto.assignment.response.AssignmentSummaryResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.AssignmentParameterValue
 import org.example.backendv2.entity.TaskParameter
@@ -10,16 +11,20 @@ import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentParameterValueRepository
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.TaskParameterRepository
+import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.task.TaskService
 import org.example.backendv2.service.team.TeamService
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
+import org.springframework.data.domain.Sort
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 import java.util.UUID
 
 @Service
@@ -162,6 +167,30 @@ class AssignmentService(
                 )
             }
 
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getCurrentUserAssignments(
+        statuses: Set<AssignmentStatus>?,
+        projectId: UUID?,
+        deadlineBefore: Instant?,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<AssignmentSummaryResponse> {
+        val effectiveStatuses = statuses
+            ?.takeIf { it.isNotEmpty() }
+            ?: AssignmentStatus.entries.toSet()
+
+        return assignmentRepository
+            .findCurrentUserAssignments(
+                ssoSubject = jwtService.getSubject(jwt),
+                statuses = effectiveStatuses,
+                projectId = projectId,
+                deadlineBefore = deadlineBefore,
+                pageable = normalizeCurrentUserPageable(pageable),
+            )
+            .map { it.toResponse() }
+    }
+
     private fun resolveParameterValues(
         assignment: Assignment,
         parameters: List<TaskParameter>,
@@ -211,6 +240,50 @@ class AssignmentService(
                 )
             }
         }
+    }
+
+    /**
+     * Защите сортировки от слишком большой страницы и разрешает сортирвоку только по известным полям
+     * Также задает сортировку по-умолчанию
+     */
+    private fun normalizeCurrentUserPageable(
+        pageable: Pageable,
+    ): Pageable {
+        require(pageable.pageSize <= 100) {
+            "размер страницы не может превышать 100 элементов"
+        }
+
+        val sort = if (pageable.sort.isUnsorted) {
+            Sort.by(
+                Sort.Order.asc("task.deadlineAt"),
+                Sort.Order.desc("assignedAt"),
+            )
+        } else {
+            Sort.by(
+                pageable.sort.toList().map { order ->
+                    val property = when (order.property) {
+                        "deadlineAt" -> "task.deadlineAt"
+
+                        "assignedAt",
+                        "completedAt",
+                        "status",
+                            -> order.property
+
+                        else -> throw IllegalArgumentException(
+                            "сортировка по полю '${order.property}' не поддерживается",
+                        )
+                    }
+
+                    order.withProperty(property)
+                },
+            )
+        }
+
+        return PageRequest.of(
+            pageable.pageNumber,
+            pageable.pageSize,
+            sort,
+        )
     }
 
     private fun attachParameterValues(
