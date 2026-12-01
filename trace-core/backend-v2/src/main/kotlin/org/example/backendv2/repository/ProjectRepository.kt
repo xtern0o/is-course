@@ -47,4 +47,30 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
         ssoSubject: String,
         pageable: Pageable,
     ): Slice<ProjectSummaryProjection>
+
+    @Query(
+        """
+        select
+            project.id as id,
+            project.name as name,
+            project.description as description,
+            project.type as type,
+            project.status as status,
+            project.createdAt as createdAt
+        from Project project
+        where project.status <> :excludedStatus
+          and exists (
+              select member.id
+              from TeamMember member
+              where member.team.project = project
+                and member.user.ssoSubject = :ssoSubject
+          )
+        order by project.createdAt desc
+        """,
+    )
+    fun findParticipatingByUserSsoSubject(
+        @Param("ssoSubject") ssoSubject: String,
+        @Param("excludedStatus") excludedStatus: ProjectStatus,
+        pageable: Pageable,
+    ): Slice<ProjectSummaryProjection>
 }
