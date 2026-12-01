@@ -3,7 +3,12 @@ package org.example.backendv2.controller
 import jakarta.validation.Valid
 import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
 import org.example.backendv2.dto.review.response.ReviewResponse
+import org.example.backendv2.dto.review.response.ReviewSummaryResponse
+import org.example.backendv2.entity.enums.ReviewDecision
 import org.example.backendv2.service.review.ReviewService
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
+import org.springframework.data.web.PageableDefault
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -12,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
@@ -32,6 +38,33 @@ class ReviewController(
         @AuthenticationPrincipal jwt: Jwt,
     ): ReviewResponse =
         reviewService.review(submissionId, request, jwt)
+
+    /**
+     * Получить проверки текущего пользователя
+     */
+    @GetMapping("/me")
+    fun getCurrentUserReviews(
+        @RequestParam(required = false)
+        projectId: UUID?,
+
+        @RequestParam(required = false)
+        teamId: UUID?,
+
+        @RequestParam(required = false)
+        decision: ReviewDecision?,
+
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+
+        @AuthenticationPrincipal jwt: Jwt,
+    ): Slice<ReviewSummaryResponse> =
+        reviewService.getCurrentUserReviews(
+            projectId = projectId,
+            teamId = teamId,
+            decision = decision,
+            pageable = pageable,
+            jwt = jwt,
+        )
 
     /**
      * Получить результат проверки
