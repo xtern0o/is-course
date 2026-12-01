@@ -3,8 +3,6 @@ package org.example.backendv2.service.submission
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
-import org.example.backendv2.entity.SubmissionAttempt
-import org.example.backendv2.entity.enums.AssignmentStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.SubmissionAttachmentRepository
@@ -13,7 +11,6 @@ import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.storage.StoredObject
 import org.example.backendv2.service.team.TeamService
-import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
@@ -29,7 +26,6 @@ class SubmissionTransactionService(
     private val teamMemberRepository: TeamMemberRepository,
     private val projectService: ProjectService,
     private val teamService: TeamService,
-    private val userService: UserService,
 ) {
     @Transactional(readOnly = true)
     fun checkCanSubmit(
@@ -57,34 +53,16 @@ class SubmissionTransactionService(
         content: String?,
         storedObjects: List<StoredObject>,
     ): SubmissionResponse {
-
-        // тут блокируется только одно назначение и только на время короткой
-        // транзакции БД, S3 посылка к этому моменту уже успешно завершена
-        val assignment = assignmentRepository.findOneById(assignmentId)
-            ?: throw NoSuchElementException(
-                "назначение с id=$assignmentId не найдено",
-            )
-
-        // повторно проверяем, мало ли пользователя во время загрузки
-        // удалили из команды или проекта
-        checkSubmissionAllowed(assignment, authorId)
-
-        val author = userService.requireById(authorId)
-
-        val nextAttemptNumber = submissionAttemptRepository
-            .findFirstByAssignmentIdOrderByAttemptNumberDesc(assignmentId)
-            ?.attemptNumber
-            ?.plus(1)
-            ?: 1
-
-        val submission = submissionAttemptRepository.save(
-            SubmissionAttempt(
-                assignment = assignment,
-                submittedBy = author,
-                attemptNumber = nextAttemptNumber,
-                content = content,
-            ),
+        val submissionId = submissionAttemptRepository.submitTask(
+            assignmentId = assignmentId,
+            submittedBy = authorId,
+            content = content,
         )
+
+        val submission = submissionAttemptRepository.findOneById(submissionId)
+            ?: throw NoSuchElementException(
+                "созданная попытка сдачи с id=$submissionId не найдена",
+            )
 
         val attachments = storedObjects.map { storedObject ->
             SubmissionAttachment(
@@ -94,11 +72,6 @@ class SubmissionTransactionService(
                 mimeType = storedObject.contentType,
                 sizeBytes = storedObject.sizeBytes,
             )
-        }
-
-        assignment.apply {
-            status = AssignmentStatus.SUBMITTED
-            completedAt = null
         }
 
         submissionAttachmentRepository.saveAllAndFlush(attachments)

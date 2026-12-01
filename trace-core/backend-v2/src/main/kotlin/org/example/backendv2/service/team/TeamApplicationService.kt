@@ -18,7 +18,6 @@ import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Instant
 import java.util.UUID
 
 @Service
@@ -170,67 +169,40 @@ class TeamApplicationService(
         id: UUID,
         jwt: Jwt,
     ): TeamApplicationResponse {
-        val application = requirePendingManagedApplication(
-            id = id,
-            ssoSubject = jwtService.getSubject(jwt),
-        )
-
-        projectService.checkActive(application.team.project)
-
         val reviewer = userService.requireCurrentUser(jwt)
 
-        teamService.addMember(
-            teamId = requireNotNull(application.team.id),
-            userId = requireNotNull(application.applicant.id),
-            jwt = jwt,
+        teamApplicationRepository.reviewTeamApplication(
+            applicationId = id,
+            reviewerId = requireNotNull(reviewer.id),
+            decision = ApplicationStatus.ACCEPTED.name,
+            reviewComment = null,
         )
 
-        return application.apply {
-            status = ApplicationStatus.ACCEPTED
-            reviewedAt = Instant.now()
-            reviewedBy = reviewer
-        }.toResponse()
+        return requireById(id).toResponse()
     }
 
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     fun reject(
         id: UUID,
         jwt: Jwt,
         request: RejectTeamApplicationRequest,
     ): TeamApplicationResponse {
-        val application = requirePendingManagedApplication(
-            id = id,
-            ssoSubject = jwtService.getSubject(jwt),
-        )
-
         val reviewer = userService.requireCurrentUser(jwt)
 
-        return application.apply {
-            status = ApplicationStatus.REJECTED
-            reviewComment = request.reviewComment?.trim()
-            reviewedAt = Instant.now()
-            reviewedBy = reviewer
-        }.toResponse()
+        teamApplicationRepository.reviewTeamApplication(
+            applicationId = id,
+            reviewerId = requireNotNull(reviewer.id),
+            decision = ApplicationStatus.REJECTED.name,
+            reviewComment = request.reviewComment,
+        )
+
+        return requireById(id).toResponse()
     }
 
-    private fun requirePendingManagedApplication(
-        id: UUID,
-        ssoSubject: String,
-    ): TeamApplication {
-        val application = teamApplicationRepository.findOneById(id)
+    private fun requireById(id: UUID) =
+        teamApplicationRepository.findOneById(id)
             ?: throw NoSuchElementException(
                 "заявка с id=$id не найдена",
             )
-
-        projectService.checkManaged(
-            project = application.team.project,
-            ssoSubject = ssoSubject,
-        )
-
-        check(application.status == ApplicationStatus.PENDING) {
-            "заявка уже рассмотрена"
-        }
-
-        return application
-    }
 }

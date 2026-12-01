@@ -21,10 +21,6 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
         pageable: Pageable,
     ): Slice<SubmissionAttempt>
 
-    fun findFirstByAssignmentIdOrderByAttemptNumberDesc(
-        assignmentId: UUID,
-    ): SubmissionAttempt?
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(
         attributePaths = [
