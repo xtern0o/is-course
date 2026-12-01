@@ -1,6 +1,8 @@
 app:
   s3:
     attachments-bucket: ${S3_BUCKET:trace-attachments}
+  sse:
+    timeout: 4m
 
 spring:
   application:
