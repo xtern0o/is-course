@@ -7,6 +7,8 @@ import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
@@ -33,4 +35,28 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
         ],
     )
     fun findOneById(id: UUID): SubmissionAttempt?
+
+    /**
+     * Атомарно создать следующую попытку сдачи
+     */
+    @Query(
+        value = """
+        select submit_task(
+            :assignmentId,
+            :submittedBy,
+            :content
+        )
+    """,
+        nativeQuery = true,
+    )
+    fun submitTask(
+        @Param("assignmentId")
+        assignmentId: UUID,
+
+        @Param("submittedBy")
+        submittedBy: UUID,
+
+        @Param("content")
+        content: String?,
+    ): UUID
 }

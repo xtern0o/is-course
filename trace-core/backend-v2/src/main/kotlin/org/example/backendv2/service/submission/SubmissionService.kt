@@ -6,7 +6,6 @@ import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.storage.StorageService
 import org.example.backendv2.service.user.UserService
 import org.slf4j.LoggerFactory
-import org.springframework.core.io.Resource
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.prepost.PreAuthorize
@@ -43,7 +42,6 @@ class SubmissionService(
 
         val author = userService.requireCurrentUser(jwt)
         val authorId = requireNotNull(author.id)
-
 
         transactionService.checkCanSubmit(
             assignmentId = assignmentId,

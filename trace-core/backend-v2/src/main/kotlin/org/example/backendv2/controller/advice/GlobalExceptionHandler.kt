@@ -2,6 +2,7 @@ package org.example.backendv2.controller.advice
 
 import jakarta.validation.ConstraintViolationException
 import org.springframework.dao.CannotSerializeTransactionException
+import org.springframework.dao.DataAccessException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpStatus
@@ -17,9 +18,24 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartException
 import org.springframework.web.multipart.support.MissingServletRequestPartException
 import software.amazon.awssdk.core.exception.SdkException
+import java.sql.SQLException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    @ExceptionHandler(DataAccessException::class)
+    fun handleDatabaseException(exception: DataAccessException): ProblemDetail {
+        val sqlState = findSqlState(exception)
+
+        val (status, detail) = when (sqlState) {
+            "P1001" -> HttpStatus.NOT_FOUND to "объект не найден"
+            "P1002" -> HttpStatus.FORBIDDEN to "недостаточно прав для выполнения операции"
+            "P1003" -> HttpStatus.CONFLICT to "операция недоступна в текущем состоянии"
+            else -> HttpStatus.INTERNAL_SERVER_ERROR to "ошибка выполнения операции с базой данных"
+        }
+
+        return ProblemDetail.forStatusAndDetail(status, detail)
+    }
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun handleUnreadableMessage(): ProblemDetail =
@@ -127,4 +143,8 @@ class GlobalExceptionHandler {
             HttpStatus.SERVICE_UNAVAILABLE,
             "объектное хранилище временно недоступно",
         )
+
+    private fun findSqlState(exception: Throwable): String? =
+        generateSequence(exception) { it.cause }
+            .filterIsInstance<SQLException>().firstNotNullOfOrNull { it.sqlState }
 }
