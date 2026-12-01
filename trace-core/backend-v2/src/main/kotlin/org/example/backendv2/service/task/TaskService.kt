@@ -1,0 +1,129 @@
+package org.example.backendv2.service.task
+
+import org.example.backendv2.dto.task.request.CreateTaskRequest
+import org.example.backendv2.dto.task.request.UpdateTaskRequest
+import org.example.backendv2.dto.task.response.TaskResponse
+import org.example.backendv2.dto.task.response.TaskSummaryResponse
+import org.example.backendv2.entity.Task
+import org.example.backendv2.entity.toResponse
+import org.example.backendv2.repository.TaskRepository
+import org.example.backendv2.repository.projection.toResponse
+import org.example.backendv2.service.jwt.JwtService
+import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.user.UserService
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+@Service
+class TaskService(
+    private val taskRepository: TaskRepository,
+    private val taskTemplateService: TaskTemplateService,
+    private val projectService: ProjectService,
+    private val userService: UserService,
+    private val jwtService: JwtService,
+) {
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun create(
+        projectId: UUID,
+        jwt: Jwt,
+        request: CreateTaskRequest,
+    ): TaskResponse {
+        val project = projectService.requireManagedProject(
+            id = projectId,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkEditable(project)
+
+        val template = taskTemplateService.requireById(request.templateId)
+        val creator = userService.requireCurrentUser(jwt)
+
+        val task = Task(
+            project = project,
+            template = template,
+            createdBy = creator,
+            title = request.title.trim(),
+            instructions = request.instructions.trim(),
+            deadlineAt = request.deadlineAt,
+        )
+
+        return taskRepository
+            .saveAndFlush(task)
+            .toResponse()
+    }
+
+    @Transactional(readOnly = true)
+    fun getById(
+        id: UUID,
+        jwt: Jwt,
+    ): TaskResponse =
+        requireManagedTask(
+            id = id,
+            ssoSubject = jwtService.getSubject(jwt),
+        ).toResponse()
+
+    @Transactional(readOnly = true)
+    fun getByProjectId(
+        projectId: UUID,
+        jwt: Jwt,
+        pageable: Pageable,
+    ): Slice<TaskSummaryResponse> {
+        projectService.requireManagedProject(
+            id = projectId,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        return taskRepository
+            .findAllSummariesByProjectId(
+                projectId = projectId,
+                pageable = pageable,
+            )
+            .map { it.toResponse() }
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun update(
+        id: UUID,
+        jwt: Jwt,
+        request: UpdateTaskRequest,
+    ): TaskResponse {
+        val task = requireManagedTask(
+            id = id,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkEditable(task.project)
+
+        return task.apply {
+            title = request.title.trim()
+            instructions = request.instructions.trim()
+            deadlineAt = request.deadlineAt
+        }.toResponse()
+    }
+
+    @Transactional(readOnly = true)
+    fun requireById(id: UUID): Task =
+        taskRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "задание с id=$id не найдено",
+            )
+
+    private fun requireManagedTask(
+        id: UUID,
+        ssoSubject: String,
+    ): Task = taskRepository.findByIdAndProjectManagerSsoSubject(
+            id = id,
+            ssoSubject = ssoSubject,
+        ) ?: throw AccessDeniedException(
+            "задание не найдено или пользователь не управляет его проектом",
+        )
+
+}

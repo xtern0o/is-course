@@ -1,0 +1,243 @@
+package org.example.backendv2.service.assignment
+
+import org.example.backendv2.dto.assignment.request.UpsertAssignmentRequest
+import org.example.backendv2.dto.assignment.response.AssignmentResponse
+import org.example.backendv2.entity.Assignment
+import org.example.backendv2.entity.AssignmentParameterValue
+import org.example.backendv2.entity.TaskParameter
+import org.example.backendv2.entity.enums.AssignmentStatus
+import org.example.backendv2.entity.toResponse
+import org.example.backendv2.repository.AssignmentParameterValueRepository
+import org.example.backendv2.repository.AssignmentRepository
+import org.example.backendv2.repository.TaskParameterRepository
+import org.example.backendv2.service.jwt.JwtService
+import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.task.TaskService
+import org.example.backendv2.service.team.TeamService
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+@Service
+class AssignmentService(
+    private val assignmentRepository: AssignmentRepository,
+    private val assignmentParameterValueRepository: AssignmentParameterValueRepository,
+    private val taskParameterRepository: TaskParameterRepository,
+    private val taskService: TaskService,
+    private val teamService: TeamService,
+    private val projectService: ProjectService,
+    private val jwtService: JwtService,
+) {
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun upsert(
+        teamId: UUID,
+        taskId: UUID,
+        request: UpsertAssignmentRequest,
+        jwt: Jwt,
+    ): AssignmentResponse {
+        val ssoSubject = jwtService.getSubject(jwt)
+
+        val team = teamService.requireManagedTeam(
+            id = teamId,
+            ssoSubject = ssoSubject,
+        )
+
+        val task = taskService.requireById(taskId)
+
+        projectService.checkEditable(team.project)
+
+        check(team.project.id == task.project.id) {
+            "команда и задание должны принадлежать одному проекту"
+        }
+
+        val assignment = assignmentRepository.findByTeamIdAndTaskId(
+            teamId = teamId,
+            taskId = taskId,
+        )?.also {
+            check(it.status == AssignmentStatus.ASSIGNED) {
+                "нельзя изменить параметры после первой сдачи задания"
+            }
+        }
+        ?: assignmentRepository.saveAndFlush(
+            Assignment(
+                team = team,
+                task = task,
+            ),
+        )
+
+        val parameters = taskParameterRepository
+            .findAllByTemplateIdOrderByNameAsc(
+                requireNotNull(task.template.id)
+            )
+
+        val values = resolveParameterValues(
+            assignment = assignment,
+            parameters = parameters,
+            request = request,
+        )
+
+        val assignmentId = requireNotNull(assignment.id)
+        assignmentParameterValueRepository.deleteAllByAssignmentId(assignmentId)
+
+        val savedValues = assignmentParameterValueRepository.saveAllAndFlush(values)
+
+        return assignment.toResponse(savedValues)
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getById(
+        id: UUID,
+        jwt: Jwt,
+    ): AssignmentResponse {
+        val assignment = requireById(id)
+
+        teamService.checkMemberOrManagerAccess(
+            team = assignment.team,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        val values = assignmentParameterValueRepository
+            .findAllByAssignmentIdOrderByParameterNameAsc(id)
+
+        return assignment.toResponse(values)
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getByTeamId(
+        teamId: UUID,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<AssignmentResponse> {
+        teamService.checkMemberOrManagerAccess(
+            team = teamService.requireById(teamId),
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        val assignments = assignmentRepository
+            .findAllByTeamIdOrderByAssignedAtDesc(
+                teamId = teamId,
+                pageable = pageable,
+            )
+
+        return attachParameterValues(assignments)
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getByTaskId(
+        taskId: UUID,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<AssignmentResponse> {
+        val task = taskService.requireById(taskId)
+
+        projectService.checkManaged(
+            project = task.project,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        val assignments = assignmentRepository
+            .findAllByTaskIdOrderByAssignedAtDesc(
+                taskId = taskId,
+                pageable = pageable,
+            )
+
+        return attachParameterValues(assignments)
+    }
+
+    @Transactional(readOnly = true)
+    fun requireById(id: UUID): Assignment =
+        assignmentRepository.findById(id)
+            .orElseThrow {
+                NoSuchElementException(
+                    "назначение с id=$id не найдено",
+                )
+            }
+
+    private fun resolveParameterValues(
+        assignment: Assignment,
+        parameters: List<TaskParameter>,
+        request: UpsertAssignmentRequest,
+    ): List<AssignmentParameterValue> {
+        val requestedParameterIds = request.parameterValues
+            .map { it.parameterId }
+
+        check(
+            requestedParameterIds.size ==
+                    requestedParameterIds.toSet().size,
+        ) {
+            "значение параметра не должно передаваться несколько раз"
+        }
+
+        val parametersById = parameters.associateBy {
+            requireNotNull(it.id)
+        }
+
+        check(requestedParameterIds.all(parametersById::containsKey)) {
+            "передан параметр, не принадлежащий шаблону задания"
+        }
+
+        val requestedValues = request.parameterValues.associateBy { it.parameterId }
+
+        return parameters.mapNotNull { parameter ->
+            val parameterId = requireNotNull(parameter.id)
+
+            val value = requestedValues[parameterId]
+                ?.value
+                ?.trim()
+                ?: parameter.defaultValue
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+
+            if (parameter.required) {
+                check(value != null) {
+                    "не указано значение обязательного параметра '${parameter.name}'"
+                }
+            }
+
+            value?.let {
+                AssignmentParameterValue(
+                    assignment = assignment,
+                    parameter = parameter,
+                    value = it,
+                )
+            }
+        }
+    }
+
+    private fun attachParameterValues(
+        assignments: Slice<Assignment>,
+    ): Slice<AssignmentResponse> {
+        val assignmentIds = assignments.content.map {
+            requireNotNull(it.id)
+        }
+
+        val valuesByAssignmentId = if (assignmentIds.isEmpty()) {
+            emptyMap()
+        } else {
+            assignmentParameterValueRepository
+                .findAllByAssignmentIdInOrderByParameterNameAsc(
+                    assignmentIds,
+                )
+                .groupBy {
+                    requireNotNull(it.assignment.id)
+                }
+        }
+
+        return assignments.map { assignment ->
+            assignment.toResponse(
+                valuesByAssignmentId[requireNotNull(assignment.id)].orEmpty(),
+            )
+        }
+    }
+
+
+}

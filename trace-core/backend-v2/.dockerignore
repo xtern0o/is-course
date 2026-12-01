@@ -1,0 +1,10 @@
+.gradle
+.idea
+.kotlin
+build/*
+!build/libs/
+build/libs/*
+!build/libs/backend-v2-0.0.1.jar
+out
+*.iml
+.env*

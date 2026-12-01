@@ -1,0 +1,141 @@
+package org.example.backendv2.service.review
+
+import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
+import org.example.backendv2.dto.review.response.ReviewResponse
+import org.example.backendv2.entity.Review
+import org.example.backendv2.entity.enums.AssignmentStatus
+import org.example.backendv2.entity.enums.ReviewDecision
+import org.example.backendv2.entity.toResponse
+import org.example.backendv2.repository.ReviewRepository
+import org.example.backendv2.repository.SubmissionAttemptRepository
+import org.example.backendv2.service.jwt.JwtService
+import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.team.TeamService
+import org.example.backendv2.service.user.UserService
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+@Service
+class ReviewService(
+    private val reviewRepository: ReviewRepository,
+    private val submissionAttemptRepository: SubmissionAttemptRepository,
+    private val projectService: ProjectService,
+    private val teamService: TeamService,
+    private val userService: UserService,
+    private val jwtService: JwtService,
+) {
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun review(
+        submissionId: UUID,
+        request: ReviewSubmissionRequest,
+        jwt: Jwt,
+    ): ReviewResponse {
+        val submission = submissionAttemptRepository.findOneById(submissionId)
+            ?: throw NoSuchElementException(
+                "попытка сдачи с id=$submissionId не найдена",
+            )
+
+        val assignment = submission.assignment
+        val project = assignment.team.project
+
+        projectService.checkManaged(
+            project = project,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkActive(project)
+
+        check(!reviewRepository.existsBySubmissionId(submissionId)) {
+            "попытка сдачи уже проверена"
+        }
+
+        val comment = request.comment
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+
+        if (request.decision == ReviewDecision.REVISION_REQUIRED) {
+            check(comment != null) {
+                "при отправке на доработку необходимо указать комментарий"
+            }
+        }
+
+        val review = reviewRepository.saveAndFlush(
+            Review(
+                submission = submission,
+                reviewer = userService.requireCurrentUser(jwt),
+                decision = request.decision,
+                comment = comment,
+            ),
+        )
+
+        /*
+         * Такой же переход выполняет триггер в postgres
+         * обновляем в persistence context, чтобы синкануть hibernate и бд
+         */
+        assignment.apply {
+            status = when (request.decision) {
+                ReviewDecision.ACCEPTED ->
+                    AssignmentStatus.COMPLETED
+
+                ReviewDecision.REVISION_REQUIRED ->
+                    AssignmentStatus.REVISION_REQUIRED
+            }
+
+            completedAt = when (request.decision) {
+                ReviewDecision.ACCEPTED ->
+                    requireNotNull(review.reviewedAt)
+
+                ReviewDecision.REVISION_REQUIRED ->
+                    null
+            }
+        }
+
+        return review.toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getById(
+        id: UUID,
+        jwt: Jwt,
+    ): ReviewResponse {
+        val review = requireById(id)
+
+        teamService.checkMemberOrManagerAccess(
+            team = review.submission.assignment.team,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        return review.toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getBySubmissionId(
+        submissionId: UUID,
+        jwt: Jwt,
+    ): ReviewResponse {
+        val review = reviewRepository.findBySubmissionId(submissionId)
+            ?: throw NoSuchElementException(
+                "результат проверки для сдачи с id=$submissionId не найден",
+            )
+
+        teamService.checkMemberOrManagerAccess(
+            team = review.submission.assignment.team,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        return review.toResponse()
+    }
+
+    @Transactional(readOnly = true)
+    fun requireById(id: UUID): Review =
+        reviewRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "результат проверки с id=$id не найден",
+            )
+}
