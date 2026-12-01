@@ -5,6 +5,7 @@ import org.example.backendv2.dto.project_milestone.request.UpsertProjectMileston
 import org.example.backendv2.dto.project_milestone.response.ProjectMilestoneResponse
 import org.example.backendv2.dto.project_milestone.response.ProjectProgressResponse
 import org.example.backendv2.entity.ProjectMilestone
+import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ProjectMilestoneRepository
 import org.example.backendv2.service.jwt.JwtService
@@ -48,6 +49,39 @@ class ProjectMilestonesService(
                 position = position,
             ),
         ).toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun createAll(
+        projectId: UUID,
+        requests: List<UpsertProjectMilestoneRequest>,
+        jwt: Jwt,
+    ): List<ProjectMilestoneResponse> {
+        val project = projectService.requireManagedProject(
+            id = projectId,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkEditable(project)
+
+        val firstPosition = milestoneRepository
+            .findMaxPositionByProjectId(projectId)
+            ?.plus(1)
+            ?: 0
+
+        val milestones = requests.mapIndexed { index, request ->
+            ProjectMilestone(
+                project = project,
+                title = request.title.trim(),
+                description = request.description?.trim(),
+                position = firstPosition + index,
+            )
+        }
+
+        return milestoneRepository
+            .saveAllAndFlush(milestones)
+            .map { it.toResponse() }
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -249,5 +283,34 @@ class ProjectMilestonesService(
             milestonesById.getValue(id).position = position
         }
         milestoneRepository.flush()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun replaceAll(
+        projectId: UUID,
+        requests: List<UpsertProjectMilestoneRequest>,
+        jwt: Jwt,
+    ): List<ProjectMilestoneResponse> {
+        val project = projectService.requireManagedProject(
+            id = projectId,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        milestoneRepository.deleteAllByProjectId(projectId)
+        milestoneRepository.flush()
+
+        val milestones = requests.mapIndexed { position, request ->
+            ProjectMilestone(
+                project = project,
+                title = request.title.trim(),
+                description = request.description?.trim(),
+                position = position,
+            )
+        }
+
+        return milestoneRepository
+            .saveAllAndFlush(milestones)
+            .map { it.toResponse() }
     }
 }

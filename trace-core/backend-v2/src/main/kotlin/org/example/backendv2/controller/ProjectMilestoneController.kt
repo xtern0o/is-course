@@ -1,7 +1,9 @@
 package org.example.backendv2.controller
 
 import jakarta.validation.Valid
+import org.example.backendv2.dto.project_milestone.request.CreateProjectMilestonesRequest
 import org.example.backendv2.dto.project_milestone.request.ReorderProjectMilestonesRequest
+import org.example.backendv2.dto.project_milestone.request.ReplaceProjectMilestonesRequest
 import org.example.backendv2.dto.project_milestone.request.UpsertProjectMilestoneRequest
 import org.example.backendv2.dto.project_milestone.response.ProjectMilestoneResponse
 import org.example.backendv2.dto.project_milestone.response.ProjectProgressResponse
@@ -103,4 +105,36 @@ class ProjectMilestoneController(
     ) {
         milestoneService.delete(id, jwt)
     }
+
+    /**
+     * Создать несколько этапов проекта
+     */
+    @PostMapping("/project/{projectId}/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createAll(
+        @PathVariable projectId: UUID,
+        @Valid @RequestBody request: CreateProjectMilestonesRequest,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): List<ProjectMilestoneResponse> =
+        milestoneService.createAll(
+            projectId = projectId,
+            requests = request.milestones,
+            jwt = jwt,
+        )
+
+    /**
+     * Полностью заменить этапы черновика проекта
+     */
+    @PutMapping("/project/{projectId}")
+    fun replaceAll(
+        @PathVariable projectId: UUID,
+        @Valid @RequestBody request: ReplaceProjectMilestonesRequest,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): List<ProjectMilestoneResponse> =
+        milestoneService.replaceAll(
+            projectId = projectId,
+            requests = request.milestones,
+            jwt = jwt,
+        )
+
 }

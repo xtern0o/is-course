@@ -205,7 +205,7 @@ Trace
     +-- Роль
 ```
 
-Тестирование авторизации (получение токена через админа)
+Тестирование авторизации (получение токена через админа - предварительно нужно включить Direct Access Grant в настройках клиента `trace-web`)
 ```
 curl -s -X POST \
   http://localhost:8180/realms/trace/protocol/openid-connect/token \

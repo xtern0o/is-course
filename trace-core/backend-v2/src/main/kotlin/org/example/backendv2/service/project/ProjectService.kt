@@ -5,11 +5,13 @@ import org.example.backendv2.dto.project.request.UpdateProjectRequest
 import org.example.backendv2.dto.project.response.ProjectResponse
 import org.example.backendv2.dto.project.response.ProjectSummaryResponse
 import org.example.backendv2.entity.Project
+import org.example.backendv2.entity.ProjectMilestone
 import org.example.backendv2.entity.User
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.ProjectType
 import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
+import org.example.backendv2.repository.ProjectMilestoneRepository
 import org.example.backendv2.repository.ProjectRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
@@ -27,6 +29,7 @@ import java.util.UUID
 @Service
 class ProjectService(
     private val projectRepository: ProjectRepository,
+    private val milestoneRepository: ProjectMilestoneRepository,
     private val userService: UserService,
     private val jwtService: JwtService,
 ) {
@@ -38,15 +41,29 @@ class ProjectService(
         val manager = userService.requireCurrentUser(jwt)
         checkCreationPermission(manager, request.type)
 
-        val project = Project(
-            name = request.name.trim(),
-            description = request.description?.trim(),
-            goal = request.goal?.trim(),
-            type = request.type,
-            manager = manager,
+        val project = projectRepository.save(
+            Project(
+                name = request.name.trim(),
+                description = request.description?.trim(),
+                goal = request.goal?.trim(),
+                type = request.type,
+                manager = manager,
+            ),
         )
 
-        return projectRepository.saveAndFlush(project).toResponse()
+        val milestones = request.milestones.mapIndexed { index, milestone ->
+            ProjectMilestone(
+                project = project,
+                title = milestone.title.trim(),
+                description = milestone.description?.trim(),
+                position = index,
+            )
+        }
+
+        milestoneRepository.saveAll(milestones)
+        projectRepository.flush()
+
+        return project.toResponse()
     }
 
     @Transactional(readOnly = true)
