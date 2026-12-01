@@ -2,16 +2,20 @@ package org.example.backendv2.service.review
 
 import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
 import org.example.backendv2.dto.review.response.ReviewResponse
+import org.example.backendv2.dto.review.response.ReviewSummaryResponse
 import org.example.backendv2.entity.Review
 import org.example.backendv2.entity.enums.AssignmentStatus
 import org.example.backendv2.entity.enums.ReviewDecision
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ReviewRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
+import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -131,6 +135,25 @@ class ReviewService(
 
         return review.toResponse()
     }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getCurrentUserReviews(
+        projectId: UUID?,
+        teamId: UUID?,
+        decision: ReviewDecision?,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<ReviewSummaryResponse> =
+        reviewRepository
+            .findReviewedByCurrentUser(
+                ssoSubject = jwtService.getSubject(jwt),
+                projectId = projectId,
+                teamId = teamId,
+                decision = decision,
+                pageable = pageable,
+            )
+            .map { it.toResponse() }
 
     @Transactional(readOnly = true)
     fun requireById(id: UUID): Review =

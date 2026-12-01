@@ -106,6 +106,19 @@ class ProjectService(
             )
             .map { it.toResponse() }
 
+    @Transactional(readOnly = true)
+    fun getParticipatingByCurrentUser(
+        jwt: Jwt,
+        pageable: Pageable,
+    ): Slice<ProjectSummaryResponse> =
+        projectRepository
+            .findParticipatingByUserSsoSubject(
+                ssoSubject = jwtService.getSubject(jwt),
+                excludedStatus = ProjectStatus.DRAFT,
+                pageable = pageable,
+            )
+            .map { it.toResponse() }
+
     /**
      * Обновить информацию о проекте, если это возможно
      */

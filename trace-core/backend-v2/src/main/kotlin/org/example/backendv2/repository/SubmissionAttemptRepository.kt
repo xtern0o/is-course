@@ -2,6 +2,7 @@ package org.example.backendv2.repository
 
 import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.SubmissionAttempt
+import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
@@ -55,4 +56,55 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
         @Param("content")
         content: String?,
     ): UUID
+
+    @Query(
+        """
+    select
+        submission.id as id,
+        assignment.id as assignmentId,
+        project.id as projectId,
+        project.name as projectName,
+        team.id as teamId,
+        team.name as teamName,
+        task.id as taskId,
+        task.title as taskTitle,
+        author.id as authorId,
+        author.username as authorUsername,
+        author.displayName as authorDisplayName,
+        author.role as authorRole,
+        submission.attemptNumber as attemptNumber,
+        submission.submittedAt as submittedAt,
+        (
+            select count(attachment.id)
+            from SubmissionAttachment attachment
+            where attachment.submission = submission
+        ) as attachmentCount
+    from SubmissionAttempt submission
+    join submission.assignment assignment
+    join assignment.team team
+    join team.project project
+    join assignment.task task
+    join submission.submittedBy author
+    where project.manager.ssoSubject = :ssoSubject
+      and not exists (
+          select review.id
+          from Review review
+          where review.submission = submission
+      )
+      and (:projectId is null or project.id = :projectId)
+      and (:teamId is null or team.id = :teamId)
+    """,
+    )
+    fun findPendingReview(
+        @Param("ssoSubject")
+        ssoSubject: String,
+
+        @Param("projectId")
+        projectId: UUID?,
+
+        @Param("teamId")
+        teamId: UUID?,
+
+        pageable: Pageable,
+    ): Slice<PendingReviewSubmissionProjection>
 }

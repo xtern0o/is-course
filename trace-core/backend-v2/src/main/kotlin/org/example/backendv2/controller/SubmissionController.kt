@@ -2,11 +2,13 @@ package org.example.backendv2.controller
 
 import jakarta.validation.Valid
 import org.example.backendv2.dto.submission.request.CreateSubmissionRequest
+import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResponse
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.service.submission.SubmissionService
 import org.springframework.core.io.Resource
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
+import org.springframework.data.domain.Sort
 import org.springframework.data.web.PageableDefault
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -116,4 +119,31 @@ class SubmissionController(
             )
             .body(attachment.resource)
     }
+
+    /**
+     * Получить попытки, ожидающие проверки
+     */
+    @GetMapping("/pending-review")
+    fun getPendingReview(
+        @RequestParam(required = false)
+        projectId: UUID?,
+
+        @RequestParam(required = false)
+        teamId: UUID?,
+
+        @PageableDefault(
+            size = 20,
+            sort = ["submittedAt"],
+            direction = Sort.Direction.ASC,
+        )
+        pageable: Pageable,
+
+        @AuthenticationPrincipal jwt: Jwt,
+    ): Slice<PendingReviewSubmissionResponse> =
+        submissionService.getPendingReview(
+            projectId = projectId,
+            teamId = teamId,
+            pageable = pageable,
+            jwt = jwt,
+        )
 }

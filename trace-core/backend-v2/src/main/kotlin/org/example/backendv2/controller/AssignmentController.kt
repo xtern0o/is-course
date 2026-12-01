@@ -3,10 +3,13 @@ package org.example.backendv2.controller
 import jakarta.validation.Valid
 import org.example.backendv2.dto.assignment.request.UpsertAssignmentRequest
 import org.example.backendv2.dto.assignment.response.AssignmentResponse
+import org.example.backendv2.dto.assignment.response.AssignmentSummaryResponse
+import org.example.backendv2.entity.enums.AssignmentStatus
 import org.example.backendv2.service.assignment.AssignmentService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.data.web.PageableDefault
+import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
@@ -14,7 +17,9 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.time.Instant
 import java.util.UUID
 
 @RestController
@@ -72,4 +77,32 @@ class AssignmentController(
         pageable: Pageable,
     ): Slice<AssignmentResponse> =
         assignmentService.getByTaskId(taskId, pageable, jwt)
+
+    /**
+     * Получить задания текущего пользователя
+     */
+    @GetMapping("/me")
+    fun getCurrentUserAssignments(
+        @RequestParam(required = false)
+        statuses: Set<AssignmentStatus>?,
+
+        @RequestParam(required = false)
+        projectId: UUID?,
+
+        @RequestParam(required = false)
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+        deadlineBefore: Instant?,
+
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+
+        @AuthenticationPrincipal jwt: Jwt,
+    ): Slice<AssignmentSummaryResponse> =
+        assignmentService.getCurrentUserAssignments(
+            statuses = statuses,
+            projectId = projectId,
+            deadlineBefore = deadlineBefore,
+            pageable = pageable,
+            jwt = jwt,
+        )
 }

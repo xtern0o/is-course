@@ -52,13 +52,24 @@ class ProjectController(
     /**
      * Получить проекты текущего управляющего
      */
-    @GetMapping("/managed")
+    @GetMapping("/me/managed")
     fun getManaged(
         @AuthenticationPrincipal jwt: Jwt,
         @PageableDefault(size = 20)
         pageable: Pageable,
     ): Slice<ProjectSummaryResponse> =
         projectService.getManagedByCurrentUser(jwt, pageable)
+
+    /**
+     * Получить проекты, в которых участвует текущий пользователь
+     */
+    @GetMapping("/me/participating")
+    fun getParticipating(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+    ): Slice<ProjectSummaryResponse> =
+        projectService.getParticipatingByCurrentUser(jwt, pageable)
 
     /**
      * Получить проект
