@@ -1,5 +1,6 @@
 package org.example.backendv2.service.submission
 
+import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResponse
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
@@ -8,6 +9,7 @@ import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.SubmissionAttachmentRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TeamMemberRepository
+import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.storage.StoredObject
 import org.example.backendv2.service.team.TeamService
@@ -16,6 +18,7 @@ import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.example.backendv2.repository.projection.toResponse
 import java.util.UUID
 
 @Service
@@ -177,6 +180,22 @@ class SubmissionTransactionService(
             sizeBytes = attachment.sizeBytes,
         )
     }
+
+    @Transactional(readOnly = true)
+    fun getPendingReview(
+        ssoSubject: String,
+        projectId: UUID?,
+        teamId: UUID?,
+        pageable: Pageable,
+    ): Slice<PendingReviewSubmissionResponse> =
+        submissionAttemptRepository
+            .findPendingReview(
+                ssoSubject = ssoSubject,
+                projectId = projectId,
+                teamId = teamId,
+                pageable = pageable,
+            )
+            .map(PendingReviewSubmissionProjection::toResponse)
 
 
     private fun requireAssignment(id: UUID): Assignment =

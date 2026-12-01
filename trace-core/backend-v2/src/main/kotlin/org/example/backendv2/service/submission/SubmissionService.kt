@@ -1,6 +1,7 @@
 package org.example.backendv2.service.submission
 
 import org.example.backendv2.dto.submission.request.CreateSubmissionRequest
+import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResponse
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.storage.StorageService
@@ -124,6 +125,20 @@ class SubmissionService(
             sizeBytes = attachment.sizeBytes,
         )
     }
+
+    @PreAuthorize("isAuthenticated()")
+    fun getPendingReview(
+        projectId: UUID?,
+        teamId: UUID?,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<PendingReviewSubmissionResponse> =
+        transactionService.getPendingReview(
+            ssoSubject = jwtService.getSubject(jwt),
+            projectId = projectId,
+            teamId = teamId,
+            pageable = pageable,
+        )
 
 
     private fun createObjectKey(
