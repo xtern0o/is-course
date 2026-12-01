@@ -2,6 +2,7 @@ package org.example.backendv2.controller.advice
 
 import org.springframework.dao.DataAccessException
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.InvalidDataAccessApiUsageException
 import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
@@ -19,6 +20,15 @@ import java.sql.SQLException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidDataAccessApiUsageException::class)
+    fun handleInvalidDataAccess(exception: InvalidDataAccessApiUsageException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            "указано некорректное поле",
+        ).apply {
+            title = "Bad Request"
+        }
 
     @ExceptionHandler(DataAccessException::class)
     fun handleDatabaseException(exception: DataAccessException): ProblemDetail {

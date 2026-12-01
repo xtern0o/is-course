@@ -75,7 +75,7 @@ class TeamApplicationService(
         )
 
         return teamApplicationRepository
-            .save(application)
+            .saveAndFlush(application)
             .toResponse()
     }
 

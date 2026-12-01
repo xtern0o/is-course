@@ -84,7 +84,7 @@ class UserService(
         val claims = jwtService.getUserClaims(jwt)
 
         val user = userRepository.findBySsoSubject(claims.subject)
-            ?: return userRepository.save(
+            ?: return userRepository.saveAndFlush(
                 User(
                     ssoSubject = claims.subject,
                     username = claims.username,

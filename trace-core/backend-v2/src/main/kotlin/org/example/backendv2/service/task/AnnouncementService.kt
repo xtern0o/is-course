@@ -54,7 +54,7 @@ class AnnouncementService(
         )
 
         return announcementRepository
-            .save(announcement)
+            .saveAndFlush(announcement)
             .toResponse()
     }
 

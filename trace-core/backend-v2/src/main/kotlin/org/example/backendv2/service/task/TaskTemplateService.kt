@@ -171,7 +171,7 @@ class TaskTemplateService(
         template: TaskTemplate,
         requests: List<UpsertTaskParameterRequest>,
     ): List<TaskParameter> =
-        taskParameterRepository.saveAll(
+        taskParameterRepository.saveAllAndFlush(
             requests.map { request ->
                 TaskParameter(
                     template = template,

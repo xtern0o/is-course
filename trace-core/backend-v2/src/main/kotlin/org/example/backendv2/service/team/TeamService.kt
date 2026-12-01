@@ -53,7 +53,7 @@ class TeamService(
             description = request.description?.trim(),
         )
 
-        return teamRepository.save(team).toResponse()
+        return teamRepository.saveAndFlush(team).toResponse()
     }
 
     @Transactional(readOnly = true)

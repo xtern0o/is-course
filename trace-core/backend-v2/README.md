@@ -204,3 +204,15 @@ Trace
     +-- Основная информация
     +-- Роль
 ```
+
+Тестирование авторизации (получение токена через админа)
+```
+curl -s -X POST \
+  http://localhost:8180/realms/trace/protocol/openid-connect/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "client_id=trace-web" \
+  -d "client_secret=local-trace-secret" \
+  -d "grant_type=password" \
+  -d "username=teacher" \
+  -d "password=teacher-local"
+```

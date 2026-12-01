@@ -80,7 +80,7 @@ class DiscussionService(
         )
 
         return discussionMessageRepository
-            .save(message)
+            .saveAndFlush(message)
             .toResponse()
     }
 

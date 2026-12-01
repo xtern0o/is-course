@@ -46,7 +46,7 @@ class ProjectService(
             manager = manager,
         )
 
-        return projectRepository.save(project).toResponse()
+        return projectRepository.saveAndFlush(project).toResponse()
     }
 
     @Transactional(readOnly = true)

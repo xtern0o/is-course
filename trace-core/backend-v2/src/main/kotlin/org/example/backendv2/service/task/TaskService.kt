@@ -55,7 +55,7 @@ class TaskService(
         )
 
         return taskRepository
-            .save(task)
+            .saveAndFlush(task)
             .toResponse()
     }
 
