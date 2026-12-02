@@ -1,0 +1,133 @@
+import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { AppShell } from '../../components/layout/AppShell'
+import { ProtectedRoute } from '../../features/auth/ui/ProtectedRoute'
+import { ProfilePage } from '../../pages/profile/ProfilePage'
+import { WorkspacePage } from '../../pages/workspace/WorkspacePage'
+
+const pages = {
+  dashboard: {
+    title: 'Главная',
+    description: 'Задания, дедлайны и действия, которые требуют внимания',
+    sections: [
+      ['Текущие задания', 'Активная работа ваших команд'],
+      ['Ближайшие дедлайны', 'Задания с ближайшим сроком сдачи'],
+      ['Требуют доработки', 'Результаты, возвращённые после проверки'],
+      ['Ожидают проверки', 'Новые сдачи в управляемых проектах'],
+    ],
+  },
+  projects: {
+    title: 'Проекты',
+    description: 'Каталог проектов и ваши рабочие пространства',
+    sections: [
+      ['Каталог', 'Учебные проекты и проекты развития'],
+      ['Участвую', 'Проекты, в командах которых вы состоите'],
+      ['Управляю', 'Созданные вами проекты'],
+    ],
+  },
+  teams: {
+    title: 'Мои команды',
+    description: 'Команды, участники и быстрый переход к заданиям',
+    sections: [
+      ['По проектам', 'Команды сгруппированы по проектам'],
+      ['Участники', 'Состав ваших команд'],
+      ['Назначенные задания', 'Работа, доступная каждой команде'],
+    ],
+  },
+  assignments: {
+    title: 'Мои задания',
+    description: 'Выполнение, отправка результатов и история попыток',
+    sections: [
+      ['Активные', 'Задания, над которыми можно работать'],
+      ['На проверке', 'Отправленные результаты без решения'],
+      ['Требуют доработки', 'Задания с замечаниями управляющего'],
+      ['Завершённые', 'Принятые результаты'],
+    ],
+  },
+  reviews: {
+    title: 'Проверка',
+    description: 'Очередь новых результатов и история решений',
+    sections: [
+      ['Ожидают проверки', 'Новые попытки сдачи по вашим проектам'],
+      ['История проверок', 'Принятые и возвращённые результаты'],
+    ],
+  },
+  applications: {
+    title: 'Мои заявки',
+    description: 'Статусы заявок на вступление в команды',
+    sections: [
+      ['Ожидают решения', 'Заявки, которые ещё не рассмотрены'],
+      ['Принятые', 'Одобренные заявки'],
+      ['Отклонённые', 'Заявки с решением управляющего'],
+    ],
+  },
+  templates: {
+    title: 'Шаблоны заданий',
+    description: 'Переиспользуемые задания и их параметры',
+    sections: [
+      ['Каталог', 'Доступные шаблоны заданий'],
+      ['Мои шаблоны', 'Созданные вами шаблоны'],
+      ['Редактор', 'Описание результата и набор параметров'],
+    ],
+  },
+} as const
+
+const router = createBrowserRouter([
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <AppShell />,
+        children: [
+          {
+            index: true,
+            element: <WorkspacePage {...pages.dashboard} />,
+            handle: { breadcrumb: 'Главная' },
+          },
+          {
+            path: 'projects',
+            element: <WorkspacePage {...pages.projects} />,
+            handle: { breadcrumb: 'Проекты' },
+          },
+          {
+            path: 'teams',
+            element: <WorkspacePage {...pages.teams} />,
+            handle: { breadcrumb: 'Мои команды' },
+          },
+          {
+            path: 'assignments',
+            element: <WorkspacePage {...pages.assignments} />,
+            handle: { breadcrumb: 'Мои задания' },
+          },
+          {
+            path: 'reviews',
+            element: <WorkspacePage {...pages.reviews} />,
+            handle: { breadcrumb: 'Проверка' },
+          },
+          {
+            path: 'applications',
+            element: <WorkspacePage {...pages.applications} />,
+            handle: { breadcrumb: 'Заявки' },
+          },
+          {
+            path: 'task-templates',
+            element: <WorkspacePage {...pages.templates} />,
+            handle: { breadcrumb: 'Шаблоны' },
+          },
+          {
+            path: 'profile',
+            element: <ProfilePage />,
+            handle: { breadcrumb: 'Профиль' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: '*',
+    element: <Navigate to="/" replace />,
+  },
+])
+
+export function AppRouter() {
+  return <RouterProvider router={router} />
+}

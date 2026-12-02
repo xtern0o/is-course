@@ -1,0 +1,57 @@
+.breadcrumbs {
+  min-width: 0;
+}
+
+.breadcrumbs ol {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs li {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.breadcrumbs li:last-child {
+  overflow: hidden;
+}
+
+.separator {
+  color: var(--color-text-subtle);
+  user-select: none;
+}
+
+.link,
+.current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link {
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+.link:hover {
+  color: var(--color-primary);
+  text-decoration-color: currentColor;
+}
+
+.current {
+  color: var(--color-text);
+  font-weight: 550;
+}
