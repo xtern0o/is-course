@@ -1,6 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PropsWithChildren } from 'react'
+import { userKeys } from '../../../entities/user/api/useCurrentUser'
 import {
+  getAccessToken,
   initializeKeycloak,
   login as keycloakLogin,
   logout as keycloakLogout,
@@ -11,6 +14,7 @@ import type { AuthStatus } from './auth-context'
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [status, setStatus] = useState<AuthStatus>('initializing')
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     let active = true
@@ -51,20 +55,40 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
 
   const logout = useCallback(async () => {
+    setStatus('redirecting')
+
     try {
+      queryClient.removeQueries({ queryKey: userKeys.all })
       await keycloakLogout({ redirectUri: window.location.origin })
     } catch {
-      setStatus('error')
+      setStatus('authenticated')
       showError({
         title: 'Не удалось выйти',
         description: 'Сессия пока осталась активной. Попробуйте ещё раз',
       })
     }
-  }, [])
+  }, [queryClient])
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const token = await getAccessToken(true)
+      if (!token) {
+        await keycloakLogin({ redirectUri: window.location.href })
+        return
+      }
+
+      await queryClient.invalidateQueries({ queryKey: userKeys.current() })
+    } catch {
+      showError({
+        title: 'Не удалось обновить профиль',
+        description: 'Повторите попытку через несколько секунд',
+      })
+    }
+  }, [queryClient])
 
   const value = useMemo(
-    () => ({ status, login, logout }),
-    [status, login, logout],
+    () => ({ status, login, logout, refreshSession }),
+    [status, login, logout, refreshSession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

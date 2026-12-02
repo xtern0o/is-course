@@ -1,11 +1,12 @@
+import type { ReactNode } from 'react'
 import type { UIMatch } from 'react-router-dom'
 import { Link, useMatches } from 'react-router-dom'
 import styles from './Breadcrumbs.module.css'
 
-type BreadcrumbResolver = (match: UIMatch<unknown, unknown>) => string
+type BreadcrumbResolver = (match: UIMatch<unknown, unknown>) => ReactNode
 
 export interface BreadcrumbHandle {
-  breadcrumb?: string | BreadcrumbResolver
+  breadcrumb?: ReactNode | BreadcrumbResolver
 }
 
 export function Breadcrumbs() {
@@ -29,7 +30,7 @@ export function Breadcrumbs() {
           const current = index === items.length - 1
 
           return (
-            <li key={`${item.href}-${item.label}`}>
+            <li key={item.href}>
               {index > 0 && (
                 <span className={styles.separator} aria-hidden="true">
                   /

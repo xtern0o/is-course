@@ -6,10 +6,11 @@ export const userKeys = {
   current: () => [...userKeys.all, 'me'] as const,
 }
 
-export function useCurrentUser() {
+export function useCurrentUser(enabled = true) {
   return useQuery({
     queryKey: userKeys.current(),
     queryFn: getCurrentUser,
+    enabled,
     staleTime: 5 * 60_000,
   })
 }

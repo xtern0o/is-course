@@ -1,5 +1,10 @@
 export type UserRole = 'STUDENT' | 'TEACHER' | 'ADMIN'
 
+export const MANAGEMENT_ROLES = [
+  'TEACHER',
+  'ADMIN',
+] as const satisfies readonly UserRole[]
+
 export interface User {
   id: string
   username: string
@@ -9,6 +14,8 @@ export interface User {
   createdAt: string
 }
 
+export type UserSummary = Pick<User, 'id' | 'username' | 'displayName' | 'role'>
+
 const roleLabels: Record<UserRole, string> = {
   STUDENT: 'Студент',
   TEACHER: 'Преподаватель',
@@ -17,6 +24,10 @@ const roleLabels: Record<UserRole, string> = {
 
 export function getUserRoleLabel(role: UserRole) {
   return roleLabels[role]
+}
+
+export function hasAnyRole(role: UserRole, allowedRoles: readonly UserRole[]) {
+  return allowedRoles.includes(role)
 }
 
 export function getUserInitials(user: Pick<User, 'displayName' | 'username'>) {

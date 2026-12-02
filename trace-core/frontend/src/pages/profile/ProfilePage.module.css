@@ -26,6 +26,16 @@
   line-height: 1.6;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.spinning {
+  animation: spin 700ms linear infinite;
+}
+
 .card,
 .error {
   background: var(--color-surface);
@@ -188,13 +198,19 @@
   }
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 640px) {
   .header {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .header button {
+  .headerActions {
     align-self: flex-start;
   }
 

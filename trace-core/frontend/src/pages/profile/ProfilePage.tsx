@@ -3,6 +3,7 @@ import {
   CalendarDays,
   LogOut,
   Mail,
+  RefreshCw,
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ import {
   getUserRoleLabel,
 } from '../../entities/user/model/user'
 import { useAuth } from '../../features/auth/model/useAuth'
+import { cn } from '../../shared/lib/cn'
 import styles from './ProfilePage.module.css'
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -20,8 +22,14 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 })
 
 export function ProfilePage() {
-  const { data: user, isPending, isError, refetch } = useCurrentUser()
-  const { logout } = useAuth()
+  const {
+    data: user,
+    isPending,
+    isFetching,
+    isError,
+    refetch,
+  } = useCurrentUser()
+  const { logout, refreshSession } = useAuth()
 
   return (
     <div className={styles.page}>
@@ -30,15 +38,28 @@ export function ProfilePage() {
           <h1>Профиль</h1>
           <p>Данные аккаунта и роль в системе</p>
         </div>
-        <Button variant="secondary" onClick={() => void logout()}>
-          <LogOut size={17} />
-          Выйти
-        </Button>
+        <div className={styles.headerActions}>
+          <Button
+            variant="secondary"
+            disabled={isFetching}
+            onClick={() => void refreshSession()}
+          >
+            <RefreshCw
+              className={cn(isFetching && styles.spinning)}
+              size={16}
+            />
+            Обновить
+          </Button>
+          <Button variant="secondary" onClick={() => void logout()}>
+            <LogOut size={17} />
+            Выйти
+          </Button>
+        </div>
       </header>
 
       {isPending && <ProfileSkeleton />}
 
-      {isError && (
+      {isError && !user && (
         <section className={styles.error} role="alert">
           <h2>Не удалось загрузить профиль</h2>
           <p>Проверьте доступность backend и повторите запрос</p>

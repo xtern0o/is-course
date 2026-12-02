@@ -1,7 +1,20 @@
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { AppShell } from '../../components/layout/AppShell'
+import { MANAGEMENT_ROLES } from '../../entities/user/model/user'
 import { ProtectedRoute } from '../../features/auth/ui/ProtectedRoute'
+import { RoleRoute } from '../../features/auth/ui/RoleRoute'
 import { ProfilePage } from '../../pages/profile/ProfilePage'
+import { CurrentUserProjectsPage } from '../../pages/projects/CurrentUserProjectsPage'
+import { ProjectCreatePage } from '../../pages/projects/ProjectCreatePage'
+import { ProjectManagementPage } from '../../pages/projects/ProjectManagementPage'
+import {
+  ProjectBreadcrumb,
+  ProjectPage,
+} from '../../pages/projects/ProjectPage'
+import { ProjectsCatalogPage } from '../../pages/projects/ProjectsCatalogPage'
+import { ProjectsLayout } from '../../pages/projects/ProjectsLayout'
+import { ProjectTeamsPage } from '../../pages/teams/ProjectTeamsPage'
+import { TeamBreadcrumb, TeamPage } from '../../pages/teams/TeamPage'
 import { WorkspacePage } from '../../pages/workspace/WorkspacePage'
 
 const pages = {
@@ -12,16 +25,11 @@ const pages = {
       ['Текущие задания', 'Активная работа ваших команд'],
       ['Ближайшие дедлайны', 'Задания с ближайшим сроком сдачи'],
       ['Требуют доработки', 'Результаты, возвращённые после проверки'],
-      ['Ожидают проверки', 'Новые сдачи в управляемых проектах'],
-    ],
-  },
-  projects: {
-    title: 'Проекты',
-    description: 'Каталог проектов и ваши рабочие пространства',
-    sections: [
-      ['Каталог', 'Учебные проекты и проекты развития'],
-      ['Участвую', 'Проекты, в командах которых вы состоите'],
-      ['Управляю', 'Созданные вами проекты'],
+      [
+        'Ожидают проверки',
+        'Новые сдачи в управляемых проектах',
+        MANAGEMENT_ROLES,
+      ],
     ],
   },
   teams: {
@@ -85,8 +93,64 @@ const router = createBrowserRouter([
           },
           {
             path: 'projects',
-            element: <WorkspacePage {...pages.projects} />,
+            element: <ProjectsLayout />,
             handle: { breadcrumb: 'Проекты' },
+            children: [
+              {
+                index: true,
+                element: <Navigate to="catalog" replace />,
+              },
+              {
+                path: 'catalog',
+                element: <ProjectsCatalogPage />,
+                handle: { breadcrumb: 'Каталог' },
+              },
+              {
+                path: 'participating',
+                element: <CurrentUserProjectsPage scope="participating" />,
+                handle: { breadcrumb: 'Участвую' },
+              },
+              {
+                path: 'managed',
+                element: <CurrentUserProjectsPage scope="managed" />,
+                handle: { breadcrumb: 'Управляю' },
+              },
+              {
+                path: 'new',
+                element: <ProjectCreatePage />,
+                handle: { breadcrumb: 'Создание' },
+              },
+              {
+                path: ':projectId',
+                handle: { breadcrumb: <ProjectBreadcrumb /> },
+                children: [
+                  {
+                    index: true,
+                    element: <ProjectPage />,
+                  },
+                  {
+                    path: 'manage',
+                    element: <ProjectManagementPage />,
+                    handle: { breadcrumb: 'Управление' },
+                  },
+                  {
+                    path: 'teams',
+                    handle: { breadcrumb: 'Команды' },
+                    children: [
+                      {
+                        index: true,
+                        element: <ProjectTeamsPage />,
+                      },
+                      {
+                        path: ':teamId',
+                        element: <TeamPage />,
+                        handle: { breadcrumb: <TeamBreadcrumb /> },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
           },
           {
             path: 'teams',
@@ -100,7 +164,11 @@ const router = createBrowserRouter([
           },
           {
             path: 'reviews',
-            element: <WorkspacePage {...pages.reviews} />,
+            element: (
+              <RoleRoute allowedRoles={MANAGEMENT_ROLES}>
+                <WorkspacePage {...pages.reviews} />
+              </RoleRoute>
+            ),
             handle: { breadcrumb: 'Проверка' },
           },
           {

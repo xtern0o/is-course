@@ -57,7 +57,10 @@ class TeamController(
     fun getByProjectId(
         @PathVariable projectId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ): List<TeamSummaryResponse> = teamService.getByProjectId(projectId, jwt)
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+    ): Slice<TeamSummaryResponse> =
+        teamService.getByProjectId(projectId, jwt, pageable)
 
     /**
      * Получить команды текущего пользователя

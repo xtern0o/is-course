@@ -1,0 +1,313 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-bottom: var(--space-2);
+}
+
+.header > div {
+  max-width: 42rem;
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.header p {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.headerActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+}
+
+.headerActions a {
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
+.resultsHeader {
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+}
+
+.resultsHeader p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.list {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.project,
+.skeletonRow {
+  min-height: 6.5rem;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 7.5rem 7rem 8.5rem;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.project {
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.project:hover {
+  background: var(--color-surface-hover);
+}
+
+.project:hover .projectMain h2 {
+  color: var(--color-primary);
+}
+
+.projectMain h2 {
+  transition: color 150ms ease;
+}
+
+.project:last-child,
+.skeletonRow:last-child {
+  border-bottom: 0;
+}
+
+.projectIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-2);
+}
+
+.educationalIcon {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
+}
+
+.developmentIcon {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 11%, transparent);
+}
+
+.projectMain {
+  min-width: 0;
+}
+
+.projectMain h2 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projectMain p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.typeBadge,
+.statusBadge {
+  width: fit-content;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid;
+  border-radius: var(--radius-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.educational {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.development,
+.active {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-success) 22%, transparent);
+}
+
+.draft {
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-warning) 22%, transparent);
+}
+
+.completed {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.archived {
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.project time {
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.state {
+  min-height: 19rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  color: var(--color-text-muted);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+}
+
+.state h2 {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+.state p {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+.spinner {
+  animation: spin 700ms linear infinite;
+}
+
+.skeletonRow > span,
+.skeletonRow > div span {
+  display: block;
+  height: 0.75rem;
+  background: var(--color-surface-active);
+  border-radius: var(--radius-1);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeletonIcon {
+  width: 2.5rem;
+  height: 2.5rem !important;
+  border-radius: var(--radius-2) !important;
+}
+
+.skeletonRow > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeletonRow > div span:first-child {
+  width: 45%;
+}
+
+.skeletonRow > div span:last-child {
+  width: 75%;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 640px) {
+  .header {
+    display: grid;
+  }
+
+  .headerActions {
+    flex-wrap: wrap;
+  }
+
+  .headerActions a {
+    width: fit-content;
+  }
+}
+
+@media (max-width: 840px) {
+  .project,
+  .skeletonRow {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .projectMain,
+  .skeletonRow > div {
+    grid-column: 2 / -1;
+  }
+
+  .project time,
+  .skeletonRow > span:last-child {
+    display: none;
+  }
+
+  .typeBadge {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .project,
+  .skeletonRow {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+
+  .statusBadge {
+    grid-column: 3;
+  }
+}

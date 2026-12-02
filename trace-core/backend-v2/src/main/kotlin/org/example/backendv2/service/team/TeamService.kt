@@ -67,10 +67,11 @@ class TeamService(
     fun getByProjectId(
         projectId: UUID,
         jwt: Jwt,
-    ): List<TeamSummaryResponse> {
+        pageable: Pageable,
+    ): Slice<TeamSummaryResponse> {
         projectService.getById(projectId, jwt)
 
-        return teamRepository.findSummariesByProjectId(projectId)
+        return teamRepository.findSummariesByProjectId(projectId, pageable)
             .map { it.toResponse() }
     }
 

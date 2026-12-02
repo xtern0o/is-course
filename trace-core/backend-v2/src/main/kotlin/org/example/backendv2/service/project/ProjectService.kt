@@ -85,17 +85,26 @@ class ProjectService(
         return project.toResponse()
     }
 
-    /**
-     * Получить список активных проектов
-     */
     @Transactional(readOnly = true)
-    fun getAvailable(pageable: Pageable): Slice<ProjectSummaryResponse> =
-        projectRepository
-            .findAllProjectedByStatusOrderByCreatedAtDesc(
+    fun getAvailable(
+        query: String?,
+        type: ProjectType?,
+        pageable: Pageable,
+    ): Slice<ProjectSummaryResponse> {
+        val normalizedQuery = query
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            .orEmpty()
+
+        return projectRepository
+            .findAvailable(
                 status = ProjectStatus.ACTIVE,
+                query = normalizedQuery,
+                type = type,
                 pageable = pageable,
             )
             .map { it.toResponse() }
+    }
 
     @Transactional(readOnly = true)
     fun getManagedByCurrentUser(jwt: Jwt, pageable: Pageable): Slice<ProjectSummaryResponse> =

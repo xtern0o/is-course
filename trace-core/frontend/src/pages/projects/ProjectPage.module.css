@@ -1,0 +1,944 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.backLink {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.backLink:hover {
+  color: var(--color-primary);
+}
+
+.hero {
+  padding: var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.heroTop > a {
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
+.badge,
+.managerBadge {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid;
+  border-radius: var(--radius-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.educational,
+.completed {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.development,
+.active {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-success) 22%, transparent);
+}
+
+.draft {
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-warning) 22%, transparent);
+}
+
+.archived {
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.managerBadge {
+  color: var(--color-text-muted);
+  background: transparent;
+  border-color: var(--color-border);
+}
+
+.heroText {
+  max-width: 52rem;
+  margin-top: var(--space-5);
+}
+
+.heroText h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 660;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.heroText p {
+  max-width: 46rem;
+  margin: var(--space-5) 0 0;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.projectMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.manager,
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.manager > span:last-child,
+.metaItem span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.manager small,
+.metaItem small {
+  color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+}
+
+.manager strong,
+.metaItem strong {
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.manager em {
+  color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+  font-style: normal;
+}
+
+.metaItem svg {
+  color: var(--color-text-subtle);
+}
+
+.sectionNavigation {
+  position: sticky;
+  z-index: 10;
+  top: 3.5rem;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding: var(--space-2);
+  background: color-mix(in srgb, var(--color-background) 92%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  backdrop-filter: blur(12px);
+  scrollbar-width: none;
+}
+
+.sectionNavigation::-webkit-scrollbar {
+  display: none;
+}
+
+.sectionNavigation a {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.sectionNavigation a:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.overviewGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 0.8fr);
+  gap: var(--space-4);
+  scroll-margin-top: 8rem;
+}
+
+.goalCard,
+.progressCard {
+  min-height: 12rem;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.goalCard {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.cardIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-radius: var(--radius-2);
+}
+
+.eyebrow {
+  color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.goalCard p {
+  max-width: 42rem;
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1.05rem;
+  font-weight: 540;
+  line-height: 1.6;
+}
+
+.progressHeading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.progressHeading > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.progressHeading strong {
+  color: var(--color-text-strong);
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.progressHeading > span {
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.progressTrack {
+  height: 0.375rem;
+  overflow: hidden;
+  margin-top: var(--space-5);
+  background: var(--color-surface-active);
+  border-radius: 999px;
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: inherit;
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.currentMilestone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.currentMilestone svg {
+  color: var(--color-primary);
+}
+
+.currentMilestone span {
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.currentMilestone small {
+  color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+}
+
+.currentMilestone strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progressSkeleton {
+  display: block;
+  height: 0.375rem;
+  margin-top: var(--space-6);
+  background: var(--color-surface-active);
+  border-radius: 999px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.inlineError {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: 0;
+  color: var(--color-danger);
+  background: transparent;
+  border: 0;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.section {
+  scroll-margin-top: 8rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 630;
+}
+
+.sectionHeading h2 a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.sectionHeading h2 a:hover {
+  color: var(--color-primary);
+}
+
+.sectionHeading p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.sectionHeading > span {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sectionBody {
+  min-height: 7rem;
+  padding: var(--space-6);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timelineViewport {
+  position: relative;
+  overflow: hidden;
+  max-height: var(--timeline-collapsed-height, 9rem);
+  padding-bottom: 3.5rem;
+  transition: max-height 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.expandedTimeline {
+  max-height: var(--timeline-expanded-height, 100rem);
+}
+
+.timelineReveal {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--color-surface) 88%, transparent) 38%,
+    var(--color-surface) 78%
+  );
+  border: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 570;
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.expandedTimeline .timelineReveal {
+  background: linear-gradient(to bottom, transparent, var(--color-surface) 72%);
+  backdrop-filter: none;
+}
+
+.timelineReveal:hover {
+  color: var(--color-primary);
+}
+
+.milestone {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+}
+
+.milestone:last-child {
+  padding-bottom: 0;
+}
+
+.milestone:not(:last-child)::before {
+  position: absolute;
+  top: 2.5rem;
+  bottom: 0;
+  left: calc(1.25rem - 1px);
+  width: 2px;
+  background: color-mix(in srgb, var(--color-border-strong) 72%, transparent);
+  content: '';
+}
+
+.milestoneMarker {
+  position: relative;
+  z-index: 1;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-primary) 3%, var(--color-surface));
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 50%;
+  box-shadow: 0 3px 10px
+    color-mix(in srgb, var(--color-text-strong) 7%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+button.milestoneMarker {
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+button.milestoneMarker:hover:not(:disabled) {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--color-primary) 12%, transparent);
+  transform: translateY(-1px) scale(1.04);
+}
+
+button.milestoneMarker:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.completedMilestone .milestoneMarker {
+  color: var(--color-primary-contrast);
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.completedMilestone button.milestoneMarker:hover:not(:disabled) {
+  color: var(--color-primary-contrast);
+  background: var(--color-success);
+  border-color: var(--color-success);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+
+.currentMilestoneItem .milestoneMarker {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.skippedMilestone .milestoneMarker {
+  color: var(--color-text-subtle);
+  background: var(--color-surface-hover);
+  border-style: dashed;
+}
+
+.skippedMilestone .milestoneTitle span {
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+}
+
+.confirmingMilestone .milestoneMarker {
+  color: var(--color-warning);
+  background: color-mix(
+    in srgb,
+    var(--color-warning) 10%,
+    var(--color-surface)
+  );
+  border-color: var(--color-warning);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--color-warning) 10%, transparent);
+}
+
+.confirmingMilestone button.milestoneMarker:hover:not(:disabled) {
+  color: var(--color-warning);
+  background: color-mix(
+    in srgb,
+    var(--color-warning) 10%,
+    var(--color-surface)
+  );
+  border-color: var(--color-warning);
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--color-warning) 14%, transparent);
+}
+
+.confirmationHint {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-warning);
+  font-size: 0.75rem;
+}
+
+.milestoneTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+}
+
+.milestoneTitle h3 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.milestoneTitle span {
+  padding: 0.2rem 0.4rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-1);
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+
+.currentMilestoneItem .milestoneTitle span {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+}
+
+.completedMilestone .milestoneTitle span {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 9%, transparent);
+}
+
+.milestone p {
+  max-width: 48rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.milestone time {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.collectionsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.collectionsGrid > .section {
+  height: 100%;
+}
+
+.collectionBody {
+  padding: 0;
+}
+
+.teamList,
+.taskList {
+  display: grid;
+}
+
+.task {
+  display: grid;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 5.5rem;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.task:last-child {
+  border-bottom: 0;
+}
+
+.taskIcon {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.task h3 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.task {
+  grid-template-columns: 2rem minmax(0, 1fr);
+}
+
+.task > div:last-child {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.task h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task div > span {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.collectionNote {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  color: var(--color-text-subtle);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.6875rem;
+}
+
+.collectionBody .stackSkeleton {
+  padding: var(--space-4) var(--space-5);
+}
+
+.inlineState {
+  min-height: 9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.inlineState h3 {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+
+.inlineState p {
+  max-width: 24rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.inlineState button {
+  margin-top: var(--space-4);
+}
+
+.pageState {
+  min-height: 30rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.pageState h1 {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1.25rem;
+}
+
+.pageState p {
+  margin: var(--space-2) 0 var(--space-5);
+}
+
+.skeleton {
+  display: block;
+  background: var(--color-surface-active);
+  border-radius: var(--radius-2);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.backSkeleton {
+  width: 5rem;
+  height: 0.75rem;
+}
+
+.heroSkeleton {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+}
+
+.badgesSkeleton {
+  width: 10rem;
+  height: 1.5rem;
+}
+
+.titleSkeleton {
+  width: min(34rem, 75%);
+  height: 3rem;
+}
+
+.textSkeleton {
+  width: min(42rem, 90%);
+  height: 1rem;
+}
+
+.metaSkeleton {
+  width: 22rem;
+  max-width: 100%;
+  height: 2.5rem;
+  margin-top: var(--space-4);
+}
+
+.cardSkeleton {
+  min-height: 12rem;
+}
+
+.sectionSkeleton {
+  min-height: 24rem;
+}
+
+.stackSkeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stackSkeleton span {
+  height: 4rem;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 880px) {
+  .overviewGrid,
+  .collectionsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .projectMeta {
+    gap: var(--space-5);
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    gap: var(--space-6);
+  }
+
+  .hero {
+    padding: var(--space-5);
+  }
+
+  .heroTop {
+    align-items: start;
+  }
+
+  .heroTop > a {
+    padding-inline: var(--space-3);
+  }
+
+  .heroTop > a svg {
+    display: none;
+  }
+
+  .heroText h1 {
+    font-size: 2.25rem;
+  }
+
+  .projectMeta {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sectionNavigation {
+    margin-inline: calc(var(--space-4) * -1);
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .overviewGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .goalCard,
+  .progressCard,
+  .sectionBody {
+    padding: var(--space-4);
+  }
+
+  .collectionBody {
+    padding: 0;
+  }
+
+  .sectionHeading {
+    padding: var(--space-4);
+  }
+
+  .team {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .team,
+  .task {
+    padding: var(--space-4);
+  }
+
+  .recruitment {
+    grid-column: 2;
+  }
+
+  .task > div:last-child {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timelineViewport {
+    transition: none;
+  }
+}

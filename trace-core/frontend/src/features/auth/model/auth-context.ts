@@ -7,6 +7,7 @@ export interface AuthContextValue {
   status: AuthStatus
   login: (redirectUri?: string) => Promise<void>
   logout: () => Promise<void>
+  refreshSession: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
