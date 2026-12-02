@@ -1,0 +1,12 @@
+package org.example.backendv2.service.realtime
+
+enum class RealtimeEventType {
+    ASSIGNMENT_CHANGED,
+    DISCUSSION_CHANGED,
+    SUBMISSIONS_CHANGED,
+    REVIEW_CHANGED,
+    ANNOUNCEMENTS_CHANGED,
+    TEAM_APPLICATIONS_CHANGED,
+    TEAM_MEMBERS_CHANGED,
+    MILESTONES_CHANGED,
+}
