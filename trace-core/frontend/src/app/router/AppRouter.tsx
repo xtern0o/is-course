@@ -15,8 +15,15 @@ import {
 } from '../../pages/projects/ProjectPage'
 import { ProjectsCatalogPage } from '../../pages/projects/ProjectsCatalogPage'
 import { ProjectsLayout } from '../../pages/projects/ProjectsLayout'
+import { MyTeamsPage } from '../../pages/teams/MyTeamsPage'
 import { ProjectTeamsPage } from '../../pages/teams/ProjectTeamsPage'
 import { TeamBreadcrumb, TeamPage } from '../../pages/teams/TeamPage'
+import {
+  TaskTemplateBreadcrumb,
+  TaskTemplateCreatePage,
+  TaskTemplatePage,
+} from '../../pages/task-templates/TaskTemplateEditorPage'
+import { TaskTemplatesCatalogPage } from '../../pages/task-templates/TaskTemplatesCatalogPage'
 import { WorkspacePage } from '../../pages/workspace/WorkspacePage'
 
 const pages = {
@@ -32,15 +39,6 @@ const pages = {
         'Новые сдачи в управляемых проектах',
         MANAGEMENT_ROLES,
       ],
-    ],
-  },
-  teams: {
-    title: 'Мои команды',
-    description: 'Команды, участники и быстрый переход к заданиям',
-    sections: [
-      ['По проектам', 'Команды сгруппированы по проектам'],
-      ['Участники', 'Состав ваших команд'],
-      ['Назначенные задания', 'Работа, доступная каждой команде'],
     ],
   },
   assignments: {
@@ -59,15 +57,6 @@ const pages = {
     sections: [
       ['Ожидают проверки', 'Новые попытки сдачи по вашим проектам'],
       ['История проверок', 'Принятые и возвращённые результаты'],
-    ],
-  },
-  templates: {
-    title: 'Шаблоны заданий',
-    description: 'Переиспользуемые задания и их параметры',
-    sections: [
-      ['Каталог', 'Доступные шаблоны заданий'],
-      ['Мои шаблоны', 'Созданные вами шаблоны'],
-      ['Редактор', 'Описание результата и набор параметров'],
     ],
   },
 } as const
@@ -152,7 +141,7 @@ const router = createBrowserRouter([
           },
           {
             path: 'teams',
-            element: <WorkspacePage {...pages.teams} />,
+            element: <MyTeamsPage />,
             handle: { breadcrumb: 'Мои команды' },
           },
           {
@@ -176,8 +165,23 @@ const router = createBrowserRouter([
           },
           {
             path: 'task-templates',
-            element: <WorkspacePage {...pages.templates} />,
             handle: { breadcrumb: 'Шаблоны' },
+            children: [
+              {
+                index: true,
+                element: <TaskTemplatesCatalogPage />,
+              },
+              {
+                path: 'new',
+                element: <TaskTemplateCreatePage />,
+                handle: { breadcrumb: 'Создание' },
+              },
+              {
+                path: ':templateId',
+                element: <TaskTemplatePage />,
+                handle: { breadcrumb: <TaskTemplateBreadcrumb /> },
+              },
+            ],
           },
           {
             path: 'profile',

@@ -115,37 +115,6 @@
   font-size: 0.75rem;
 }
 
-.message,
-.review {
-  padding: var(--space-4);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
-}
-
-.review {
-  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
-}
-
-.message > span,
-.review > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-subtle);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.message p,
-.review p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
 .state,
 .skeleton {
   min-height: 18rem;

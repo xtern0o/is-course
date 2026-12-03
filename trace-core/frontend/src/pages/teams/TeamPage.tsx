@@ -326,6 +326,7 @@ export function TeamPage() {
                 application={latestApplication}
                 enabled={project.status === 'ACTIVE' && team.recruitmentOpen}
                 loading={!demo && applicationsQuery.isPending}
+                recruitmentOpen={team.recruitmentOpen}
                 teamId={team.id}
               />
             )}
@@ -421,43 +422,6 @@ function TeamOverview({
         </div>
       </article>
 
-      <article className={styles.overviewCard}>
-        <span className={styles.cardIcon} aria-hidden="true">
-          <UserPlus size={18} />
-        </span>
-        <div>
-          <span className={styles.eyebrow}>Набор</span>
-          <strong
-            className={
-              recruitmentOpen
-                ? styles.recruitmentOpen
-                : styles.recruitmentClosed
-            }
-          >
-            {recruitmentOpen ? 'Открыт' : 'Закрыт'}
-          </strong>
-          <p>
-            {recruitmentOpen
-              ? 'Пользователи могут отправлять заявки на вступление'
-              : 'Новые заявки в команду сейчас не принимаются'}
-          </p>
-          {canManage && (
-            <Button
-              className={styles.cardAction}
-              disabled={recruitmentPending}
-              onClick={onRecruitmentChange}
-              size="small"
-              variant="secondary"
-            >
-              {recruitmentPending && (
-                <LoaderCircle className={styles.spinner} size={14} />
-              )}
-              {recruitmentOpen ? 'Закрыть набор' : 'Открыть набор'}
-            </Button>
-          )}
-        </div>
-      </article>
-
       <Link
         className={cn(styles.overviewCard, styles.projectCard)}
         to={`/projects/${projectId}`}
@@ -472,6 +436,43 @@ function TeamOverview({
         </div>
         <ArrowRight size={17} aria-hidden="true" />
       </Link>
+
+      {canManage && (
+        <article className={cn(styles.overviewCard, styles.recruitmentCard)}>
+          <span className={styles.cardIcon} aria-hidden="true">
+            <UserPlus size={18} />
+          </span>
+          <div>
+            <span className={styles.eyebrow}>Управление набором</span>
+            <strong
+              className={
+                recruitmentOpen
+                  ? styles.recruitmentOpen
+                  : styles.recruitmentClosed
+              }
+            >
+              {recruitmentOpen ? 'Набор открыт' : 'Набор закрыт'}
+            </strong>
+            <p>
+              {recruitmentOpen
+                ? 'Пользователи могут отправлять заявки на вступление'
+                : 'Новые заявки в команду сейчас не принимаются'}
+            </p>
+            <Button
+              className={styles.cardAction}
+              disabled={recruitmentPending}
+              onClick={onRecruitmentChange}
+              size="small"
+              variant="secondary"
+            >
+              {recruitmentPending && (
+                <LoaderCircle className={styles.spinner} size={14} />
+              )}
+              {recruitmentOpen ? 'Закрыть набор' : 'Открыть набор'}
+            </Button>
+          </div>
+        </article>
+      )}
     </div>
   )
 }

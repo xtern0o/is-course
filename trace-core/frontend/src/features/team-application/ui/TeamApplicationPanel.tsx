@@ -5,7 +5,9 @@ import { Button } from '../../../components/ui/Button'
 import { createTeamApplication } from '../../../entities/team-application/api/team-application-api'
 import { teamApplicationKeys } from '../../../entities/team-application/api/useCurrentUserApplications'
 import type { TeamApplication } from '../../../entities/team-application/model/team-application'
+import { ApplicationTextBlock } from '../../../entities/team-application/ui/ApplicationTextBlock'
 import { TeamApplicationStatusBadge } from '../../../entities/team-application/ui/TeamApplicationStatusBadge'
+import { TeamRecruitmentBadge } from '../../../entities/team/ui/TeamRecruitmentBadge'
 import styles from './TeamApplicationPanel.module.css'
 
 export function TeamApplicationPanel({
@@ -13,11 +15,13 @@ export function TeamApplicationPanel({
   application,
   enabled,
   loading,
+  recruitmentOpen,
 }: {
   teamId: string
   application?: TeamApplication
   enabled: boolean
   loading: boolean
+  recruitmentOpen: boolean
 }) {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -41,14 +45,17 @@ export function TeamApplicationPanel({
         <span className={styles.icon} aria-hidden="true">
           <MailPlus size={19} />
         </span>
-        <div>
-          <TeamApplicationStatusBadge status={application.status} />
+        <div className={styles.content}>
+          <div className={styles.badges}>
+            <TeamRecruitmentBadge open={recruitmentOpen} />
+            <TeamApplicationStatusBadge status={application.status} />
+          </div>
           <h2>Заявка уже отправлена</h2>
           <p>Управляющий проекта рассмотрит её и сообщит решение</p>
-          <div className={styles.submittedLetter}>
-            <span>Ваше сопроводительное письмо</span>
-            <p>{application.message || 'Письмо не добавлено'}</p>
-          </div>
+          <ApplicationTextBlock
+            kind="letter"
+            text={application.message || 'Письмо не добавлено'}
+          />
         </div>
       </section>
     )
@@ -60,25 +67,37 @@ export function TeamApplicationPanel({
         <MailPlus size={19} />
       </span>
       <div className={styles.content}>
+        <div className={styles.badges}>
+          <TeamRecruitmentBadge open={recruitmentOpen} />
+          {application && (
+            <TeamApplicationStatusBadge status={application.status} />
+          )}
+        </div>
         {application && (
-          <TeamApplicationStatusBadge status={application.status} />
+          <ApplicationTextBlock
+            className={styles.applicationText}
+            kind="letter"
+            text={application.message || 'Письмо не добавлено'}
+          />
         )}
-        {application && (
-          <div className={styles.submittedLetter}>
-            <span>Ваше сопроводительное письмо</span>
-            <p>{application.message || 'Письмо не добавлено'}</p>
-          </div>
+        {application?.reviewComment && (
+          <ApplicationTextBlock
+            className={styles.applicationText}
+            kind="review"
+            text={application.reviewComment}
+          />
         )}
         <h2>
           {application?.status === 'REJECTED'
             ? 'Можно отправить новую заявку'
-            : 'Хотите присоединиться к команде?'}
+            : recruitmentOpen
+              ? 'Присоединиться к команде'
+              : 'Набор в команду закрыт'}
         </h2>
         <p>
-          {application?.reviewComment ||
-            (enabled
-              ? 'Расскажите коротко, чем вы можете быть полезны команде'
-              : 'Заявка станет доступна, когда проект активен и набор открыт')}
+          {enabled
+            ? 'Расскажите коротко, чем вы можете быть полезны команде'
+            : 'Заявка станет доступна, когда проект активен и набор открыт'}
         </p>
 
         {open ? (

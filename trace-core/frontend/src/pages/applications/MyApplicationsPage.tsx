@@ -1,16 +1,10 @@
-import {
-  AlertCircle,
-  Inbox,
-  LoaderCircle,
-  Mail,
-  MessageSquareText,
-  RefreshCw,
-} from 'lucide-react'
+import { AlertCircle, Inbox, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { useCurrentUserApplications } from '../../entities/team-application/api/useCurrentUserApplications'
 import { type TeamApplicationStatus } from '../../entities/team-application/model/team-application'
+import { ApplicationTextBlock } from '../../entities/team-application/ui/ApplicationTextBlock'
 import { TeamApplicationStatusBadge } from '../../entities/team-application/ui/TeamApplicationStatusBadge'
 import { cn } from '../../shared/lib/cn'
 import styles from './MyApplicationsPage.module.css'
@@ -121,22 +115,16 @@ export function MyApplicationsPage() {
                 <TeamApplicationStatusBadge status={application.status} />
               </header>
 
-              <div className={styles.message}>
-                <span>
-                  <Mail size={15} />
-                  Ваше сопроводительное письмо
-                </span>
-                <p>{application.message || 'Письмо не добавлено'}</p>
-              </div>
+              <ApplicationTextBlock
+                kind="letter"
+                text={application.message || 'Письмо не добавлено'}
+              />
 
               {application.reviewComment && (
-                <div className={styles.review}>
-                  <span>
-                    <MessageSquareText size={15} />
-                    Комментарий управляющего
-                  </span>
-                  <p>{application.reviewComment}</p>
-                </div>
+                <ApplicationTextBlock
+                  kind="review"
+                  text={application.reviewComment}
+                />
               )}
             </article>
           ))}

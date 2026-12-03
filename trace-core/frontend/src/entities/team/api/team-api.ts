@@ -27,6 +27,14 @@ export async function getProjectTeams(
   return response.data
 }
 
+export async function getCurrentUserTeams(page = 0, size = TEAM_PAGE_SIZE) {
+  const response = await httpClient.get<SliceResponse<TeamSummary>>(
+    '/api/teams/me',
+    { params: { page, size } },
+  )
+  return response.data
+}
+
 export async function getTeam(teamId: string) {
   const response = await httpClient.get<Team>(`/api/teams/${teamId}`)
   return response.data

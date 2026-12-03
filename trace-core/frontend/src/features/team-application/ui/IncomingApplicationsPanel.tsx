@@ -4,8 +4,6 @@ import {
   Check,
   Inbox,
   LoaderCircle,
-  Mail,
-  MessageSquareText,
   RefreshCw,
   X,
 } from 'lucide-react'
@@ -26,6 +24,7 @@ import {
   type TeamApplication,
   type TeamApplicationStatus,
 } from '../../../entities/team-application/model/team-application'
+import { ApplicationTextBlock } from '../../../entities/team-application/ui/ApplicationTextBlock'
 import { TeamApplicationStatusBadge } from '../../../entities/team-application/ui/TeamApplicationStatusBadge'
 import { teamKeys } from '../../../entities/team/api/useProjectTeams'
 import { getUserInitials } from '../../../entities/user/model/user'
@@ -327,22 +326,20 @@ function ApplicationCard({
         </time>
       </div>
 
-      <div className={styles.letter}>
-        <span>
-          <Mail size={15} />
-          Сопроводительное письмо
-        </span>
-        <p>{application.message || 'Кандидат не добавил письмо'}</p>
-      </div>
+      <ApplicationTextBlock
+        className={styles.applicationText}
+        kind="letter"
+        label="Сопроводительное письмо"
+        text={application.message || 'Кандидат не добавил письмо'}
+      />
 
       {application.reviewComment && (
-        <div className={styles.reviewComment}>
-          <span>
-            <MessageSquareText size={15} />
-            Комментарий к решению
-          </span>
-          <p>{application.reviewComment}</p>
-        </div>
+        <ApplicationTextBlock
+          className={styles.applicationText}
+          kind="review"
+          label="Комментарий к решению"
+          text={application.reviewComment}
+        />
       )}
 
       {application.status === 'PENDING' && (

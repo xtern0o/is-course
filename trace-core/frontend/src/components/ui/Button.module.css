@@ -9,11 +9,16 @@
   font-size: 0.875rem;
   font-weight: 550;
   line-height: 1;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
     color 150ms ease;
+}
+
+.button:hover {
+  text-decoration: none;
 }
 
 .button:disabled {
