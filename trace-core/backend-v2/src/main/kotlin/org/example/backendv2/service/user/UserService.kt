@@ -64,7 +64,7 @@ class UserService(
         return userRepository.findAllProjectedByIdIn(ids).map { it.toResponse() }
     }
 
-    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
     fun search(query: String?, pageable: Pageable): Slice<UserSummaryResponse> {
         val normalizedQuery = query

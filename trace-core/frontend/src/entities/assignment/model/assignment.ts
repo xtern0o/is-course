@@ -2,17 +2,9 @@ import type { TaskSummary } from '../../task/model/task'
 import type { TeamSummary } from '../../team/model/team'
 
 export type AssignmentStatus =
-  | 'ASSIGNED'
-  | 'SUBMITTED'
-  | 'REVISION_REQUIRED'
-  | 'COMPLETED'
+  'ASSIGNED' | 'SUBMITTED' | 'REVISION_REQUIRED' | 'COMPLETED'
 
-export type ParameterType =
-  | 'TEXT'
-  | 'INTEGER'
-  | 'DECIMAL'
-  | 'BOOLEAN'
-  | 'DATE'
+export type ParameterType = 'TEXT' | 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'DATE'
 
 export interface AssignmentParameterValue {
   parameter: {

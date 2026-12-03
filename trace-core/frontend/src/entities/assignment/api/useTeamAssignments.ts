@@ -3,8 +3,7 @@ import { getTeamAssignments } from './assignment-api'
 
 export const assignmentKeys = {
   all: ['assignments'] as const,
-  team: (teamId: string) =>
-    [...assignmentKeys.all, 'team', teamId] as const,
+  team: (teamId: string) => [...assignmentKeys.all, 'team', teamId] as const,
 }
 
 export function useTeamAssignments(teamId: string, enabled = true) {

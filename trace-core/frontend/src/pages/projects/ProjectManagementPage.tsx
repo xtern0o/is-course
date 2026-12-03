@@ -709,7 +709,11 @@ function ActiveMilestoneItem({
         onClick={onComplete}
         type="button"
       >
-        {milestone.completed ? <Check size={15} /> : <Circle size={15} />}
+        {milestone.completed ? (
+          <Check size={18} strokeWidth={3} />
+        ) : (
+          <Circle size={17} strokeWidth={2.25} />
+        )}
       </button>
 
       <div className={styles.activeMilestoneContent}>

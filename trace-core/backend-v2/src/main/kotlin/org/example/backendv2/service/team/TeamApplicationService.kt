@@ -5,6 +5,8 @@ import org.example.backendv2.dto.team_application.request.RejectTeamApplicationR
 import org.example.backendv2.dto.team_application.response.TeamApplicationResponse
 import org.example.backendv2.entity.TeamApplication
 import org.example.backendv2.entity.enums.ApplicationStatus
+import org.example.backendv2.entity.enums.ProjectType
+import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.TeamApplicationRepository
 import org.example.backendv2.repository.TeamMemberRepository
@@ -44,6 +46,16 @@ class TeamApplicationService(
         val applicantId = requireNotNull(applicant.id)
 
         projectService.checkActive(team.project)
+
+        check(team.project.manager.id != applicantId) {
+            "управляющий проекта не может подать заявку в собственную команду"
+        }
+
+        if (team.project.type == ProjectType.EDUCATIONAL) {
+            check(applicant.role == UserRole.STUDENT) {
+                "в команду учебного проекта может подать заявку только студент"
+            }
+        }
 
         check(team.recruitmentOpen) {
             "набор в команду закрыт"

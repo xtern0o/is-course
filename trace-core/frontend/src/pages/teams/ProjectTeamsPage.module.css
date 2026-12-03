@@ -40,25 +40,86 @@
   color: var(--color-text-muted);
 }
 
-.header > span {
+.header p strong {
+  color: var(--color-text);
+  font-weight: 550;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headerActions > span {
   min-width: 2rem;
   height: 2rem;
   display: grid;
   place-items: center;
   color: var(--color-text-muted);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--color-surface-hover);
   border-radius: var(--radius-2);
   font-size: 0.8125rem;
   font-weight: 620;
 }
 
-.list {
+.createPanel {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.55fr) minmax(18rem, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+  animation: panel-enter 180ms ease-out both;
+}
+
+.createHeading > span {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 630;
+}
+
+.createHeading p {
+  max-width: 22rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.resultsHeader {
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.resultsHeader p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.list,
+.skeletonList {
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-3);
   box-shadow: var(--shadow-card);
+}
+
+.listFooter {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
 }
 
 .state,
@@ -92,6 +153,51 @@
   margin-top: var(--space-5);
 }
 
+.empty button {
+  margin-top: var(--space-5);
+}
+
+.skeletonRow {
+  min-height: 6rem;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.skeletonRow:last-child {
+  border-bottom: 0;
+}
+
+.skeletonRow > span {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.skeletonRow div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeletonRow div span:first-child {
+  width: min(15rem, 50%);
+  height: 0.875rem;
+}
+
+.skeletonRow div span:last-child {
+  width: min(24rem, 78%);
+  height: 0.75rem;
+}
+
+.skeletonRow span {
+  display: block;
+  background: var(--color-surface-active);
+  border-radius: var(--radius-1);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
 .spinner {
   animation: spin 800ms linear infinite;
 }
@@ -99,5 +205,40 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .createPanel {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
   }
 }

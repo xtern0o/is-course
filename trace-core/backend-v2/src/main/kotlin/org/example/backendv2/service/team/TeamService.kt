@@ -317,6 +317,10 @@ class TeamService(
         team: Team,
         user: User,
     ) {
+        check(user.id != team.project.manager.id) {
+            "управляющего проекта нельзя добавить в его команду"
+        }
+
         if (team.project.type == ProjectType.EDUCATIONAL) {
             check(user.role == UserRole.STUDENT) {
                 "в команду учебного проекта можно добавить только студента"

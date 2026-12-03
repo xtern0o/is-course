@@ -549,9 +549,9 @@ function MilestoneItem({
   itemRef?: React.RefObject<HTMLLIElement | null>
 }) {
   const markerContent = confirming ? (
-    <Check size={17} strokeWidth={2.25} />
+    <Check size={20} strokeWidth={3} />
   ) : milestone.completed ? (
-    <Check size={17} strokeWidth={2.25} />
+    <Check size={20} strokeWidth={3} />
   ) : (
     index + 1
   )

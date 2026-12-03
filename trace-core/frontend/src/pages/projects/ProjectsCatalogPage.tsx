@@ -24,11 +24,9 @@ import {
   type ProjectType,
 } from '../../entities/project/model/project'
 import { cn } from '../../shared/lib/cn'
-import { projectDemoData } from './project-demo-data'
 import styles from './ProjectsCatalogPage.module.css'
 
 const DEFAULT_SORT: ProjectCatalogSort = 'createdAt,desc'
-const DEMO_PAGE_SIZE = 4
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -52,7 +50,6 @@ export function ProjectsCatalogPage() {
   const selectedType = isProjectType(typeParam) ? typeParam : undefined
   const selectedSort = isCatalogSort(sortParam) ? sortParam : DEFAULT_SORT
   const [searchValue, setSearchValue] = useState(appliedQuery)
-  const [demoVisibleCount, setDemoVisibleCount] = useState(DEMO_PAGE_SIZE)
 
   const filters: ProjectCatalogFilters = {
     query: appliedQuery,
@@ -64,18 +61,8 @@ export function ProjectsCatalogPage() {
   const filtersApplied = Boolean(appliedQuery || selectedType)
   const loadedProjects =
     catalog.data?.pages.flatMap((page) => page.content) ?? []
-  const showingDemo =
-    import.meta.env.DEV &&
-    !catalog.isPending &&
-    !catalog.isError &&
-    !filtersApplied &&
-    loadedProjects.length === 0
-  const projects = showingDemo
-    ? projectDemoData.slice(0, demoVisibleCount)
-    : loadedProjects
-  const hasMoreProjects = showingDemo
-    ? demoVisibleCount < projectDemoData.length
-    : catalog.hasNextPage
+  const projects = loadedProjects
+  const hasMoreProjects = catalog.hasNextPage
 
   const updateSearchParams = (
     values: Partial<Record<'query' | 'type' | 'sort', string | undefined>>,
@@ -184,9 +171,7 @@ export function ProjectsCatalogPage() {
             ? 'Загружаем проекты'
             : catalog.isError && projects.length === 0
               ? 'Не удалось загрузить проекты'
-              : showingDemo
-                ? `Демо-проекты: ${projects.length} из ${projectDemoData.length}`
-                : projects.length > 0
+              : projects.length > 0
                   ? `Загружено: ${projects.length}`
                   : 'Проекты не найдены'}
         </p>
@@ -240,14 +225,7 @@ export function ProjectsCatalogPage() {
           <Button
             variant="secondary"
             disabled={catalog.isFetchingNextPage}
-            onClick={() => {
-              if (showingDemo) {
-                setDemoVisibleCount((count) => count + DEMO_PAGE_SIZE)
-                return
-              }
-
-              void catalog.fetchNextPage()
-            }}
+            onClick={() => void catalog.fetchNextPage()}
           >
             {catalog.isFetchingNextPage && (
               <LoaderCircle

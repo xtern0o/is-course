@@ -25,6 +25,22 @@ const summaries = [
   ...managedProjectDemoData,
 ]
 
+const createdTeams = new Map<string, TeamSummary[]>()
+
+export function createProjectDemoTeam(
+  projectId: string,
+  values: Pick<TeamSummary, 'name' | 'description'>,
+) {
+  const team: TeamSummary = {
+    id: `${projectId}-team-${Date.now()}`,
+    projectId,
+    recruitmentOpen: false,
+    ...values,
+  }
+  createdTeams.set(projectId, [...(createdTeams.get(projectId) ?? []), team])
+  return team
+}
+
 export function getProjectDetailDemoData(
   projectId: string,
 ): ProjectDetailDemoData | undefined {
@@ -60,7 +76,10 @@ export function getProjectDetailDemoData(
         milestones.find((milestone) => !milestone.completed) ?? null,
       milestones,
     },
-    teams: createTeams(summary.id),
+    teams: [
+      ...createTeams(summary.id),
+      ...(createdTeams.get(summary.id) ?? []),
+    ],
     tasks: createTasks(summary.id),
   }
 }
