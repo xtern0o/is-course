@@ -35,6 +35,10 @@ import {
   type ProjectStatus,
 } from '../../entities/project/model/project'
 import { useProjectTasks } from '../../entities/task/api/useProjectTasks'
+import {
+  formatPendingApplicationCount,
+  usePendingProjectApplications,
+} from '../../entities/team-application/api/useCurrentUserApplications'
 import type { TaskSummary } from '../../entities/task/model/task'
 import { useProjectTeamPreview } from '../../entities/team/api/useProjectTeams'
 import type { TeamSummary } from '../../entities/team/model/team'
@@ -89,6 +93,12 @@ export function ProjectPage() {
       currentUserQuery.data &&
       project.manager.id === currentUserQuery.data.id,
     )
+  const pendingApplicationsQuery = usePendingProjectApplications(
+    projectId,
+    !demo && isManager,
+  )
+  const pendingApplicationCount =
+    pendingApplicationsQuery.data?.content.length ?? 0
   const tasksQuery = useProjectTasks(
     projectId,
     relatedQueriesEnabled && isManager,
@@ -148,6 +158,22 @@ export function ProjectPage() {
         <a href="#milestones">Этапы</a>
         <a href="#teams">Команды</a>
         <a href="#tasks">Задания</a>
+        {isManager && !demo && (
+          <Link
+            className={styles.applicationsLink}
+            to={`/projects/${project.id}/applications`}
+          >
+            Заявки
+            {pendingApplicationCount > 0 && (
+              <span>
+                {formatPendingApplicationCount(
+                  pendingApplicationCount,
+                  pendingApplicationsQuery.data?.last ?? true,
+                )}
+              </span>
+            )}
+          </Link>
+        )}
       </nav>
 
       <section className={styles.overviewGrid} id="overview">

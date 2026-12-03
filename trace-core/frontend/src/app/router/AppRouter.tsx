@@ -3,8 +3,10 @@ import { AppShell } from '../../components/layout/AppShell'
 import { MANAGEMENT_ROLES } from '../../entities/user/model/user'
 import { ProtectedRoute } from '../../features/auth/ui/ProtectedRoute'
 import { RoleRoute } from '../../features/auth/ui/RoleRoute'
+import { MyApplicationsPage } from '../../pages/applications/MyApplicationsPage'
 import { ProfilePage } from '../../pages/profile/ProfilePage'
 import { CurrentUserProjectsPage } from '../../pages/projects/CurrentUserProjectsPage'
+import { ProjectApplicationsPage } from '../../pages/projects/ProjectApplicationsPage'
 import { ProjectCreatePage } from '../../pages/projects/ProjectCreatePage'
 import { ProjectManagementPage } from '../../pages/projects/ProjectManagementPage'
 import {
@@ -57,15 +59,6 @@ const pages = {
     sections: [
       ['Ожидают проверки', 'Новые попытки сдачи по вашим проектам'],
       ['История проверок', 'Принятые и возвращённые результаты'],
-    ],
-  },
-  applications: {
-    title: 'Мои заявки',
-    description: 'Статусы заявок на вступление в команды',
-    sections: [
-      ['Ожидают решения', 'Заявки, которые ещё не рассмотрены'],
-      ['Принятые', 'Одобренные заявки'],
-      ['Отклонённые', 'Заявки с решением управляющего'],
     ],
   },
   templates: {
@@ -134,6 +127,11 @@ const router = createBrowserRouter([
                     handle: { breadcrumb: 'Управление' },
                   },
                   {
+                    path: 'applications',
+                    element: <ProjectApplicationsPage />,
+                    handle: { breadcrumb: 'Заявки' },
+                  },
+                  {
                     path: 'teams',
                     handle: { breadcrumb: 'Команды' },
                     children: [
@@ -173,7 +171,7 @@ const router = createBrowserRouter([
           },
           {
             path: 'applications',
-            element: <WorkspacePage {...pages.applications} />,
+            element: <MyApplicationsPage />,
             handle: { breadcrumb: 'Заявки' },
           },
           {

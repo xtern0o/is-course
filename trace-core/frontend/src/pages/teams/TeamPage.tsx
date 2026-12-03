@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CalendarDays,
   FolderKanban,
+  Inbox,
   ListTodo,
   LoaderCircle,
   Pencil,
@@ -20,7 +21,11 @@ import { useTeamAssignments } from '../../entities/assignment/api/useTeamAssignm
 import type { Assignment } from '../../entities/assignment/model/assignment'
 import { AssignmentRow } from '../../entities/assignment/ui/AssignmentRow'
 import { useProject } from '../../entities/project/api/useProjectCatalog'
-import { useCurrentUserApplications } from '../../entities/team-application/api/useCurrentUserApplications'
+import {
+  formatPendingApplicationCount,
+  useCurrentUserApplications,
+  usePendingTeamApplications,
+} from '../../entities/team-application/api/useCurrentUserApplications'
 import {
   setTeamRecruitment,
   updateTeam,
@@ -33,6 +38,7 @@ import {
 } from '../../entities/team/api/useProjectTeams'
 import { TeamRecruitmentBadge } from '../../entities/team/ui/TeamRecruitmentBadge'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import { TeamApplicationPanel } from '../../features/team-application/ui/TeamApplicationPanel'
 import { TeamEditorForm } from '../../features/team-management/ui/TeamEditorForm'
 import { TeamMembersPanel } from '../../features/team-management/ui/TeamMembersPanel'
@@ -44,7 +50,7 @@ import {
 } from './team-demo-data'
 import styles from './TeamPage.module.css'
 
-type TeamTab = 'overview' | 'members' | 'assignments'
+type TeamTab = 'overview' | 'members' | 'assignments' | 'applications'
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -56,6 +62,7 @@ const tabs: { id: TeamTab; label: string }[] = [
   { id: 'overview', label: 'Обзор' },
   { id: 'members', label: 'Участники' },
   { id: 'assignments', label: 'Назначенные задания' },
+  { id: 'applications', label: 'Заявки' },
 ]
 
 export function TeamBreadcrumb() {
@@ -73,7 +80,7 @@ export function TeamPage() {
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
-  const activeTab = isTeamTab(requestedTab) ? requestedTab : 'overview'
+  const requestedActiveTab = isTeamTab(requestedTab) ? requestedTab : 'overview'
   const initialDemo = useMemo(
     () =>
       import.meta.env.DEV
@@ -85,6 +92,7 @@ export function TeamPage() {
     Record<string, TeamDetailDemoData>
   >({})
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
+  const [teamPreview, setTeamPreview] = useState<UpsertTeamPayload>()
   const demo = demoByTeam[teamId] ?? initialDemo
   const editing = editingTeamId === teamId
   const teamQuery = useTeam(teamId, !demo)
@@ -93,7 +101,7 @@ export function TeamPage() {
   const membersQuery = useTeamMembers(teamId, !demo && teamQuery.isSuccess)
   const assignmentsQuery = useTeamAssignments(
     teamId,
-    !demo && teamQuery.isSuccess && activeTab === 'assignments',
+    !demo && teamQuery.isSuccess && requestedActiveTab === 'assignments',
   )
   const team = demo?.team ?? teamQuery.data
   const project = demo?.project ?? projectQuery.data
@@ -103,6 +111,16 @@ export function TeamPage() {
     assignmentsQuery.data?.pages.flatMap(({ content }) => content)
   const isManager =
     Boolean(demo) || currentUserQuery.data?.id === project?.manager.id
+  const activeTab =
+    requestedActiveTab === 'applications' && !isManager
+      ? 'overview'
+      : requestedActiveTab
+  const pendingApplicationsQuery = usePendingTeamApplications(
+    teamId,
+    !demo && isManager,
+  )
+  const pendingApplicationCount =
+    pendingApplicationsQuery.data?.content.length ?? 0
   const isMember = Boolean(
     currentUserQuery.data &&
     members?.some(({ id }) => id === currentUserQuery.data?.id),
@@ -133,6 +151,7 @@ export function TeamPage() {
         queryKey: teamKeys.project(projectId),
       })
       setEditingTeamId(null)
+      setTeamPreview(undefined)
     },
   })
 
@@ -153,6 +172,7 @@ export function TeamPage() {
         team: { ...current.team, ...payload },
       }))
       setEditingTeamId(null)
+      setTeamPreview(undefined)
       return
     }
     updateMutation.mutate(payload)
@@ -188,6 +208,13 @@ export function TeamPage() {
     )
   }
 
+  const displayedName = editing
+    ? teamPreview?.name || 'Название команды'
+    : team.name
+  const displayedDescription = editing
+    ? teamPreview?.description || 'Описание команды пока не добавлено'
+    : team.description || 'Описание команды пока не добавлено'
+
   return (
     <div className={styles.page}>
       <Link
@@ -208,11 +235,18 @@ export function TeamPage() {
           </div>
           {isManager && editable && (
             <Button
-              onClick={() =>
-                setEditingTeamId((current) =>
-                  current === teamId ? null : teamId,
-                )
-              }
+              onClick={() => {
+                if (editing) {
+                  setEditingTeamId(null)
+                  setTeamPreview(undefined)
+                } else {
+                  setEditingTeamId(teamId)
+                  setTeamPreview({
+                    name: team.name,
+                    description: team.description,
+                  })
+                }
+              }}
               variant="secondary"
             >
               {editing ? <X size={16} /> : <Pencil size={16} />}
@@ -220,8 +254,8 @@ export function TeamPage() {
             </Button>
           )}
         </div>
-        <h1>{team.name}</h1>
-        <p>{team.description || 'Описание команды пока не добавлено'}</p>
+        <h1>{displayedName}</h1>
+        <p>{displayedDescription}</p>
       </header>
 
       {editing && (
@@ -237,24 +271,41 @@ export function TeamPage() {
             }}
             pending={updateMutation.isPending}
             submitLabel="Сохранить изменения"
-            onCancel={() => setEditingTeamId(null)}
+            onCancel={() => {
+              setEditingTeamId(null)
+              setTeamPreview(undefined)
+            }}
+            onChange={setTeamPreview}
             onSubmit={saveTeam}
           />
         </section>
       )}
 
       <nav className={styles.tabs} aria-label="Разделы команды">
-        {tabs.map((tab) => (
-          <Link
-            aria-current={activeTab === tab.id ? 'page' : undefined}
-            className={cn(styles.tab, activeTab === tab.id && styles.activeTab)}
-            key={tab.id}
-            to={tab.id === 'overview' ? '.' : `?tab=${tab.id}`}
-          >
-            {tab.label}
-            {tab.id === 'members' && members && <span>{members.length}</span>}
-          </Link>
-        ))}
+        {tabs
+          .filter((tab) => tab.id !== 'applications' || isManager)
+          .map((tab) => (
+            <Link
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              className={cn(
+                styles.tab,
+                activeTab === tab.id && styles.activeTab,
+              )}
+              key={tab.id}
+              to={tab.id === 'overview' ? '.' : `?tab=${tab.id}`}
+            >
+              {tab.label}
+              {tab.id === 'members' && members && <span>{members.length}</span>}
+              {tab.id === 'applications' && pendingApplicationCount > 0 && (
+                <span className={styles.notificationCount}>
+                  {formatPendingApplicationCount(
+                    pendingApplicationCount,
+                    pendingApplicationsQuery.data?.last ?? true,
+                  )}
+                </span>
+              )}
+            </Link>
+          ))}
       </nav>
 
       <main className={styles.tabPanel} key={activeTab}>
@@ -314,6 +365,19 @@ export function TeamPage() {
             onRetry={() => void assignmentsQuery.refetch()}
           />
         )}
+
+        {activeTab === 'applications' &&
+          (demo ? (
+            <section className={styles.section}>
+              <PanelState
+                description="В демонстрационной команде входящих заявок нет"
+                icon={Inbox}
+                title="Новых заявок пока нет"
+              />
+            </section>
+          ) : (
+            <IncomingApplicationsPanel scope={{ type: 'team', id: team.id }} />
+          ))}
       </main>
     </div>
   )
@@ -546,7 +610,12 @@ function TeamPageSkeleton() {
 }
 
 function isTeamTab(value: string | null): value is TeamTab {
-  return value === 'overview' || value === 'members' || value === 'assignments'
+  return (
+    value === 'overview' ||
+    value === 'members' ||
+    value === 'assignments' ||
+    value === 'applications'
+  )
 }
 
 function formatMemberCount(count: number) {

@@ -1,6 +1,6 @@
 import { LoaderCircle, Save } from 'lucide-react'
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '../../../components/ui/Button'
 import type { UpsertTeamPayload } from '../../../entities/team/api/team-api'
 import styles from './TeamEditorForm.module.css'
@@ -10,6 +10,7 @@ interface TeamEditorFormProps {
   pending?: boolean
   submitLabel: string
   onCancel: () => void
+  onChange?: (payload: UpsertTeamPayload) => void
   onSubmit: (payload: UpsertTeamPayload) => void
 }
 
@@ -23,16 +24,34 @@ export function TeamEditorForm({
   pending = false,
   submitLabel,
   onCancel,
+  onChange,
   onSubmit,
 }: TeamEditorFormProps) {
   const {
+    control,
     register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<UpsertTeamPayload>({ defaultValues: initialValues })
 
-  useEffect(() => reset(initialValues), [initialValues, reset])
+  useEffect(
+    () =>
+      reset({
+        name: initialValues.name,
+        description: initialValues.description,
+      }),
+    [initialValues.description, initialValues.name, reset],
+  )
+
+  const values = useWatch({ control })
+
+  useEffect(() => {
+    onChange?.({
+      name: values.name ?? '',
+      description: values.description ?? null,
+    })
+  }, [onChange, values.description, values.name])
 
   const submit = handleSubmit((values) => {
     onSubmit({

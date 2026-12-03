@@ -152,6 +152,11 @@
   font-size: 0.625rem;
 }
 
+.tab > .notificationCount {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
 .tabPanel {
   animation: panel-enter 180ms ease-out both;
 }

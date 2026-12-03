@@ -45,6 +45,10 @@ export function TeamApplicationPanel({
           <TeamApplicationStatusBadge status={application.status} />
           <h2>Заявка уже отправлена</h2>
           <p>Управляющий проекта рассмотрит её и сообщит решение</p>
+          <div className={styles.submittedLetter}>
+            <span>Ваше сопроводительное письмо</span>
+            <p>{application.message || 'Письмо не добавлено'}</p>
+          </div>
         </div>
       </section>
     )
@@ -58,6 +62,12 @@ export function TeamApplicationPanel({
       <div className={styles.content}>
         {application && (
           <TeamApplicationStatusBadge status={application.status} />
+        )}
+        {application && (
+          <div className={styles.submittedLetter}>
+            <span>Ваше сопроводительное письмо</span>
+            <p>{application.message || 'Письмо не добавлено'}</p>
+          </div>
         )}
         <h2>
           {application?.status === 'REJECTED'
