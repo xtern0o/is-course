@@ -32,6 +32,8 @@ interface AssignmentRepository : JpaRepository<Assignment, UUID> {
         taskId: UUID,
     ): Assignment?
 
+    fun existsByTaskId(taskId: UUID): Boolean
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findOneById(id: UUID): Assignment?
 

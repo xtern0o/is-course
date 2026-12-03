@@ -172,8 +172,8 @@ export function ProjectsCatalogPage() {
             : catalog.isError && projects.length === 0
               ? 'Не удалось загрузить проекты'
               : projects.length > 0
-                  ? `Загружено: ${projects.length}`
-                  : 'Проекты не найдены'}
+                ? `Загружено: ${projects.length}`
+                : 'Проекты не найдены'}
         </p>
         {filtersApplied && (
           <button

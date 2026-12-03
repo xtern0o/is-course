@@ -13,7 +13,7 @@
 }
 
 .header > div {
-  max-width: 46rem;
+  max-width: 42rem;
 }
 
 .header h1 {
@@ -31,43 +31,11 @@
   line-height: 1.6;
 }
 
-.tabs {
+.catalogContent {
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-3);
-  box-shadow: var(--shadow-card);
-}
-
-.tab {
-  min-height: 2.5rem;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-4);
-  color: var(--color-text-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-2);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 570;
-  cursor: pointer;
-  transition:
-    color 150ms ease,
-    background-color 150ms ease;
-}
-
-.tab:hover {
-  color: var(--color-text);
-  background: var(--color-surface-hover);
-}
-
-.activeTab {
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+  flex-direction: column;
+  gap: var(--space-6);
+  animation: content-enter 180ms ease-out both;
 }
 
 .resultsHeader {
@@ -100,17 +68,33 @@
 .template {
   min-height: 7rem;
   display: grid;
-  grid-template-columns: 2.5rem minmax(13rem, 1.25fr) minmax(
-      11rem,
-      0.85fr
-    ) 12rem 1rem;
+  grid-template-columns:
+    2.5rem minmax(13rem, 1.25fr) minmax(11rem, 0.85fr)
+    12rem 1rem;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
   color: inherit;
   border-bottom: 1px solid var(--color-border);
   text-decoration: none;
+  animation: row-enter 180ms ease-out both;
   transition: background-color 150ms ease;
+}
+
+.template:nth-child(2) {
+  animation-delay: 20ms;
+}
+
+.template:nth-child(3) {
+  animation-delay: 40ms;
+}
+
+.template:nth-child(4) {
+  animation-delay: 60ms;
+}
+
+.template:nth-child(n + 5) {
+  animation-delay: 80ms;
 }
 
 .template:last-child {
@@ -289,6 +273,30 @@
   }
 }
 
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.3rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 900px) {
   .template {
     grid-template-columns: 2.5rem minmax(0, 1fr) 10rem 1rem;
@@ -305,14 +313,6 @@
     flex-direction: column;
   }
 
-  .tabs {
-    overflow-x: auto;
-  }
-
-  .tab {
-    flex: 0 0 auto;
-  }
-
   .resultsHeader span,
   .author {
     display: none;
@@ -320,5 +320,12 @@
 
   .template {
     grid-template-columns: 2.5rem minmax(0, 1fr) 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalogContent,
+  .template {
+    animation: none;
   }
 }

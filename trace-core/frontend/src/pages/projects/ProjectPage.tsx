@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
-  Clock3,
   Code2,
   Flag,
   Goal,
@@ -40,6 +39,7 @@ import {
   usePendingProjectApplications,
 } from '../../entities/team-application/api/useCurrentUserApplications'
 import type { TaskSummary } from '../../entities/task/model/task'
+import { TaskRow } from '../../entities/task/ui/TaskRow'
 import { useProjectTeamPreview } from '../../entities/team/api/useProjectTeams'
 import type { TeamSummary } from '../../entities/team/model/team'
 import { TeamRow } from '../../entities/team/ui/TeamRow'
@@ -56,11 +56,6 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-})
-
-const shortDateFormatter = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'short',
 })
 
 export function ProjectBreadcrumb() {
@@ -244,6 +239,7 @@ export function ProjectPage() {
         />
 
         <ProjectTasksSection
+          projectId={project.id}
           tasks={tasks}
           hasMore={Boolean(
             tasks &&
@@ -698,6 +694,7 @@ function ProjectTeamsSection({
 }
 
 function ProjectTasksSection({
+  projectId,
   tasks,
   hasMore,
   isManager,
@@ -705,6 +702,7 @@ function ProjectTasksSection({
   failed,
   onRetry,
 }: {
+  projectId: string
   tasks?: TaskSummary[]
   hasMore: boolean
   isManager: boolean
@@ -722,6 +720,7 @@ function ProjectTasksSection({
         title="Задания"
         description="Ближайшие задания проекта"
         count={visibleTasks?.length}
+        to={isManager ? `/projects/${projectId}/tasks` : undefined}
       />
       <div className={cn(styles.sectionBody, styles.collectionBody)}>
         {!isManager && (
@@ -750,22 +749,12 @@ function ProjectTasksSection({
         {isManager && visibleTasks && visibleTasks.length > 0 && (
           <div className={styles.taskList}>
             {visibleTasks.map((task) => (
-              <article className={styles.task} key={task.id}>
-                <span className={styles.taskIcon} aria-hidden="true">
-                  <ListTodo size={16} />
-                </span>
-                <div>
-                  <h3>{task.title}</h3>
-                  <span>
-                    <Clock3 size={13} aria-hidden="true" />
-                    {task.deadlineAt
-                      ? `до ${shortDateFormatter.format(
-                          new Date(task.deadlineAt),
-                        )}`
-                      : 'без срока'}
-                  </span>
-                </div>
-              </article>
+              <TaskRow
+                compact
+                key={task.id}
+                task={task}
+                to={`/projects/${projectId}/tasks/${task.id}`}
+              />
             ))}
           </div>
         )}

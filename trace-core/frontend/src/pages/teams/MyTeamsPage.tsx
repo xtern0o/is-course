@@ -1,13 +1,8 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
-import {
-  AlertCircle,
-  FolderKanban,
-  LoaderCircle,
-  RefreshCw,
-  UsersRound,
-} from 'lucide-react'
+import { AlertCircle, LoaderCircle, RefreshCw, UsersRound } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { SectionTabs } from '../../components/navigation/SectionTabs'
 import { Button } from '../../components/ui/Button'
 import { getProject } from '../../entities/project/api/project-api'
 import { projectKeys } from '../../entities/project/api/useProjectCatalog'
@@ -20,10 +15,14 @@ import type { TeamSummary } from '../../entities/team/model/team'
 import { TeamRow } from '../../entities/team/ui/TeamRow'
 import type { UserSummary } from '../../entities/user/model/user'
 import { UserSummaryRow } from '../../entities/user/ui/UserSummaryRow'
-import { cn } from '../../shared/lib/cn'
 import styles from './MyTeamsPage.module.css'
 
 type MyTeamsView = 'teams' | 'members'
+
+const teamSections = [
+  { id: 'teams', label: 'Команды по проектам' },
+  { id: 'members', label: 'Участники' },
+] as const
 
 export function MyTeamsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -73,26 +72,12 @@ export function MyTeamsPage() {
         {!teamsQuery.isPending && <span>{teams.length}</span>}
       </header>
 
-      <nav className={styles.tabs} aria-label="Разделы моих команд">
-        <button
-          aria-current={view === 'teams' ? 'page' : undefined}
-          className={cn(styles.tab, view === 'teams' && styles.activeTab)}
-          onClick={() => changeView('teams')}
-          type="button"
-        >
-          <FolderKanban size={16} />
-          Команды по проектам
-        </button>
-        <button
-          aria-current={view === 'members' ? 'page' : undefined}
-          className={cn(styles.tab, view === 'members' && styles.activeTab)}
-          onClick={() => changeView('members')}
-          type="button"
-        >
-          <UsersRound size={16} />
-          Участники
-        </button>
-      </nav>
+      <SectionTabs
+        activeId={view}
+        ariaLabel="Разделы моих команд"
+        items={teamSections}
+        onChange={changeView}
+      />
 
       {teamsQuery.isPending && <TeamsSkeleton />}
 

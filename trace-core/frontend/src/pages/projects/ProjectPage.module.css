@@ -683,65 +683,6 @@ button.milestoneMarker:disabled {
   display: grid;
 }
 
-.task {
-  display: grid;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 5.5rem;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.task:last-child {
-  border-bottom: 0;
-}
-
-.taskIcon {
-  width: 2rem;
-  height: 2rem;
-  display: grid;
-  place-items: center;
-  color: var(--color-text-muted);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
-}
-
-.task h3 {
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: 0.9375rem;
-  font-weight: 620;
-}
-
-.task {
-  grid-template-columns: 2rem minmax(0, 1fr);
-}
-
-.task > div:last-child {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.task h3 {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.task div > span {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-subtle);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
 .collectionNote {
   margin: 0;
   padding: var(--space-3) var(--space-5);

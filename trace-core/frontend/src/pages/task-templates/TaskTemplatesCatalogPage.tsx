@@ -2,22 +2,25 @@ import {
   AlertCircle,
   ArrowRight,
   FileText,
-  LayoutTemplate,
   LoaderCircle,
   Plus,
   RefreshCw,
   SearchX,
-  UserRound,
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { SectionTabs } from '../../components/navigation/SectionTabs'
 import { Button } from '../../components/ui/Button'
 import type { TaskTemplateScope } from '../../entities/task-template/api/task-template-api'
 import { useTaskTemplates } from '../../entities/task-template/api/useTaskTemplates'
 import type { TaskTemplateSummary } from '../../entities/task-template/model/task-template'
 import { getUserInitials } from '../../entities/user/model/user'
-import { cn } from '../../shared/lib/cn'
 import styles from './TaskTemplatesCatalogPage.module.css'
+
+const templateSections = [
+  { id: 'available', label: 'Каталог' },
+  { id: 'mine', label: 'Мои шаблоны' },
+] as const
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -46,7 +49,7 @@ export function TaskTemplatesCatalogPage() {
       <header className={styles.header}>
         <div>
           <h1>Шаблоны заданий</h1>
-          <p>Переиспользуемые требования к результату и параметры для команд</p>
+          <p>Создавайте задания быстрее на основе готовых шаблонов</p>
         </div>
         <Button asChild variant="primary">
           <Link to="/task-templates/new">
@@ -56,104 +59,92 @@ export function TaskTemplatesCatalogPage() {
         </Button>
       </header>
 
-      <nav className={styles.tabs} aria-label="Разделы шаблонов">
-        <button
-          aria-current={scope === 'available' ? 'page' : undefined}
-          className={cn(styles.tab, scope === 'available' && styles.activeTab)}
-          onClick={() => changeScope('available')}
-          type="button"
-        >
-          <LayoutTemplate size={16} />
-          Каталог
-        </button>
-        <button
-          aria-current={scope === 'mine' ? 'page' : undefined}
-          className={cn(styles.tab, scope === 'mine' && styles.activeTab)}
-          onClick={() => changeScope('mine')}
-          type="button"
-        >
-          <UserRound size={16} />
-          Мои шаблоны
-        </button>
-      </nav>
+      <SectionTabs
+        activeId={scope}
+        ariaLabel="Разделы шаблонов"
+        items={templateSections}
+        onChange={changeScope}
+      />
 
-      <div className={styles.resultsHeader}>
-        <p>
-          {templatesQuery.isPending
-            ? 'Загружаем шаблоны'
-            : templates.length > 0
-              ? `Загружено: ${templates.length}`
-              : scope === 'mine'
-                ? 'У вас пока нет шаблонов'
-                : 'Шаблоны не найдены'}
-        </p>
-        <span>
-          {scope === 'mine'
-            ? 'Только созданные вами'
-            : 'Доступны для новых заданий'}
-        </span>
-      </div>
+      <div className={styles.catalogContent} key={scope}>
+        <div className={styles.resultsHeader}>
+          <p>
+            {templatesQuery.isPending
+              ? 'Загружаем шаблоны'
+              : templates.length > 0
+                ? `Загружено: ${templates.length}`
+                : scope === 'mine'
+                  ? 'У вас пока нет шаблонов'
+                  : 'Шаблоны не найдены'}
+          </p>
+          <span>
+            {scope === 'mine'
+              ? 'Только созданные вами'
+              : 'Доступны для новых заданий'}
+          </span>
+        </div>
 
-      {templatesQuery.isPending && <TemplateListSkeleton />}
+        {templatesQuery.isPending && <TemplateListSkeleton />}
 
-      {templatesQuery.isError && templates.length === 0 && (
-        <CatalogState
-          description="Проверьте соединение и повторите запрос"
-          icon={AlertCircle}
-          title="Не удалось загрузить шаблоны"
-          onRetry={() => void templatesQuery.refetch()}
-        />
-      )}
-
-      {!templatesQuery.isPending &&
-        !templatesQuery.isError &&
-        templates.length === 0 && (
+        {templatesQuery.isError && templates.length === 0 && (
           <CatalogState
-            description={
-              scope === 'mine'
-                ? 'Создайте первый шаблон с ожидаемым результатом и параметрами'
-                : 'Новые шаблоны появятся здесь после создания'
-            }
-            icon={SearchX}
-            title={
-              scope === 'mine'
-                ? 'Вы ещё не создавали шаблоны'
-                : 'Каталог пока пуст'
-            }
-          >
-            {scope === 'mine' && (
-              <Button asChild variant="secondary">
-                <Link to="/task-templates/new">
-                  <Plus size={16} />
-                  Создать шаблон
-                </Link>
-              </Button>
-            )}
-          </CatalogState>
+            description="Проверьте соединение и повторите запрос"
+            icon={AlertCircle}
+            title="Не удалось загрузить шаблоны"
+            onRetry={() => void templatesQuery.refetch()}
+          />
         )}
 
-      {templates.length > 0 && (
-        <section className={styles.list} aria-label="Шаблоны заданий">
-          {templates.map((template) => (
-            <TemplateRow key={template.id} template={template} />
-          ))}
-        </section>
-      )}
+        {!templatesQuery.isPending &&
+          !templatesQuery.isError &&
+          templates.length === 0 && (
+            <CatalogState
+              description={
+                scope === 'mine'
+                  ? 'Создайте первый шаблон с ожидаемым результатом и параметрами'
+                  : 'Новые шаблоны появятся здесь после создания'
+              }
+              icon={SearchX}
+              title={
+                scope === 'mine'
+                  ? 'Вы ещё не создавали шаблоны'
+                  : 'Каталог пока пуст'
+              }
+            >
+              {scope === 'mine' && (
+                <Button asChild variant="secondary">
+                  <Link to="/task-templates/new">
+                    <Plus size={16} />
+                    Создать шаблон
+                  </Link>
+                </Button>
+              )}
+            </CatalogState>
+          )}
 
-      {templatesQuery.hasNextPage && (
-        <div className={styles.loadMore}>
-          <Button
-            disabled={templatesQuery.isFetchingNextPage}
-            onClick={() => void templatesQuery.fetchNextPage()}
-            variant="secondary"
-          >
-            {templatesQuery.isFetchingNextPage && (
-              <LoaderCircle className={styles.spinner} size={16} />
-            )}
-            {templatesQuery.isFetchingNextPage ? 'Загружаем' : 'Показать ещё'}
-          </Button>
-        </div>
-      )}
+        {templates.length > 0 && (
+          <section className={styles.list} aria-label="Шаблоны заданий">
+            {templates.map((template) => (
+              <TemplateRow key={template.id} template={template} />
+            ))}
+          </section>
+        )}
+
+        {templatesQuery.hasNextPage && (
+          <div className={styles.loadMore}>
+            <Button
+              disabled={templatesQuery.isFetchingNextPage}
+              onClick={() => void templatesQuery.fetchNextPage()}
+              variant="secondary"
+            >
+              {templatesQuery.isFetchingNextPage && (
+                <LoaderCircle className={styles.spinner} size={16} />
+              )}
+              {templatesQuery.isFetchingNextPage ? 'Загружаем' : 'Показать ещё'}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

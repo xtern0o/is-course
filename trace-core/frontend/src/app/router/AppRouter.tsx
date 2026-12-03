@@ -18,6 +18,9 @@ import { ProjectsLayout } from '../../pages/projects/ProjectsLayout'
 import { MyTeamsPage } from '../../pages/teams/MyTeamsPage'
 import { ProjectTeamsPage } from '../../pages/teams/ProjectTeamsPage'
 import { TeamBreadcrumb, TeamPage } from '../../pages/teams/TeamPage'
+import { ProjectTasksPage } from '../../pages/tasks/ProjectTasksPage'
+import { TaskCreatePage } from '../../pages/tasks/TaskCreatePage'
+import { TaskBreadcrumb, TaskPage } from '../../pages/tasks/TaskPage'
 import {
   TaskTemplateBreadcrumb,
   TaskTemplateCreatePage,
@@ -132,6 +135,26 @@ const router = createBrowserRouter([
                         path: ':teamId',
                         element: <TeamPage />,
                         handle: { breadcrumb: <TeamBreadcrumb /> },
+                      },
+                    ],
+                  },
+                  {
+                    path: 'tasks',
+                    handle: { breadcrumb: 'Задания' },
+                    children: [
+                      {
+                        index: true,
+                        element: <ProjectTasksPage />,
+                      },
+                      {
+                        path: 'new',
+                        element: <TaskCreatePage />,
+                        handle: { breadcrumb: 'Создание' },
+                      },
+                      {
+                        path: ':taskId',
+                        element: <TaskPage />,
+                        handle: { breadcrumb: <TaskBreadcrumb /> },
                       },
                     ],
                   },

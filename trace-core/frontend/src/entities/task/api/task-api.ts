@@ -1,18 +1,49 @@
 import { httpClient } from '../../../shared/api/http-client'
 import type { SliceResponse } from '../../../shared/api/slice'
-import type { TaskSummary } from '../model/task'
+import type { Task, TaskSummary } from '../model/task'
 
-const PROJECT_TASK_PAGE_SIZE = 50
+export const TASK_PAGE_SIZE = 20
 
-export async function getProjectTasks(projectId: string) {
+export interface CreateTaskPayload {
+  templateId: string
+  title: string
+  instructions: string
+  deadlineAt: string | null
+}
+
+export async function getProjectTasks(
+  projectId: string,
+  page = 0,
+  size = TASK_PAGE_SIZE,
+) {
   const response = await httpClient.get<SliceResponse<TaskSummary>>(
     `/api/tasks/project/${projectId}`,
     {
       params: {
-        page: 0,
-        size: PROJECT_TASK_PAGE_SIZE,
+        page,
+        size,
       },
     },
   )
   return response.data
+}
+
+export async function getTask(taskId: string) {
+  const response = await httpClient.get<Task>(`/api/tasks/${taskId}`)
+  return response.data
+}
+
+export async function createTask(
+  projectId: string,
+  payload: CreateTaskPayload,
+) {
+  const response = await httpClient.post<Task>(
+    `/api/tasks/project/${projectId}`,
+    payload,
+  )
+  return response.data
+}
+
+export async function deleteTask(taskId: string) {
+  await httpClient.delete(`/api/tasks/${taskId}`)
 }

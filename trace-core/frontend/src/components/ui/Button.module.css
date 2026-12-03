@@ -21,6 +21,12 @@
   text-decoration: none;
 }
 
+.button:any-link,
+.button:any-link:hover,
+.button:any-link:focus-visible {
+  text-decoration: none;
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -53,6 +59,18 @@
 .ghost:hover:not(:disabled) {
   color: var(--color-text);
   background: var(--color-surface-hover);
+}
+
+.danger {
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-danger) 24%, transparent);
+}
+
+.danger:hover:not(:disabled) {
+  color: var(--color-primary-contrast);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
 }
 
 .defaultSize {

@@ -104,6 +104,7 @@ export function TaskParameterEditor({
                     update(index, 'name', event.target.value)
                   }
                   placeholder="Например, вариант задания"
+                  type="text"
                   value={parameter.name}
                 />
               </label>

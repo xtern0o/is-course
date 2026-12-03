@@ -14,8 +14,7 @@
   flex: 0 0 auto;
   background: var(--color-danger);
   border-radius: 50%;
-  box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--color-danger) 10%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 10%, transparent);
 }
 
 .open {

@@ -1,6 +1,7 @@
 .page {
   display: grid;
   gap: var(--space-6);
+  animation: page-enter 180ms ease-out both;
 }
 
 .backLink {
@@ -20,13 +21,13 @@
 
 .pageHeader {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-6);
 }
 
 .pageHeader > div {
-  max-width: 48rem;
+  max-width: 44rem;
 }
 
 .pageHeader h1 {
@@ -41,11 +42,12 @@
 .pageHeader p {
   margin: var(--space-4) 0 0;
   color: var(--color-text-muted);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .modeBadge {
-  padding: 0.4rem 0.65rem;
+  flex: 0 0 auto;
+  padding: 0.35rem 0.55rem;
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 9%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
@@ -56,7 +58,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
   align-items: start;
   gap: var(--space-5);
 }
@@ -70,7 +72,7 @@
 
 .sidebar {
   position: sticky;
-  top: var(--space-6);
+  top: 5.5rem;
 }
 
 .card,
@@ -78,7 +80,7 @@
 .infoCard,
 .saveCard,
 .readOnlyCard {
-  background: var(--color-surface);
+  background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-3);
   box-shadow: var(--shadow-card);
@@ -92,35 +94,29 @@
 
 .sectionHeader {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
+  grid-template-columns: 2rem minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
 }
 
 .sectionHeader > span {
-  width: 2.25rem;
-  height: 2.25rem;
-  display: grid;
-  place-items: center;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  border-radius: var(--radius-2);
-  font-size: 0.6875rem;
-  font-weight: 700;
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+  font-weight: 650;
 }
 
 .sectionHeader h2 {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 630;
 }
 
 .sectionHeader p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  font-size: 0.875rem;
+  line-height: 1.55;
 }
 
 .formFields {
@@ -135,21 +131,21 @@
 
 .formFields label > span {
   color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 570;
+  font-size: 0.8125rem;
+  font-weight: 550;
 }
 
 .formFields input,
 .formFields textarea {
   width: 100%;
-  padding: 0.75rem 0.875rem;
+  padding: 0.75rem;
   color: var(--color-text);
-  background: var(--color-background);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   outline: 0;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   transition:
     border-color 150ms ease,
@@ -365,6 +361,18 @@
   }
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 960px) {
   .layout {
     grid-template-columns: 1fr;
@@ -398,5 +406,11 @@
   .saveCard,
   .readOnlyCard {
     grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    animation: none;
   }
 }

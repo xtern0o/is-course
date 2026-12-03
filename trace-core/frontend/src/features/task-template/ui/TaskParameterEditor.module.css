@@ -97,8 +97,8 @@
 .fields label > span:first-child,
 .fields > label > span {
   color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 570;
+  font-size: 0.8125rem;
+  font-weight: 550;
 }
 
 .fields input[type='text'],
@@ -114,7 +114,7 @@
   border-radius: var(--radius-2);
   outline: 0;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.45;
   transition:
     border-color 150ms ease,
