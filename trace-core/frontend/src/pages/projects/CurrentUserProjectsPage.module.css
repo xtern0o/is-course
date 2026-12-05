@@ -51,7 +51,7 @@
 .resultsHeader p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .list {
@@ -64,12 +64,12 @@
 
 .project,
 .skeletonRow {
-  min-height: 6.5rem;
+  min-height: 5.75rem;
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) 7.5rem 7rem 8.5rem;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -133,7 +133,7 @@
   overflow: hidden;
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -145,7 +145,7 @@
   padding: 0.3rem 0.5rem;
   border: 1px solid;
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -183,7 +183,7 @@
 
 .project time {
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   text-align: right;
 }
 
@@ -211,7 +211,7 @@
 .state p {
   margin: var(--space-2) 0 var(--space-5);
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .loadMore {

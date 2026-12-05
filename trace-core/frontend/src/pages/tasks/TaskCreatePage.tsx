@@ -85,21 +85,8 @@ export function TaskCreatePage() {
   })
 
   const selectTemplate = (template: TaskTemplateSummary) => {
-    const instructions = [
-      template.description,
-      template.expectedResult
-        ? `Ожидаемый результат:\n${template.expectedResult}`
-        : null,
-    ]
-      .filter(Boolean)
-      .join('\n\n')
-
     setSelectedTemplateId(template.id)
     setValue('title', template.title, {
-      shouldDirty: true,
-      shouldValidate: true,
-    })
-    setValue('instructions', instructions, {
       shouldDirty: true,
       shouldValidate: true,
     })

@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
 }
@@ -45,7 +45,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .hero h1 {
@@ -86,7 +86,7 @@
 .editHeading p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -108,7 +108,7 @@
   gap: var(--space-2);
   padding: 0 var(--space-3);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
   transition: color 150ms ease;
@@ -149,7 +149,7 @@
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: 999px;
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
 }
 
 .tab > .notificationCount {
@@ -164,6 +164,84 @@
 .overviewStack {
   display: grid;
   gap: var(--space-4);
+}
+
+.announcementPreview {
+  min-height: 6.5rem;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  color: inherit;
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
+  border: 1px solid
+    color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
+  border-radius: var(--radius-3);
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.announcementPreview:hover {
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+  border-color: color-mix(
+    in srgb,
+    var(--color-primary) 42%,
+    var(--color-border)
+  );
+}
+
+.announcementPreviewIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  border-radius: var(--radius-2);
+}
+
+.announcementPreview > span:nth-child(2) {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.announcementPreview small {
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.announcementPreview strong {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.announcementPreview p {
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.announcementPreviewMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 .overviewGrid {
@@ -202,7 +280,7 @@
 
 .eyebrow {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -229,7 +307,7 @@
 .overviewCard p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -297,7 +375,7 @@
 .sectionHeader p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .sectionHeader > span {
@@ -308,7 +386,7 @@
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 620;
 }
 
@@ -345,7 +423,7 @@
   max-width: 28rem;
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -477,6 +555,19 @@
 
   .tab {
     flex: 0 0 auto;
+  }
+
+  .announcementPreview {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .announcementPreviewMeta {
+    grid-column: 2;
+    justify-content: space-between;
+  }
+
+  .announcementPreviewMeta svg {
+    margin-left: auto;
   }
 
   .overviewGrid {

@@ -15,7 +15,7 @@ import {
   Save,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -46,7 +46,6 @@ import {
   type ProjectStatus,
 } from '../../entities/project/model/project'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
-import { getProjectDetailDemoData } from './project-detail-demo-data'
 import { MilestoneSequenceEditor } from './MilestoneSequenceEditor'
 import styles from './ProjectEditorPage.module.css'
 
@@ -54,30 +53,20 @@ type LifecycleAction = 'activate' | 'complete' | 'archive'
 
 export function ProjectManagementPage() {
   const { projectId = '' } = useParams()
-  const initialDemo = useMemo(
-    () =>
-      import.meta.env.DEV ? getProjectDetailDemoData(projectId) : undefined,
-    [projectId],
-  )
-  const [demo, setDemo] = useState(initialDemo)
   const queryClient = useQueryClient()
   const currentUserQuery = useCurrentUser()
-  const projectQuery = useProject(projectId, !demo)
-  const progressQuery = useProjectProgress(
-    projectId,
-    !demo && projectQuery.isSuccess,
+  const projectQuery = useProject(projectId)
+  const progressQuery = useProjectProgress(projectId, projectQuery.isSuccess)
+  const project = projectQuery.data
+  const progress = progressQuery.data
+  const isOwner = Boolean(
+    project && currentUserQuery.data?.id === project.manager.id,
   )
-  const project = demo?.project ?? projectQuery.data
-  const progress = demo?.progress ?? progressQuery.data
-  const isOwner =
-    Boolean(demo) ||
-    Boolean(project && currentUserQuery.data?.id === project.manager.id)
 
   if (
-    !demo &&
-    (projectQuery.isPending ||
-      currentUserQuery.isPending ||
-      progressQuery.isPending)
+    projectQuery.isPending ||
+    currentUserQuery.isPending ||
+    progressQuery.isPending
   ) {
     return <ManagementLoading />
   }
@@ -88,10 +77,8 @@ export function ProjectManagementPage() {
 
   return (
     <ProjectManagementContent
-      demo={Boolean(demo)}
-      onDemoChange={setDemo}
       progress={progress}
-      progressPending={!demo && progressQuery.isPending}
+      progressPending={progressQuery.isPending}
       project={project}
       queryClient={queryClient}
     />
@@ -102,17 +89,11 @@ function ProjectManagementContent({
   project,
   progress,
   progressPending,
-  demo,
-  onDemoChange,
   queryClient,
 }: {
   project: Project
   progress?: ProjectProgress
   progressPending: boolean
-  demo: boolean
-  onDemoChange: React.Dispatch<
-    React.SetStateAction<ReturnType<typeof getProjectDetailDemoData>>
-  >
   queryClient: ReturnType<typeof useQueryClient>
 }) {
   const [draftMilestones, setDraftMilestones] = useState<
@@ -191,17 +172,6 @@ function ProjectManagementContent({
       goal: nullableText(values.goal),
     }
 
-    if (demo) {
-      onDemoChange((current) =>
-        current
-          ? { ...current, project: { ...current.project, ...payload } }
-          : current,
-      )
-      reset(payload)
-      setSavedSection('details')
-      return
-    }
-
     updateProjectMutation.mutate(payload)
   })
 
@@ -217,46 +187,10 @@ function ProjectManagementContent({
     }
 
     setMilestoneError('')
-    if (demo) {
-      updateDemoMilestones(onDemoChange, (current) =>
-        prepared.map((milestone, index) =>
-          createDemoMilestone(project.id, milestone, index, current[index]),
-        ),
-      )
-      setSavedSection('milestones')
-      return
-    }
     replaceMilestonesMutation.mutate(prepared)
   }
 
   const performLifecycleAction = (action: LifecycleAction) => {
-    if (demo) {
-      const status: ProjectStatus =
-        action === 'activate'
-          ? 'ACTIVE'
-          : action === 'complete'
-            ? 'COMPLETED'
-            : 'ARCHIVED'
-      onDemoChange((current) =>
-        current
-          ? {
-              ...current,
-              project: {
-                ...current.project,
-                status,
-                completedAt:
-                  status === 'COMPLETED'
-                    ? new Date().toISOString()
-                    : status === 'ACTIVE'
-                      ? null
-                      : current.project.completedAt,
-              },
-            }
-          : current,
-      )
-      setConfirmingAction(null)
-      return
-    }
     lifecycleMutation.mutate(action)
   }
 
@@ -278,7 +212,6 @@ function ProjectManagementContent({
         </div>
         <span className={styles.stepBadge}>
           {getProjectStatusLabel(project.status)}
-          {demo && ' · демо'}
         </span>
       </header>
 
@@ -380,9 +313,7 @@ function ProjectManagementContent({
 
             {progress && project.status === 'ACTIVE' && (
               <ActiveMilestones
-                demo={demo}
                 milestones={progress.milestones}
-                onDemoChange={onDemoChange}
                 projectId={project.id}
                 queryClient={queryClient}
               />
@@ -414,16 +345,10 @@ function ProjectManagementContent({
 function ActiveMilestones({
   projectId,
   milestones,
-  demo,
-  onDemoChange,
   queryClient,
 }: {
   projectId: string
   milestones: ProjectMilestone[]
-  demo: boolean
-  onDemoChange: React.Dispatch<
-    React.SetStateAction<ReturnType<typeof getProjectDetailDemoData>>
-  >
   queryClient: ReturnType<typeof useQueryClient>
 }) {
   const [newMilestone, setNewMilestone] = useState<ProjectMilestonePayload>({
@@ -439,12 +364,8 @@ function ActiveMilestones({
   })
 
   const run = (operation: () => Promise<ProjectMilestone[]>) => {
-    if (!demo) mutation.mutate(operation)
+    mutation.mutate(operation)
   }
-
-  const updateDemo = (
-    transform: (items: ProjectMilestone[]) => ProjectMilestone[],
-  ) => updateDemoMilestones(onDemoChange, transform)
 
   const finishDragging = () => {
     setDraggedMilestoneId(undefined)
@@ -470,16 +391,12 @@ function ActiveMilestones({
     const [moved] = next.splice(sourceIndex, 1)
     next.splice(destinationIndex, 0, moved)
 
-    if (demo) {
-      updateDemo(() => next)
-    } else {
-      run(() =>
-        reorderProjectMilestones(
-          projectId,
-          next.map(({ id }) => id),
-        ),
-      )
-    }
+    run(() =>
+      reorderProjectMilestones(
+        projectId,
+        next.map(({ id }) => id),
+      ),
+    )
     finishDragging()
   }
 
@@ -493,14 +410,6 @@ function ActiveMilestones({
       return
     }
     setError('')
-    if (demo) {
-      updateDemo((items) => [
-        ...items,
-        createDemoMilestone(projectId, payload, items.length),
-      ])
-      setNewMilestone({ title: '', description: null })
-      return
-    }
     run(async () => [
       ...milestones,
       await createProjectMilestone(projectId, payload),
@@ -539,22 +448,6 @@ function ActiveMilestones({
             }
           }}
           onComplete={() => {
-            if (demo) {
-              updateDemo((items) =>
-                items.map((item) =>
-                  item.id === milestone.id
-                    ? {
-                        ...item,
-                        completed: !item.completed,
-                        completedAt: !item.completed
-                          ? new Date().toISOString()
-                          : null,
-                      }
-                    : item,
-                ),
-              )
-              return
-            }
             run(async () => {
               const updated = await setProjectMilestoneCompletion(
                 milestone.id,
@@ -566,12 +459,6 @@ function ActiveMilestones({
             })
           }}
           onDelete={() => {
-            if (demo) {
-              updateDemo((items) =>
-                items.filter((item) => item.id !== milestone.id),
-              )
-              return
-            }
             run(async () => {
               await deleteProjectMilestone(milestone.id)
               return milestones.filter((item) => item.id !== milestone.id)
@@ -582,10 +469,6 @@ function ActiveMilestones({
             if (destination < 0 || destination >= milestones.length) return
             const next = [...milestones]
             ;[next[index], next[destination]] = [next[destination], next[index]]
-            if (demo) {
-              updateDemo(() => next)
-              return
-            }
             run(() =>
               reorderProjectMilestones(
                 projectId,
@@ -594,14 +477,6 @@ function ActiveMilestones({
             )
           }}
           onSave={(payload) => {
-            if (demo) {
-              updateDemo((items) =>
-                items.map((item) =>
-                  item.id === milestone.id ? { ...item, ...payload } : item,
-                ),
-              )
-              return
-            }
             run(async () => {
               const updated = await updateProjectMilestone(
                 milestone.id,
@@ -1019,40 +894,6 @@ function buildProgress(milestones: ProjectMilestone[]): ProjectProgress {
       ? Math.round((completedCount / ordered.length) * 100)
       : 0,
     currentMilestone: ordered.find(({ completed }) => !completed) ?? null,
-  }
-}
-
-function updateDemoMilestones(
-  setter: React.Dispatch<
-    React.SetStateAction<ReturnType<typeof getProjectDetailDemoData>>
-  >,
-  transform: (items: ProjectMilestone[]) => ProjectMilestone[],
-) {
-  setter((current) =>
-    current
-      ? {
-          ...current,
-          progress: buildProgress(transform(current.progress.milestones)),
-        }
-      : current,
-  )
-}
-
-function createDemoMilestone(
-  projectId: string,
-  payload: ProjectMilestonePayload,
-  position: number,
-  previous?: ProjectMilestone,
-): ProjectMilestone {
-  return {
-    id: previous?.id ?? `${projectId}-milestone-${Date.now()}-${position}`,
-    projectId,
-    position,
-    title: payload.title,
-    description: payload.description,
-    completed: previous?.completed ?? false,
-    completedAt: previous?.completedAt ?? null,
-    createdAt: previous?.createdAt ?? new Date().toISOString(),
   }
 }
 

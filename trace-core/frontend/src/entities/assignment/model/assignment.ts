@@ -28,6 +28,20 @@ export interface Assignment {
   completedAt: string | null
 }
 
+export interface AssignmentSummary {
+  id: string
+  projectId: string
+  projectName: string
+  teamId: string
+  teamName: string
+  taskId: string
+  taskTitle: string
+  status: AssignmentStatus
+  deadlineAt: string | null
+  assignedAt: string
+  completedAt: string | null
+}
+
 const assignmentStatusLabels: Record<AssignmentStatus, string> = {
   ASSIGNED: 'Назначено',
   SUBMITTED: 'На проверке',
@@ -37,4 +51,15 @@ const assignmentStatusLabels: Record<AssignmentStatus, string> = {
 
 export function getAssignmentStatusLabel(status: AssignmentStatus) {
   return assignmentStatusLabels[status]
+}
+
+export function isAssignmentStatus(
+  value: string | null,
+): value is AssignmentStatus {
+  return (
+    value === 'ASSIGNED' ||
+    value === 'SUBMITTED' ||
+    value === 'REVISION_REQUIRED' ||
+    value === 'COMPLETED'
+  )
 }

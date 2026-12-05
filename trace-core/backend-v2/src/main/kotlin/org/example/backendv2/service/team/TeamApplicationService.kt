@@ -152,7 +152,7 @@ class TeamApplicationService(
         jwt: Jwt,
         pageable: Pageable,
     ): Slice<TeamApplicationResponse> {
-        teamService.requireManagedTeam(
+        teamService.requireCaptainOrManagedTeam(
             id = teamId,
             ssoSubject = jwtService.getSubject(jwt),
         )

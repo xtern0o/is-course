@@ -63,23 +63,34 @@ export function ProjectApplicationsPage() {
 
       <header className={styles.header}>
         <div>
-          <h1>Заявки проекта</h1>
+          <span className={styles.eyebrow}>Управление набором</span>
+          <h1>Входящие заявки</h1>
           <p>
-            Кандидаты во все команды проекта <strong>{project.name}</strong>
+            Все кандидаты в команды проекта <strong>{project.name}</strong>
           </p>
         </div>
         {pendingQuery.data && (
-          <span>
-            {formatPendingApplicationCount(
-              pendingCount,
-              pendingQuery.data.last,
-            )}{' '}
-            ожидают решения
-          </span>
+          <div className={styles.summary}>
+            <Inbox size={18} />
+            <span>
+              <strong>
+                {formatPendingApplicationCount(
+                  pendingCount,
+                  pendingQuery.data.last,
+                )}
+              </strong>
+              <small>
+                {pendingCount === 1 ? 'ожидает решения' : 'ожидают решения'}
+              </small>
+            </span>
+          </div>
         )}
       </header>
 
-      <IncomingApplicationsPanel scope={{ type: 'project', id: project.id }} />
+      <IncomingApplicationsPanel
+        scope={{ type: 'project', id: project.id }}
+        showHeader={false}
+      />
     </div>
   )
 }

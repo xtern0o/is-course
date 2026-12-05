@@ -7,10 +7,23 @@ type BreadcrumbResolver = (match: UIMatch<unknown, unknown>) => ReactNode
 
 export interface BreadcrumbHandle {
   breadcrumb?: ReactNode | BreadcrumbResolver
+  breadcrumbTrail?: ReactNode
+}
+
+export interface BreadcrumbTrailItem {
+  href?: string
+  label: ReactNode
 }
 
 export function Breadcrumbs() {
   const matches = useMatches()
+  const customTrail = matches.findLast((match) => {
+    const handle = match.handle as BreadcrumbHandle | undefined
+    return Boolean(handle?.breadcrumbTrail)
+  })?.handle as BreadcrumbHandle | undefined
+
+  if (customTrail?.breadcrumbTrail) return customTrail.breadcrumbTrail
+
   const items = matches.flatMap((match) => {
     const handle = match.handle as BreadcrumbHandle | undefined
     if (!handle?.breadcrumb) return []
@@ -23,6 +36,10 @@ export function Breadcrumbs() {
     return [{ href: match.pathname, label }]
   })
 
+  return <BreadcrumbTrail items={items} />
+}
+
+export function BreadcrumbTrail({ items }: { items: BreadcrumbTrailItem[] }) {
   return (
     <nav className={styles.breadcrumbs} aria-label="Навигационная цепочка">
       <ol>
@@ -36,7 +53,7 @@ export function Breadcrumbs() {
                   /
                 </span>
               )}
-              {current ? (
+              {current || !item.href ? (
                 <span className={styles.current} aria-current="page">
                   {item.label}
                 </span>

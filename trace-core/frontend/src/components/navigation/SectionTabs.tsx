@@ -7,6 +7,7 @@ export interface SectionTabItem<T extends string> {
   id: T
   label: string
   to?: string
+  badge?: string | number
 }
 
 export function SectionTabs<T extends string>({
@@ -57,7 +58,14 @@ export function SectionTabs<T extends string>({
     <nav className={styles.tabs} aria-label={ariaLabel} ref={tabsRef}>
       {items.map((item, index) => {
         const active = item.id === activeId
-        const content = <span>{item.label}</span>
+        const content = (
+          <span className={styles.tabContent}>
+            <span>{item.label}</span>
+            {item.badge !== undefined && (
+              <span className={styles.badge}>{item.badge}</span>
+            )}
+          </span>
+        )
         const className = cn(styles.tab, active && styles.activeTab)
         const setRef = (node: HTMLElement | null) => {
           tabRefs.current[index] = node

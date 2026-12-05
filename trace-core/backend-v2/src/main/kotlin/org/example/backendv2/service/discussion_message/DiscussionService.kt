@@ -1,6 +1,7 @@
 package org.example.backendv2.service.discussion_message
 
 import org.example.backendv2.dto.discussion_message.request.CreateDiscussionMessageRequest
+import org.example.backendv2.dto.discussion_message.request.UpdateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
 import org.example.backendv2.entity.DiscussionMessage
 import org.example.backendv2.entity.Review
@@ -16,6 +17,7 @@ import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -99,6 +101,36 @@ class DiscussionService(
             team = message.assignment.team,
             ssoSubject = jwtService.getSubject(jwt),
         )
+
+        return message.toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun update(
+        id: UUID,
+        request: UpdateDiscussionMessageRequest,
+        jwt: Jwt,
+    ): DiscussionMessageResponse {
+        val message = discussionMessageRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "сообщение с id=$id не найдено",
+            )
+        val ssoSubject = jwtService.getSubject(jwt)
+
+        teamService.checkMemberOrManagerAccess(
+            team = message.assignment.team,
+            ssoSubject = ssoSubject,
+        )
+        projectService.checkActive(message.assignment.team.project)
+
+        if (message.author.ssoSubject != ssoSubject) {
+            throw AccessDeniedException(
+                "изменять сообщение может только его автор",
+            )
+        }
+
+        message.content = request.content.trim()
 
         return message.toResponse()
     }

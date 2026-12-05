@@ -1,7 +1,12 @@
 import { httpClient } from '../../../shared/api/http-client'
 import type { SliceResponse } from '../../../shared/api/slice'
 import type { UserSummary } from '../../user/model/user'
-import type { Team, TeamSummary } from '../model/team'
+import type {
+  Team,
+  TeamMember,
+  TeamMemberRole,
+  TeamSummary,
+} from '../model/team'
 
 export const TEAM_PAGE_SIZE = 20
 
@@ -41,7 +46,7 @@ export async function getTeam(teamId: string) {
 }
 
 export async function getTeamMembers(teamId: string) {
-  const response = await httpClient.get<UserSummary[]>(
+  const response = await httpClient.get<TeamMember[]>(
     `/api/teams/${teamId}/members`,
   )
   return response.data
@@ -83,6 +88,18 @@ export async function removeTeamMember(teamId: string, userId: string) {
   await httpClient.delete(`/api/teams/${teamId}/members/${userId}`)
 }
 
+export async function setTeamMemberRole(
+  teamId: string,
+  userId: string,
+  role: TeamMemberRole,
+) {
+  const response = await httpClient.patch<TeamMember>(
+    `/api/teams/${teamId}/members/${userId}/role`,
+    undefined,
+    { params: { role } },
+  )
+  return response.data
+}
 export async function moveTeamMember(
   sourceTeamId: string,
   targetTeamId: string,

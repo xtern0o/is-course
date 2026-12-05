@@ -21,9 +21,6 @@ import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import {
   getUserInitials,
   getUserRoleLabel,
-  hasAnyRole,
-  MANAGEMENT_ROLES,
-  type UserRole,
 } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
 import { Breadcrumbs } from '../navigation/Breadcrumbs'
@@ -34,7 +31,6 @@ interface NavigationItem {
   label: string
   path: string
   icon: LucideIcon
-  allowedRoles?: readonly UserRole[]
 }
 
 const navigation: NavigationItem[] = [
@@ -42,12 +38,7 @@ const navigation: NavigationItem[] = [
   { label: 'Проекты', path: '/projects', icon: FolderKanban },
   { label: 'Мои команды', path: '/teams', icon: UsersRound },
   { label: 'Мои задания', path: '/assignments', icon: ListTodo },
-  {
-    label: 'Проверка',
-    path: '/reviews',
-    icon: ClipboardCheck,
-    allowedRoles: MANAGEMENT_ROLES,
-  },
+  { label: 'Проверка', path: '/reviews', icon: ClipboardCheck },
   { label: 'Заявки', path: '/applications', icon: Inbox },
   { label: 'Шаблоны', path: '/task-templates', icon: LayoutTemplate },
 ]
@@ -58,11 +49,6 @@ export function AppShell() {
   const { theme, toggleTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const { data: currentUser } = useCurrentUser()
-  const visibleNavigation = navigation.filter(
-    ({ allowedRoles }) =>
-      !allowedRoles ||
-      (currentUser && hasAnyRole(currentUser.role, allowedRoles)),
-  )
 
   return (
     <div className={styles.shell}>
@@ -93,7 +79,7 @@ export function AppShell() {
         </div>
 
         <nav className={styles.navigation}>
-          {visibleNavigation.map(({ icon: Icon, label, path }) => (
+          {navigation.map(({ icon: Icon, label, path }) => (
             <NavLink
               key={path}
               to={path}

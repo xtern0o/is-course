@@ -1,6 +1,7 @@
 package org.example.backendv2.service.team
 
 import org.example.backendv2.dto.team.request.UpsertTeamRequest
+import org.example.backendv2.dto.team.response.TeamMemberResponse
 import org.example.backendv2.dto.team.response.TeamResponse
 import org.example.backendv2.dto.team.response.TeamSummaryResponse
 import org.example.backendv2.dto.user.response.UserSummaryResponse
@@ -9,6 +10,7 @@ import org.example.backendv2.entity.TeamMember
 import org.example.backendv2.entity.User
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.ProjectType
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.entity.toSummaryResponse
@@ -91,12 +93,12 @@ class TeamService(
     fun getMembers(
         teamId: UUID,
         jwt: Jwt,
-    ): List<UserSummaryResponse> {
+    ): List<TeamMemberResponse> {
         requireVisibleTeam(teamId, jwtService.getSubject(jwt))
 
         return teamMemberRepository
-            .findUserSummariesByTeamId(teamId)
-            .map { it.toResponse() }
+            .findAllByTeamIdOrderByJoinedAtAsc(teamId)
+            .map(TeamMember::toResponse)
     }
 
     @Transactional
@@ -155,6 +157,34 @@ class TeamService(
         addMemberToTeam(team, user)
 
         return user.toSummaryResponse()
+    }
+
+    /**
+     * Изменить роль участника команды
+     */
+    @Transactional
+    fun setMemberRole(
+        teamId: UUID,
+        userId: UUID,
+        membershipRole: TeamMemberRole,
+        jwt: Jwt,
+    ): TeamMemberResponse {
+        val team = requireManagedTeam(
+            id = teamId,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkEditable(team.project)
+
+        val membership = teamMemberRepository.findByTeamIdAndUserId(
+            teamId = teamId,
+            userId = userId,
+        ) ?: throw NoSuchElementException(
+            "пользователь не состоит в указанной команде",
+        )
+
+        membership.membershipRole = membershipRole
+        return membership.toResponse()
     }
 
     /**
@@ -241,6 +271,36 @@ class TeamService(
         ) ?: throw AccessDeniedException(
             "команда не найдена или пользователь не управляет её проектом",
         )
+
+    @Transactional(readOnly = true)
+    fun requireCaptainOrManagedTeam(
+        id: UUID,
+        ssoSubject: String,
+    ): Team {
+        val team = requireById(id)
+        checkCaptainOrManagerAccess(team, ssoSubject)
+        return team
+    }
+
+    fun checkCaptainOrManagerAccess(
+        team: Team,
+        ssoSubject: String,
+    ) {
+        if (team.project.manager.ssoSubject == ssoSubject) return
+
+        val captain = teamMemberRepository
+            .existsByTeamIdAndUserSsoSubjectAndMembershipRole(
+                teamId = requireNotNull(team.id),
+                ssoSubject = ssoSubject,
+                membershipRole = TeamMemberRole.CAPTAIN,
+            )
+
+        if (!captain) {
+            throw AccessDeniedException(
+                "операция доступна только капитану команды или управляющему проектом",
+            )
+        }
+    }
 
     fun checkMemberOrManagerAccess(
         team: Team,

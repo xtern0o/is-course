@@ -4,12 +4,13 @@ import org.example.backendv2.dto.announcement.request.CreateAnnouncementRequest
 import org.example.backendv2.dto.announcement.response.AnnouncementResponse
 import org.example.backendv2.entity.Announcement
 import org.example.backendv2.entity.Task
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AnnouncementRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
-import org.example.backendv2.service.task.TaskService
+import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -25,6 +26,7 @@ class AnnouncementService(
     private val announcementRepository: AnnouncementRepository,
     private val teamMemberRepository: TeamMemberRepository,
     private val taskService: TaskService,
+    private val teamService: TeamService,
     private val projectService: ProjectService,
     private val userService: UserService,
     private val jwtService: JwtService,
@@ -99,8 +101,30 @@ class AnnouncementService(
             .map { it.toResponse() }
     }
 
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    fun getByTeamId(
+        teamId: UUID,
+        pageable: Pageable,
+        jwt: Jwt,
+    ): Slice<AnnouncementResponse> {
+        val team = teamService.requireById(teamId)
+
+        teamService.checkMemberOrManagerAccess(
+            team = team,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        return announcementRepository
+            .findAllByTeamId(
+                teamId = teamId,
+                pageable = pageable,
+            )
+            .map { it.toResponse() }
+    }
+
     /**
-     * publish может только менеджер проекта
+     * Публиковать может управляющий, создатель задания или капитан назначенной команды
      */
     private fun checkCanPublish(
         task: Task,
@@ -109,16 +133,25 @@ class AnnouncementService(
         val creator = task.createdBy.ssoSubject == ssoSubject
         val manager = task.project.manager.ssoSubject == ssoSubject
 
-        if (!creator && !manager) {
+        if (creator || manager) return
+
+        val captain = teamMemberRepository
+            .existsByTaskIdAndUserSsoSubjectAndMembershipRole(
+                taskId = requireNotNull(task.id),
+                ssoSubject = ssoSubject,
+                membershipRole = TeamMemberRole.CAPTAIN,
+            )
+
+        if (!captain) {
             throw AccessDeniedException(
                 "публиковать объявления может только создатель задания " +
-                        "или управляющий проектом",
+                    "управляющий проектом или капитан назначенной команды",
             )
         }
     }
 
     /**
-     * read может участник и менеджер
+     * Читать может управляющий, создатель задания или участник назначенной команды
      */
     private fun checkCanRead(
         task: Task,

@@ -1,8 +1,8 @@
 package org.example.backendv2.repository
 
 import org.example.backendv2.entity.TeamMember
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.repository.projection.TeamSummaryProjection
-import org.example.backendv2.repository.projection.UserSummaryProjection
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
@@ -35,23 +35,6 @@ interface TeamMemberRepository : JpaRepository<TeamMember, UUID> {
     @Query(
         """
     select
-        user.id as id,
-        user.username as username,
-        user.displayName as displayName,
-        user.role as role
-    from TeamMember member
-    join member.user user
-    where member.team.id = :teamId
-    order by member.joinedAt
-    """,
-    )
-    fun findUserSummariesByTeamId(
-        @Param("teamId") teamId: UUID,
-    ): List<UserSummaryProjection>
-
-    @Query(
-        """
-    select
         team.id as id,
         team.project.id as projectId,
         team.name as name,
@@ -71,6 +54,31 @@ interface TeamMemberRepository : JpaRepository<TeamMember, UUID> {
     fun existsByTeamIdAndUserSsoSubject(
         teamId: UUID,
         ssoSubject: String,
+    ): Boolean
+
+    fun existsByTeamIdAndUserSsoSubjectAndMembershipRole(
+        teamId: UUID,
+        ssoSubject: String,
+        membershipRole: TeamMemberRole,
+    ): Boolean
+
+    @Query(
+        """
+        select case when count(member) > 0 then true else false end
+        from TeamMember member
+        where member.user.ssoSubject = :ssoSubject
+          and member.membershipRole = :membershipRole
+          and member.team.id in (
+              select assignment.team.id
+              from Assignment assignment
+              where assignment.task.id = :taskId
+          )
+        """,
+    )
+    fun existsByTaskIdAndUserSsoSubjectAndMembershipRole(
+        @Param("taskId") taskId: UUID,
+        @Param("ssoSubject") ssoSubject: String,
+        @Param("membershipRole") membershipRole: TeamMemberRole,
     ): Boolean
 
     /**

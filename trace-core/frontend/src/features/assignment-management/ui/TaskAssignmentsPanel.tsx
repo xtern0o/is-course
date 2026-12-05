@@ -5,11 +5,14 @@ import {
   LoaderCircle,
   Save,
   SlidersHorizontal,
+  Trash2,
+  X,
   UsersRound,
 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import {
+  revokeAssignment,
   upsertAssignment,
   type UpsertAssignmentPayload,
 } from '../../../entities/assignment/api/assignment-api'
@@ -79,6 +82,12 @@ export function TaskAssignmentsPanel({
         queryKey: assignmentKeys.team(assignment.team.id),
       })
     },
+  })
+
+  const revokeMutation = useMutation({
+    mutationFn: revokeAssignment,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: assignmentKeys.all }),
   })
 
   const loading =
@@ -173,8 +182,13 @@ export function TaskAssignmentsPanel({
               editable={editable}
               key={`${selectedTeam.id}:${selectedAssignment?.id ?? 'new'}`}
               parameters={templateQuery.data.parameters}
-              pending={upsertMutation.isPending}
+              pending={upsertMutation.isPending || revokeMutation.isPending}
               team={selectedTeam}
+              onRevoke={() => {
+                if (selectedAssignment) {
+                  revokeMutation.mutate(selectedAssignment.id)
+                }
+              }}
               onSubmit={(payload) =>
                 upsertMutation.mutate({ teamId: selectedTeam.id, payload })
               }
@@ -193,6 +207,7 @@ function AssignmentEditor({
   editable,
   pending,
   onSubmit,
+  onRevoke,
 }: {
   team: TeamSummary
   assignment?: Assignment
@@ -200,6 +215,7 @@ function AssignmentEditor({
   editable: boolean
   pending: boolean
   onSubmit: (payload: UpsertAssignmentPayload) => void
+  onRevoke: () => void
 }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -215,6 +231,7 @@ function AssignmentEditor({
     ),
   )
   const [validationError, setValidationError] = useState<string>()
+  const [confirmingRevoke, setConfirmingRevoke] = useState(false)
   const locked = Boolean(assignment && assignment.status !== 'ASSIGNED')
   const canEdit = editable && !locked
 
@@ -304,8 +321,49 @@ function AssignmentEditor({
         </p>
       )}
 
+      {confirmingRevoke && assignment && (
+        <div className={styles.revokeConfirmation} role="alert">
+          <div>
+            <strong>Отозвать назначение?</strong>
+            <span>Команда больше не увидит это задание</span>
+          </div>
+          <Button
+            disabled={pending}
+            onClick={onRevoke}
+            size="small"
+            type="button"
+            variant="danger"
+          >
+            {pending && <LoaderCircle className={styles.spinner} size={15} />}
+            Подтвердить
+          </Button>
+          <Button
+            aria-label="Отменить отзыв назначения"
+            disabled={pending}
+            onClick={() => setConfirmingRevoke(false)}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <X size={16} />
+          </Button>
+        </div>
+      )}
+
       <footer className={styles.editorFooter}>
         {!editable && <span>Проект недоступен для изменений</span>}
+        {assignment && !locked && editable && (
+          <Button
+            className={styles.revokeButton}
+            disabled={pending}
+            onClick={() => setConfirmingRevoke(true)}
+            type="button"
+            variant="danger"
+          >
+            <Trash2 size={16} />
+            Отозвать назначение
+          </Button>
+        )}
         <Button disabled={!canEdit || pending} type="submit" variant="primary">
           {pending ? (
             <LoaderCircle className={styles.spinner} size={16} />

@@ -1,22 +1,24 @@
 import { AlertCircle, Inbox, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  SectionTabs,
+  type SectionTabItem,
+} from '../../components/navigation/SectionTabs'
 import { Button } from '../../components/ui/Button'
 import { useCurrentUserApplications } from '../../entities/team-application/api/useCurrentUserApplications'
 import { type TeamApplicationStatus } from '../../entities/team-application/model/team-application'
 import { ApplicationTextBlock } from '../../entities/team-application/ui/ApplicationTextBlock'
 import { TeamApplicationStatusBadge } from '../../entities/team-application/ui/TeamApplicationStatusBadge'
-import { cn } from '../../shared/lib/cn'
 import styles from './MyApplicationsPage.module.css'
 
-const filters: {
-  label: string
-  value: TeamApplicationStatus | undefined
-}[] = [
-  { label: 'Все', value: undefined },
-  { label: 'Ожидают', value: 'PENDING' },
-  { label: 'Приняты', value: 'ACCEPTED' },
-  { label: 'Отклонены', value: 'REJECTED' },
+type ApplicationFilter = 'ALL' | TeamApplicationStatus
+
+const filters: readonly SectionTabItem<ApplicationFilter>[] = [
+  { id: 'ALL', label: 'Все' },
+  { id: 'PENDING', label: 'Ожидают' },
+  { id: 'ACCEPTED', label: 'Приняты' },
+  { id: 'REJECTED', label: 'Отклонены' },
 ]
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -26,12 +28,12 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 })
 
 export function MyApplicationsPage() {
-  const [status, setStatus] = useState<TeamApplicationStatus>()
+  const [status, setStatus] = useState<ApplicationFilter>('ALL')
   const applicationsQuery = useCurrentUserApplications()
   const applications = useMemo(
     () =>
       (applicationsQuery.data?.content ?? []).filter(
-        (application) => !status || application.status === status,
+        (application) => status === 'ALL' || application.status === status,
       ),
     [applicationsQuery.data?.content, status],
   )
@@ -48,21 +50,12 @@ export function MyApplicationsPage() {
         )}
       </header>
 
-      <nav className={styles.filters} aria-label="Статус заявок">
-        {filters.map((filter) => (
-          <button
-            className={cn(
-              styles.filter,
-              status === filter.value && styles.activeFilter,
-            )}
-            key={filter.label}
-            onClick={() => setStatus(filter.value)}
-            type="button"
-          >
-            {filter.label}
-          </button>
-        ))}
-      </nav>
+      <SectionTabs
+        activeId={status}
+        ariaLabel="Статус заявок"
+        items={filters}
+        onChange={setStatus}
+      />
 
       {applicationsQuery.isPending && (
         <div className={styles.skeleton} aria-busy="true">

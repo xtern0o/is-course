@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Check,
   MoveRight,
+  Crown,
   Plus,
   Search,
   Trash2,
@@ -16,32 +17,30 @@ import {
   addTeamMember,
   moveTeamMember,
   removeTeamMember,
+  setTeamMemberRole,
 } from '../../../entities/team/api/team-api'
 import {
   teamKeys,
   useProjectTeams,
 } from '../../../entities/team/api/useProjectTeams'
-import type { TeamSummary } from '../../../entities/team/model/team'
 import { useUserSearch } from '../../../entities/user/api/useUserSearch'
+import type {
+  TeamMember,
+  TeamMemberRole,
+} from '../../../entities/team/model/team'
 import type { UserSummary } from '../../../entities/user/model/user'
 import { UserSummaryRow } from '../../../entities/user/ui/UserSummaryRow'
 import { cn } from '../../../shared/lib/cn'
 import styles from './TeamMembersPanel.module.css'
 
 interface TeamMembersPanelProps {
-  members?: UserSummary[]
+  members?: TeamMember[]
   pending: boolean
   failed: boolean
   manager: boolean
   editable: boolean
   teamId: string
   projectId: string
-  demo: boolean
-  demoProjectTeams?: TeamSummary[]
-  demoCandidates?: UserSummary[]
-  onDemoMembersChange: (
-    change: (members: UserSummary[]) => UserSummary[],
-  ) => void
   onRetry: () => void
 }
 
@@ -53,38 +52,29 @@ export function TeamMembersPanel({
   editable,
   teamId,
   projectId,
-  demo,
-  demoProjectTeams,
-  demoCandidates = [],
-  onDemoMembersChange,
   onRetry,
 }: TeamMembersPanelProps) {
   const queryClient = useQueryClient()
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+  const [roleDraft, setRoleDraft] = useState<{
+    userId: string
+    role: TeamMemberRole
+  } | null>(null)
   const [movingMember, setMovingMember] = useState<UserSummary | null>(null)
   const [targetTeamId, setTargetTeamId] = useState('')
-  const searchQuery = useUserSearch(query, manager && editable && !demo)
+  const searchQuery = useUserSearch(query, manager && editable)
   const projectTeamsQuery = useProjectTeams(
     projectId,
-    manager && editable && !demo && Boolean(movingMember),
+    manager && editable && Boolean(movingMember),
   )
-  const projectTeams =
-    demoProjectTeams ??
-    projectTeamsQuery.data?.pages.flatMap(({ content }) => content)
-  const normalizedQuery = query.trim().toLocaleLowerCase('ru-RU')
-  const searchResults = (
-    demo
-      ? demoCandidates.filter(
-          (user) =>
-            normalizedQuery.length >= 2 &&
-            `${user.displayName} ${user.username}`
-              .toLocaleLowerCase('ru-RU')
-              .includes(normalizedQuery),
-        )
-      : (searchQuery.data?.content ?? [])
-  ).filter((user) => !members?.some(({ id }) => id === user.id))
+  const projectTeams = projectTeamsQuery.data?.pages.flatMap(
+    ({ content }) => content,
+  )
+  const searchResults = (searchQuery.data?.content ?? []).filter(
+    (user) => !members?.some(({ id }) => id === user.id),
+  )
 
   const refreshMembers = () =>
     queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) })
@@ -115,13 +105,16 @@ export function TeamMembersPanel({
       })
     },
   })
+  const roleMutation = useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: TeamMemberRole }) =>
+      setTeamMemberRole(teamId, userId, role),
+    onSuccess: () => {
+      setRoleDraft(null)
+      void refreshMembers()
+    },
+  })
 
   const add = (user: UserSummary) => {
-    if (demo) {
-      onDemoMembersChange((current) => [...current, user])
-      setQuery('')
-      return
-    }
     addMutation.mutate(user.id)
   }
 
@@ -130,26 +123,11 @@ export function TeamMembersPanel({
       setConfirmRemove(userId)
       return
     }
-    if (demo) {
-      onDemoMembersChange((current) =>
-        current.filter(({ id }) => id !== userId),
-      )
-      setConfirmRemove(null)
-      return
-    }
     removeMutation.mutate(userId)
   }
 
   const move = () => {
     if (!movingMember || !targetTeamId) return
-    if (demo) {
-      onDemoMembersChange((current) =>
-        current.filter(({ id }) => id !== movingMember.id),
-      )
-      setMovingMember(null)
-      setTargetTeamId('')
-      return
-    }
     moveMutation.mutate({ userId: movingMember.id, targetId: targetTeamId })
   }
 
@@ -186,12 +164,12 @@ export function TeamMembersPanel({
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          {query.trim().length >= 2 && searchQuery.isPending && !demo && (
+          {query.trim().length >= 2 && searchQuery.isPending && (
             <span className={styles.hint}>Ищем пользователей</span>
           )}
           {query.trim().length >= 2 &&
             searchResults.length === 0 &&
-            (!searchQuery.isPending || demo) && (
+            !searchQuery.isPending && (
               <span className={styles.hint}>Подходящих пользователей нет</span>
             )}
           {searchResults.length > 0 && (
@@ -277,51 +255,92 @@ export function TeamMembersPanel({
       )}
       {members && members.length > 0 && (
         <div className={styles.rows}>
-          {members.map((member) => (
-            <UserSummaryRow
-              key={member.id}
-              user={member}
-              actions={
-                manager && editable ? (
-                  <>
-                    <Button
-                      aria-label={`Переместить ${member.displayName}`}
-                      onClick={() => {
-                        setMovingMember(member)
-                        setTargetTeamId('')
-                      }}
-                      size="icon"
-                      title="Переместить"
-                      variant="ghost"
-                    >
-                      <MoveRight size={15} />
-                    </Button>
-                    <Button
-                      aria-label={`Удалить ${member.displayName}`}
-                      className={cn(
-                        styles.removeButton,
-                        confirmRemove === member.id && styles.confirmRemove,
-                      )}
-                      disabled={removeMutation.isPending}
-                      onClick={() => remove(member.id)}
-                      size={confirmRemove === member.id ? 'small' : 'icon'}
-                      title="Удалить из команды"
-                      variant="ghost"
-                    >
-                      {confirmRemove === member.id ? (
-                        <>
+          {members.map((member) => {
+            const selectedRole =
+              roleDraft?.userId === member.id
+                ? roleDraft.role
+                : member.membershipRole
+
+            return (
+              <UserSummaryRow
+                key={member.id}
+                user={member}
+                actions={
+                  manager && editable ? (
+                    <>
+                      <span className={styles.roleControl}>
+                        <Crown size={14} aria-hidden="true" />
+                        <select
+                          aria-label={`Роль ${member.displayName} в команде`}
+                          value={selectedRole}
+                          onChange={(event) => {
+                            const role = event.target.value as TeamMemberRole
+                            setRoleDraft(
+                              role === member.membershipRole
+                                ? null
+                                : { userId: member.id, role },
+                            )
+                          }}
+                        >
+                          <option value="MEMBER">Участник</option>
+                          <option value="CAPTAIN">Капитан</option>
+                        </select>
+                      </span>
+                      {roleDraft?.userId === member.id && (
+                        <Button
+                          disabled={roleMutation.isPending}
+                          onClick={() => roleMutation.mutate(roleDraft)}
+                          size="small"
+                          variant="primary"
+                        >
                           <Check size={14} />
                           Подтвердить
-                        </>
-                      ) : (
-                        <Trash2 size={15} />
+                        </Button>
                       )}
-                    </Button>
-                  </>
-                ) : undefined
-              }
-            />
-          ))}
+                      <Button
+                        aria-label={`Переместить ${member.displayName}`}
+                        onClick={() => {
+                          setMovingMember(member)
+                          setTargetTeamId('')
+                        }}
+                        size="icon"
+                        title="Переместить"
+                        variant="ghost"
+                      >
+                        <MoveRight size={15} />
+                      </Button>
+                      <Button
+                        aria-label={`Удалить ${member.displayName}`}
+                        className={cn(
+                          styles.removeButton,
+                          confirmRemove === member.id && styles.confirmRemove,
+                        )}
+                        disabled={removeMutation.isPending}
+                        onClick={() => remove(member.id)}
+                        size={confirmRemove === member.id ? 'small' : 'icon'}
+                        title="Удалить из команды"
+                        variant="ghost"
+                      >
+                        {confirmRemove === member.id ? (
+                          <>
+                            <Check size={14} />
+                            Подтвердить
+                          </>
+                        ) : (
+                          <Trash2 size={15} />
+                        )}
+                      </Button>
+                    </>
+                  ) : member.membershipRole === 'CAPTAIN' ? (
+                    <span className={styles.captainBadge}>
+                      <Crown size={13} />
+                      Капитан
+                    </span>
+                  ) : undefined
+                }
+              />
+            )
+          })}
         </div>
       )}
     </section>

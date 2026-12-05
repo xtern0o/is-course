@@ -10,6 +10,7 @@ import org.example.backendv2.entity.enums.AssignmentStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentParameterValueRepository
 import org.example.backendv2.repository.AssignmentRepository
+import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TaskParameterRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
@@ -30,6 +31,7 @@ import java.util.UUID
 @Service
 class AssignmentService(
     private val assignmentRepository: AssignmentRepository,
+    private val submissionAttemptRepository: SubmissionAttemptRepository,
     private val assignmentParameterValueRepository: AssignmentParameterValueRepository,
     private val taskParameterRepository: TaskParameterRepository,
     private val taskService: TaskService,
@@ -158,6 +160,36 @@ class AssignmentService(
         return attachParameterValues(assignments)
     }
 
+    /**
+     * Отозвать назначение до первой сдачи
+     */
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun revoke(
+        id: UUID,
+        jwt: Jwt,
+    ) {
+        val assignment = assignmentRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "назначение с id=$id не найдено",
+            )
+
+        projectService.checkManaged(
+            project = assignment.team.project,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+        projectService.checkEditable(assignment.team.project)
+
+        check(assignment.status == AssignmentStatus.ASSIGNED) {
+            "нельзя отозвать назначение после первой сдачи"
+        }
+        check(!submissionAttemptRepository.existsByAssignmentId(id)) {
+            "нельзя отозвать назначение с историей попыток"
+        }
+
+        assignmentRepository.delete(assignment)
+    }
+
     @Transactional(readOnly = true)
     fun requireById(id: UUID): Assignment =
         assignmentRepository.findById(id)
@@ -185,7 +217,9 @@ class AssignmentService(
                 ssoSubject = jwtService.getSubject(jwt),
                 statuses = effectiveStatuses,
                 projectId = projectId,
+                projectFilterDisabled = projectId == null,
                 deadlineBefore = deadlineBefore,
+                deadlineFilterDisabled = deadlineBefore == null,
                 pageable = normalizeCurrentUserPageable(pageable),
             )
             .map { it.toResponse() }

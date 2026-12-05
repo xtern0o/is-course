@@ -61,4 +61,20 @@ class AnnouncementController(
             pageable = pageable,
             jwt = jwt,
         )
+
+    /**
+     * Получить объявления команды
+     */
+    @GetMapping("/team/{teamId}")
+    fun getByTeamId(
+        @PathVariable teamId: UUID,
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): Slice<AnnouncementResponse> =
+        announcementService.getByTeamId(
+            teamId = teamId,
+            pageable = pageable,
+            jwt = jwt,
+        )
 }

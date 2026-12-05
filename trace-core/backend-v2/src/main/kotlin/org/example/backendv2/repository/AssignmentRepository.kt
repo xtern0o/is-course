@@ -62,9 +62,12 @@ interface AssignmentRepository : JpaRepository<Assignment, UUID> {
           and member.user.ssoSubject = :ssoSubject
     )
       and assignment.status in :statuses
-      and (:projectId is null or project.id = :projectId)
       and (
-          :deadlineBefore is null
+          :projectFilterDisabled = true
+          or project.id = :projectId
+      )
+      and (
+          :deadlineFilterDisabled = true
           or task.deadlineAt <= :deadlineBefore
       )
     """,
@@ -79,8 +82,14 @@ interface AssignmentRepository : JpaRepository<Assignment, UUID> {
         @Param("projectId")
         projectId: UUID?,
 
+        @Param("projectFilterDisabled")
+        projectFilterDisabled: Boolean,
+
         @Param("deadlineBefore")
         deadlineBefore: Instant?,
+
+        @Param("deadlineFilterDisabled")
+        deadlineFilterDisabled: Boolean,
 
         pageable: Pageable,
     ): Slice<AssignmentSummaryProjection>

@@ -9,9 +9,17 @@ import {
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import {
+  SectionTabs,
+  type SectionTabItem,
+} from '../../components/navigation/SectionTabs'
 import { Button } from '../../components/ui/Button'
 import { useProject } from '../../entities/project/api/useProjectCatalog'
+import {
+  formatPendingApplicationCount,
+  usePendingProjectApplications,
+} from '../../entities/team-application/api/useCurrentUserApplications'
 import {
   createTeam,
   type UpsertTeamPayload,
@@ -20,40 +28,61 @@ import {
   teamKeys,
   useProjectTeams,
 } from '../../entities/team/api/useProjectTeams'
-import type { TeamSummary } from '../../entities/team/model/team'
 import { TeamRow } from '../../entities/team/ui/TeamRow'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import { TeamEditorForm } from '../../features/team-management/ui/TeamEditorForm'
-import {
-  createProjectDemoTeam,
-  getProjectDetailDemoData,
-} from '../projects/project-detail-demo-data'
 import styles from './ProjectTeamsPage.module.css'
+
+type ProjectTeamsView = 'teams' | 'applications'
 
 export function ProjectTeamsPage() {
   const { projectId = '' } = useParams()
   const queryClient = useQueryClient()
-  const initialDemo = useMemo(
-    () =>
-      import.meta.env.DEV ? getProjectDetailDemoData(projectId) : undefined,
-    [projectId],
-  )
-  const [demoTeamsByProject, setDemoTeamsByProject] = useState<
-    Record<string, TeamSummary[]>
-  >({})
   const [creating, setCreating] = useState(false)
-  const demo = initialDemo
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedView = searchParams.get('view')
 
-  const projectQuery = useProject(projectId, !demo)
-  const teamsQuery = useProjectTeams(projectId, !demo)
+  const projectQuery = useProject(projectId)
   const currentUserQuery = useCurrentUser()
-  const project = demo?.project ?? projectQuery.data
-  const teams = demo
-    ? (demoTeamsByProject[projectId] ?? demo.teams)
-    : teamsQuery.data?.pages.flatMap(({ content }) => content)
-  const isManager =
-    Boolean(demo) || currentUserQuery.data?.id === project?.manager.id
+  const project = projectQuery.data
+  const isManager = currentUserQuery.data?.id === project?.manager.id
+  const activeView: ProjectTeamsView =
+    requestedView === 'applications' && isManager ? 'applications' : 'teams'
+  const teamsQuery = useProjectTeams(
+    projectId,
+    requestedView !== 'applications' ||
+      (projectQuery.isSuccess && currentUserQuery.isSuccess && !isManager),
+  )
+  const pendingApplicationsQuery = usePendingProjectApplications(
+    projectId,
+    isManager,
+  )
+  const teams = teamsQuery.data?.pages.flatMap(({ content }) => content)
+  const pendingApplicationCount =
+    pendingApplicationsQuery.data?.content.length ?? 0
   const editable = project?.status === 'DRAFT' || project?.status === 'ACTIVE'
+  const tabs = useMemo<SectionTabItem<ProjectTeamsView>[]>(
+    () => [
+      { id: 'teams', label: 'Команды' },
+      ...(isManager
+        ? [
+            {
+              id: 'applications' as const,
+              label: 'Заявки',
+              badge:
+                pendingApplicationCount > 0
+                  ? formatPendingApplicationCount(
+                      pendingApplicationCount,
+                      pendingApplicationsQuery.data?.last ?? true,
+                    )
+                  : undefined,
+            },
+          ]
+        : []),
+    ],
+    [isManager, pendingApplicationCount, pendingApplicationsQuery.data?.last],
+  )
 
   const createMutation = useMutation({
     mutationFn: (payload: UpsertTeamPayload) => createTeam(projectId, payload),
@@ -67,20 +96,10 @@ export function ProjectTeamsPage() {
   })
 
   const create = (payload: UpsertTeamPayload) => {
-    if (demo) {
-      const team = createProjectDemoTeam(projectId, payload)
-      setDemoTeamsByProject((current) => ({
-        ...current,
-        [projectId]: [...(current[projectId] ?? demo.teams), team],
-      }))
-      setCreating(false)
-      return
-    }
-
     createMutation.mutate(payload)
   }
 
-  if (!demo && projectQuery.isPending) {
+  if (projectQuery.isPending) {
     return (
       <div className={styles.state} aria-live="polite">
         <LoaderCircle className={styles.spinner} size={20} />
@@ -89,7 +108,7 @@ export function ProjectTeamsPage() {
     )
   }
 
-  if (!project || (!demo && projectQuery.isError)) {
+  if (!project || projectQuery.isError) {
     return (
       <section className={styles.state} role="alert">
         <AlertCircle size={22} />
@@ -116,8 +135,8 @@ export function ProjectTeamsPage() {
           </p>
         </div>
         <div className={styles.headerActions}>
-          {teams && <span>{teams.length}</span>}
-          {isManager && editable && (
+          {activeView === 'teams' && teams && <span>{teams.length}</span>}
+          {activeView === 'teams' && isManager && editable && (
             <Button
               onClick={() => setCreating((current) => !current)}
               variant={creating ? 'ghost' : 'primary'}
@@ -129,73 +148,100 @@ export function ProjectTeamsPage() {
         </div>
       </header>
 
-      {creating && (
-        <section className={styles.createPanel}>
-          <div className={styles.createHeading}>
-            <span>Новая команда</span>
-            <p>Название и описание можно будет изменить позже</p>
-          </div>
-          <TeamEditorForm
-            pending={createMutation.isPending}
-            submitLabel="Создать команду"
-            onCancel={() => setCreating(false)}
-            onSubmit={create}
-          />
-        </section>
-      )}
+      <SectionTabs
+        activeId={activeView}
+        ariaLabel="Разделы команд проекта"
+        items={tabs}
+        onChange={(view) => {
+          setCreating(false)
+          setSearchParams(view === 'applications' ? { view } : {})
+        }}
+      />
 
-      {!demo && teamsQuery.isPending && <TeamsListSkeleton />}
+      <div className={styles.viewContent} key={activeView}>
+        {activeView === 'teams' && (
+          <>
+            {creating && (
+              <section className={styles.createPanel}>
+                <div className={styles.createHeading}>
+                  <span>Новая команда</span>
+                  <p>Название и описание можно будет изменить позже</p>
+                </div>
+                <TeamEditorForm
+                  pending={createMutation.isPending}
+                  submitLabel="Создать команду"
+                  onCancel={() => setCreating(false)}
+                  onSubmit={create}
+                />
+              </section>
+            )}
 
-      {!demo && teamsQuery.isError && !teams?.length && (
-        <section className={styles.empty} role="alert">
-          <AlertCircle size={22} />
-          <h2>Не удалось загрузить команды</h2>
-          <p>Повторите запрос через несколько секунд</p>
-          <Button variant="secondary" onClick={() => void teamsQuery.refetch()}>
-            <RefreshCw size={16} />
-            Повторить
-          </Button>
-        </section>
-      )}
+            {teamsQuery.isPending && <TeamsListSkeleton />}
 
-      {teams && teams.length > 0 && (
-        <section className={styles.results}>
-          <div className={styles.resultsHeader}>
-            <p>Загружено команд: {teams.length}</p>
-          </div>
-          <div className={styles.list}>
-            {teams.map((team) => (
-              <TeamRow
-                key={team.id}
-                team={team}
-                to={`/projects/${project.id}/teams/${team.id}`}
-              />
-            ))}
-          </div>
-          {!demo && teamsQuery.hasNextPage && (
-            <div className={styles.listFooter}>
-              <Button
-                disabled={teamsQuery.isFetchingNextPage}
-                onClick={() => void teamsQuery.fetchNextPage()}
-                variant="secondary"
-              >
-                {teamsQuery.isFetchingNextPage && (
-                  <LoaderCircle className={styles.spinner} size={16} />
+            {teamsQuery.isError && !teams?.length && (
+              <section className={styles.empty} role="alert">
+                <AlertCircle size={22} />
+                <h2>Не удалось загрузить команды</h2>
+                <p>Повторите запрос через несколько секунд</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => void teamsQuery.refetch()}
+                >
+                  <RefreshCw size={16} />
+                  Повторить
+                </Button>
+              </section>
+            )}
+
+            {teams && teams.length > 0 && (
+              <section className={styles.results}>
+                <div className={styles.resultsHeader}>
+                  <p>Загружено команд: {teams.length}</p>
+                </div>
+                <div className={styles.list}>
+                  {teams.map((team) => (
+                    <TeamRow
+                      key={team.id}
+                      team={team}
+                      to={`/projects/${project.id}/teams/${team.id}`}
+                    />
+                  ))}
+                </div>
+                {teamsQuery.hasNextPage && (
+                  <div className={styles.listFooter}>
+                    <Button
+                      disabled={teamsQuery.isFetchingNextPage}
+                      onClick={() => void teamsQuery.fetchNextPage()}
+                      variant="secondary"
+                    >
+                      {teamsQuery.isFetchingNextPage && (
+                        <LoaderCircle className={styles.spinner} size={16} />
+                      )}
+                      {teamsQuery.isFetchingNextPage
+                        ? 'Загружаем'
+                        : 'Загрузить ещё'}
+                    </Button>
+                  </div>
                 )}
-                {teamsQuery.isFetchingNextPage ? 'Загружаем' : 'Загрузить ещё'}
-              </Button>
-            </div>
-          )}
-        </section>
-      )}
+              </section>
+            )}
 
-      {teams && teams.length === 0 && !teamsQuery.isPending && (
-        <section className={styles.empty}>
-          <UsersRound size={22} />
-          <h2>Команд пока нет</h2>
-          <p>Они появятся здесь после создания</p>
-        </section>
-      )}
+            {teams && teams.length === 0 && !teamsQuery.isPending && (
+              <section className={styles.empty}>
+                <UsersRound size={22} />
+                <h2>Команд пока нет</h2>
+                <p>Они появятся здесь после создания</p>
+              </section>
+            )}
+          </>
+        )}
+
+        {activeView === 'applications' && isManager && (
+          <IncomingApplicationsPanel
+            scope={{ type: 'project', id: project.id }}
+          />
+        )}
+      </div>
     </div>
   )
 }

@@ -3,7 +3,7 @@
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: var(--radius-1);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 620;
   white-space: nowrap;
 }

@@ -7,6 +7,7 @@ import {
   LoaderCircle,
   RefreshCw,
   Save,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -22,7 +23,10 @@ import {
   taskTemplateKeys,
   useTaskTemplate,
 } from '../../entities/task-template/api/useTaskTemplates'
-import type { TaskTemplate } from '../../entities/task-template/model/task-template'
+import {
+  getTaskParameterTypeLabel,
+  type TaskTemplate,
+} from '../../entities/task-template/model/task-template'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import { getUserInitials } from '../../entities/user/model/user'
 import type { TaskParameterDraft } from '../../features/task-template/model/task-parameter-draft'
@@ -161,6 +165,9 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
       : 'Шаблон задания'
     : 'Новый шаблон'
 
+  if (template && currentUserQuery.isPending) return <EditorSkeleton />
+  if (template && !canEdit) return <TaskTemplateView template={template} />
+
   return (
     <div className={styles.page}>
       <Link className={styles.backLink} to="/task-templates">
@@ -287,45 +294,116 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
             </ol>
           </section>
 
-          {canEdit ? (
-            <section className={styles.saveCard}>
-              <div>
-                <strong>
-                  {template ? 'Сохранение изменений' : 'Создание'}
-                </strong>
-                <p>
-                  {template
-                    ? 'Используемый в заданиях шаблон изменить нельзя'
-                    : 'После создания шаблон появится в общем каталоге'}
-                </p>
-              </div>
-              <Button
-                disabled={mutation.isPending}
-                type="submit"
-                variant="primary"
-              >
-                {mutation.isPending ? (
-                  <LoaderCircle className={styles.spinner} size={16} />
-                ) : template ? (
-                  <Save size={16} />
-                ) : (
-                  <ArrowRight size={16} />
-                )}
-                {mutation.isPending
-                  ? 'Сохраняем'
-                  : template
-                    ? 'Сохранить шаблон'
-                    : 'Создать шаблон'}
-              </Button>
-            </section>
-          ) : (
-            <section className={styles.readOnlyCard}>
-              <strong>Только просмотр</strong>
-              <p>Редактировать шаблон может только его автор</p>
-            </section>
-          )}
+          <section className={styles.saveCard}>
+            <div>
+              <strong>{template ? 'Сохранение изменений' : 'Создание'}</strong>
+              <p>
+                {template
+                  ? 'Используемый в заданиях шаблон изменить нельзя'
+                  : 'После создания шаблон появится в общем каталоге'}
+              </p>
+            </div>
+            <Button
+              disabled={mutation.isPending}
+              type="submit"
+              variant="primary"
+            >
+              {mutation.isPending ? (
+                <LoaderCircle className={styles.spinner} size={16} />
+              ) : template ? (
+                <Save size={16} />
+              ) : (
+                <ArrowRight size={16} />
+              )}
+              {mutation.isPending
+                ? 'Сохраняем'
+                : template
+                  ? 'Сохранить шаблон'
+                  : 'Создать шаблон'}
+            </Button>
+          </section>
         </aside>
       </form>
+    </div>
+  )
+}
+
+function TaskTemplateView({ template }: { template: TaskTemplate }) {
+  return (
+    <div className={styles.page}>
+      <Link className={styles.backLink} to="/task-templates">
+        <ArrowLeft size={15} />К шаблонам
+      </Link>
+
+      <header className={styles.viewerHero}>
+        <span className={styles.modeBadge}>Шаблон задания</span>
+        <h1>{template.title}</h1>
+        <div className={styles.viewerMeta}>
+          <span className={styles.avatar} aria-hidden="true">
+            {getUserInitials(template.createdBy)}
+          </span>
+          <span>
+            <small>Автор</small>
+            <strong>{template.createdBy.displayName}</strong>
+          </span>
+          <time dateTime={template.createdAt}>
+            Создан {dateFormatter.format(new Date(template.createdAt))}
+          </time>
+        </div>
+      </header>
+
+      <div className={styles.viewerGrid}>
+        <section className={styles.viewerCard}>
+          <FileText size={18} />
+          <div>
+            <h2>Описание</h2>
+            <p>{template.description || 'Описание не добавлено'}</p>
+          </div>
+        </section>
+        <section className={styles.viewerCard}>
+          <ArrowRight size={18} />
+          <div>
+            <h2>Ожидаемый результат</h2>
+            <p>{template.expectedResult || 'Ожидаемый результат не указан'}</p>
+          </div>
+        </section>
+      </div>
+
+      <section className={styles.viewerParameters}>
+        <header>
+          <span className={styles.viewerParameterIcon}>
+            <SlidersHorizontal size={18} />
+          </span>
+          <div>
+            <h2>Параметры задания</h2>
+            <p>Значения настраиваются отдельно для каждой команды</p>
+          </div>
+          <strong>{template.parameters.length}</strong>
+        </header>
+
+        {template.parameters.length > 0 ? (
+          <div className={styles.viewerParameterList}>
+            {template.parameters.map((parameter) => (
+              <article className={styles.viewerParameter} key={parameter.id}>
+                <div>
+                  <strong>{parameter.name}</strong>
+                  <span>
+                    {getTaskParameterTypeLabel(parameter.dataType)}
+                    {parameter.required ? ' · обязательный' : ' · необязательный'}
+                  </span>
+                </div>
+                {parameter.description && <p>{parameter.description}</p>}
+                <span className={styles.viewerDefaultValue}>
+                  <small>По умолчанию</small>
+                  <strong>{parameter.defaultValue || 'Не задано'}</strong>
+                </span>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className={styles.viewerEmpty}>В шаблоне нет параметров</p>
+        )}
+      </section>
     </div>
   )
 }

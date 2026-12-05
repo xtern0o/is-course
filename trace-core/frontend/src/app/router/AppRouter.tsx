@@ -1,10 +1,15 @@
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { AppShell } from '../../components/layout/AppShell'
-import { MANAGEMENT_ROLES } from '../../entities/user/model/user'
 import { ProtectedRoute } from '../../features/auth/ui/ProtectedRoute'
-import { RoleRoute } from '../../features/auth/ui/RoleRoute'
 import { MyApplicationsPage } from '../../pages/applications/MyApplicationsPage'
+import {
+  AssignmentBreadcrumb,
+  AssignmentPage,
+} from '../../pages/assignments/AssignmentPage'
+import { MyAssignmentsPage } from '../../pages/assignments/MyAssignmentsPage'
+import { DashboardPage } from '../../pages/dashboard/DashboardPage'
 import { ProfilePage } from '../../pages/profile/ProfilePage'
+import { ReviewsPage } from '../../pages/reviews/ReviewsPage'
 import { CurrentUserProjectsPage } from '../../pages/projects/CurrentUserProjectsPage'
 import { ProjectApplicationsPage } from '../../pages/projects/ProjectApplicationsPage'
 import { ProjectCreatePage } from '../../pages/projects/ProjectCreatePage'
@@ -27,42 +32,6 @@ import {
   TaskTemplatePage,
 } from '../../pages/task-templates/TaskTemplateEditorPage'
 import { TaskTemplatesCatalogPage } from '../../pages/task-templates/TaskTemplatesCatalogPage'
-import { WorkspacePage } from '../../pages/workspace/WorkspacePage'
-
-const pages = {
-  dashboard: {
-    title: 'Главная',
-    description: 'Задания, дедлайны и действия, которые требуют внимания',
-    sections: [
-      ['Текущие задания', 'Активная работа ваших команд'],
-      ['Ближайшие дедлайны', 'Задания с ближайшим сроком сдачи'],
-      ['Требуют доработки', 'Результаты, возвращённые после проверки'],
-      [
-        'Ожидают проверки',
-        'Новые сдачи в управляемых проектах',
-        MANAGEMENT_ROLES,
-      ],
-    ],
-  },
-  assignments: {
-    title: 'Мои задания',
-    description: 'Выполнение, отправка результатов и история попыток',
-    sections: [
-      ['Активные', 'Задания, над которыми можно работать'],
-      ['На проверке', 'Отправленные результаты без решения'],
-      ['Требуют доработки', 'Задания с замечаниями управляющего'],
-      ['Завершённые', 'Принятые результаты'],
-    ],
-  },
-  reviews: {
-    title: 'Проверка',
-    description: 'Очередь новых результатов и история решений',
-    sections: [
-      ['Ожидают проверки', 'Новые попытки сдачи по вашим проектам'],
-      ['История проверок', 'Принятые и возвращённые результаты'],
-    ],
-  },
-} as const
 
 const router = createBrowserRouter([
   {
@@ -73,7 +42,7 @@ const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <WorkspacePage {...pages.dashboard} />,
+            element: <DashboardPage />,
             handle: { breadcrumb: 'Главная' },
           },
           {
@@ -169,16 +138,22 @@ const router = createBrowserRouter([
           },
           {
             path: 'assignments',
-            element: <WorkspacePage {...pages.assignments} />,
             handle: { breadcrumb: 'Мои задания' },
+            children: [
+              {
+                index: true,
+                element: <MyAssignmentsPage />,
+              },
+              {
+                path: ':assignmentId',
+                element: <AssignmentPage />,
+                handle: { breadcrumbTrail: <AssignmentBreadcrumb /> },
+              },
+            ],
           },
           {
             path: 'reviews',
-            element: (
-              <RoleRoute allowedRoles={MANAGEMENT_ROLES}>
-                <WorkspacePage {...pages.reviews} />
-              </RoleRoute>
-            ),
+            element: <ReviewsPage />,
             handle: { breadcrumb: 'Проверка' },
           },
           {

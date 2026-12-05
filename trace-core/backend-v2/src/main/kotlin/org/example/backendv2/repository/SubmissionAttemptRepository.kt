@@ -2,6 +2,7 @@ package org.example.backendv2.repository
 
 import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.SubmissionAttempt
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -85,26 +86,53 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
     join team.project project
     join assignment.task task
     join submission.submittedBy author
-    where project.manager.ssoSubject = :ssoSubject
+    where (
+          project.manager.ssoSubject = :ssoSubject
+          or exists (
+              select member.id
+              from TeamMember member
+              where member.team = team
+                and member.user.ssoSubject = :ssoSubject
+                and member.membershipRole = :captainRole
+          )
+      )
       and not exists (
           select review.id
           from Review review
           where review.submission = submission
       )
-      and (:projectId is null or project.id = :projectId)
-      and (:teamId is null or team.id = :teamId)
+      and author.ssoSubject <> :ssoSubject
+      and (
+          :projectFilterDisabled = true
+          or project.id = :projectId
+      )
+      and (
+          :teamFilterDisabled = true
+          or team.id = :teamId
+      )
     """,
     )
     fun findPendingReview(
         @Param("ssoSubject")
         ssoSubject: String,
 
+        @Param("captainRole")
+        captainRole: TeamMemberRole,
+
         @Param("projectId")
         projectId: UUID?,
+
+        @Param("projectFilterDisabled")
+        projectFilterDisabled: Boolean,
 
         @Param("teamId")
         teamId: UUID?,
 
+        @Param("teamFilterDisabled")
+        teamFilterDisabled: Boolean,
+
         pageable: Pageable,
     ): Slice<PendingReviewSubmissionProjection>
+
+    fun existsByAssignmentId(assignmentId: UUID): Boolean
 }

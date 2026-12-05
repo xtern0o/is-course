@@ -5,18 +5,19 @@ import {
   ArrowRight,
   CalendarDays,
   FolderKanban,
-  Inbox,
   ListTodo,
   LoaderCircle,
+  Megaphone,
   Pencil,
   RefreshCw,
   UserPlus,
   UsersRound,
   X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { useTeamAnnouncements } from '../../entities/announcement/api/useTeamAnnouncements'
 import { useTeamAssignments } from '../../entities/assignment/api/useTeamAssignments'
 import type { Assignment } from '../../entities/assignment/model/assignment'
 import { AssignmentRow } from '../../entities/assignment/ui/AssignmentRow'
@@ -38,19 +39,16 @@ import {
 } from '../../entities/team/api/useProjectTeams'
 import { TeamRecruitmentBadge } from '../../entities/team/ui/TeamRecruitmentBadge'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { TeamAnnouncementsPanel } from '../../features/announcement/ui/TeamAnnouncementsPanel'
 import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import { TeamApplicationPanel } from '../../features/team-application/ui/TeamApplicationPanel'
 import { TeamEditorForm } from '../../features/team-management/ui/TeamEditorForm'
 import { TeamMembersPanel } from '../../features/team-management/ui/TeamMembersPanel'
 import { cn } from '../../shared/lib/cn'
-import {
-  getTeamDetailDemoData,
-  teamMemberCandidates,
-  type TeamDetailDemoData,
-} from './team-demo-data'
 import styles from './TeamPage.module.css'
 
-type TeamTab = 'overview' | 'members' | 'assignments' | 'applications'
+type TeamTab =
+  'overview' | 'announcements' | 'members' | 'assignments' | 'applications'
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -60,19 +58,17 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 
 const tabs: { id: TeamTab; label: string }[] = [
   { id: 'overview', label: 'Обзор' },
+  { id: 'announcements', label: 'Объявления' },
   { id: 'members', label: 'Участники' },
   { id: 'assignments', label: 'Назначенные задания' },
   { id: 'applications', label: 'Заявки' },
 ]
 
 export function TeamBreadcrumb() {
-  const { projectId = '', teamId = '' } = useParams()
-  const demo = import.meta.env.DEV
-    ? getTeamDetailDemoData(projectId, teamId)
-    : undefined
-  const teamQuery = useTeam(teamId, !demo)
+  const { teamId = '' } = useParams()
+  const teamQuery = useTeam(teamId)
 
-  return demo?.team.name ?? teamQuery.data?.name ?? 'Команда'
+  return teamQuery.data?.name ?? 'Команда'
 }
 
 export function TeamPage() {
@@ -81,67 +77,61 @@ export function TeamPage() {
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const requestedActiveTab = isTeamTab(requestedTab) ? requestedTab : 'overview'
-  const initialDemo = useMemo(
-    () =>
-      import.meta.env.DEV
-        ? getTeamDetailDemoData(projectId, teamId)
-        : undefined,
-    [projectId, teamId],
-  )
-  const [demoByTeam, setDemoByTeam] = useState<
-    Record<string, TeamDetailDemoData>
-  >({})
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
   const [teamPreview, setTeamPreview] = useState<UpsertTeamPayload>()
-  const demo = demoByTeam[teamId] ?? initialDemo
   const editing = editingTeamId === teamId
-  const teamQuery = useTeam(teamId, !demo)
-  const projectQuery = useProject(projectId, !demo)
+  const teamQuery = useTeam(teamId)
+  const projectQuery = useProject(projectId)
   const currentUserQuery = useCurrentUser()
-  const membersQuery = useTeamMembers(teamId, !demo && teamQuery.isSuccess)
-  const assignmentsQuery = useTeamAssignments(
-    teamId,
-    !demo && teamQuery.isSuccess && requestedActiveTab === 'assignments',
+  const membersQuery = useTeamMembers(teamId, teamQuery.isSuccess)
+  const team = teamQuery.data
+  const project = projectQuery.data
+  const members = membersQuery.data
+  const isManager = currentUserQuery.data?.id === project?.manager.id
+  const currentMembership = members?.find(
+    ({ id }) => id === currentUserQuery.data?.id,
   )
-  const team = demo?.team ?? teamQuery.data
-  const project = demo?.project ?? projectQuery.data
-  const members = demo?.members ?? membersQuery.data
-  const assignments =
-    demo?.assignments ??
-    assignmentsQuery.data?.pages.flatMap(({ content }) => content)
-  const isManager =
-    Boolean(demo) || currentUserQuery.data?.id === project?.manager.id
+  const isMember = Boolean(currentMembership)
+  const isCaptain = currentMembership?.membershipRole === 'CAPTAIN'
+  const canViewAssignments = isManager || isMember
+  const canViewAnnouncements = isManager || isMember
+  const canManageApplications = isManager || isCaptain
   const activeTab =
-    requestedActiveTab === 'applications' && !isManager
+    (requestedActiveTab === 'applications' && !canManageApplications) ||
+    (requestedActiveTab === 'assignments' && !canViewAssignments) ||
+    (requestedActiveTab === 'announcements' && !canViewAnnouncements)
       ? 'overview'
       : requestedActiveTab
+  const assignmentsQuery = useTeamAssignments(
+    teamId,
+    teamQuery.isSuccess &&
+      ((activeTab === 'assignments' && canViewAssignments) ||
+        (activeTab === 'announcements' && canViewAnnouncements)),
+  )
+  const assignments = assignmentsQuery.data?.pages.flatMap(
+    ({ content }) => content,
+  )
+  const announcementsQuery = useTeamAnnouncements(
+    teamId,
+    teamQuery.isSuccess && canViewAnnouncements,
+  )
+  const announcements = announcementsQuery.data?.pages.flatMap(
+    ({ content }) => content,
+  )
+  const latestAnnouncement = announcements?.[0]
   const pendingApplicationsQuery = usePendingTeamApplications(
     teamId,
-    !demo && isManager,
+    canManageApplications,
   )
   const pendingApplicationCount =
     pendingApplicationsQuery.data?.content.length ?? 0
-  const isMember = Boolean(
-    currentUserQuery.data &&
-    members?.some(({ id }) => id === currentUserQuery.data?.id),
-  )
   const editable = project?.status === 'DRAFT' || project?.status === 'ACTIVE'
   const applicationsQuery = useCurrentUserApplications(
-    !demo && Boolean(currentUserQuery.data) && !isManager && !isMember,
+    Boolean(currentUserQuery.data) && !isManager && !isMember,
   )
   const latestApplication = applicationsQuery.data?.content.find(
     ({ team: applicationTeam }) => applicationTeam.id === teamId,
   )
-
-  const updateDemo = (
-    change: (current: TeamDetailDemoData) => TeamDetailDemoData,
-  ) => {
-    setDemoByTeam((current) => {
-      const currentTeam = current[teamId] ?? initialDemo
-      if (!currentTeam) return current
-      return { ...current, [teamId]: change(currentTeam) }
-    })
-  }
 
   const updateMutation = useMutation({
     mutationFn: (payload: UpsertTeamPayload) => updateTeam(teamId, payload),
@@ -166,32 +156,16 @@ export function TeamPage() {
   })
 
   const saveTeam = (payload: UpsertTeamPayload) => {
-    if (demo) {
-      updateDemo((current) => ({
-        ...current,
-        team: { ...current.team, ...payload },
-      }))
-      setEditingTeamId(null)
-      setTeamPreview(undefined)
-      return
-    }
     updateMutation.mutate(payload)
   }
 
   const changeRecruitment = () => {
     if (!team) return
     const open = !team.recruitmentOpen
-    if (demo) {
-      updateDemo((current) => ({
-        ...current,
-        team: { ...current.team, recruitmentOpen: open },
-      }))
-      return
-    }
     recruitmentMutation.mutate(open)
   }
 
-  if (!demo && (teamQuery.isPending || projectQuery.isPending)) {
+  if (teamQuery.isPending || projectQuery.isPending) {
     return <TeamPageSkeleton />
   }
 
@@ -283,7 +257,12 @@ export function TeamPage() {
 
       <nav className={styles.tabs} aria-label="Разделы команды">
         {tabs
-          .filter((tab) => tab.id !== 'applications' || isManager)
+          .filter(
+            (tab) =>
+              (tab.id !== 'applications' || canManageApplications) &&
+              (tab.id !== 'assignments' || canViewAssignments) &&
+              (tab.id !== 'announcements' || canViewAnnouncements),
+          )
           .map((tab) => (
             <Link
               aria-current={activeTab === tab.id ? 'page' : undefined}
@@ -311,10 +290,29 @@ export function TeamPage() {
       <main className={styles.tabPanel} key={activeTab}>
         {activeTab === 'overview' && (
           <div className={styles.overviewStack}>
+            {latestAnnouncement && canViewAnnouncements && (
+              <Link
+                className={styles.announcementPreview}
+                to="?tab=announcements"
+              >
+                <span className={styles.announcementPreviewIcon}>
+                  <Megaphone size={17} />
+                </span>
+                <span>
+                  <small>Последнее объявление</small>
+                  <strong>{latestAnnouncement.title}</strong>
+                  <p>{latestAnnouncement.content}</p>
+                </span>
+                <span className={styles.announcementPreviewMeta}>
+                  {latestAnnouncement.author.displayName}
+                  <ArrowRight size={16} />
+                </span>
+              </Link>
+            )}
             <TeamOverview
               canManage={isManager && editable}
               memberCount={members?.length}
-              membersPending={!demo && membersQuery.isPending}
+              membersPending={membersQuery.isPending}
               projectId={project.id}
               projectName={project.name}
               recruitmentOpen={team.recruitmentOpen}
@@ -325,7 +323,7 @@ export function TeamPage() {
               <TeamApplicationPanel
                 application={latestApplication}
                 enabled={project.status === 'ACTIVE' && team.recruitmentOpen}
-                loading={!demo && applicationsQuery.isPending}
+                loading={applicationsQuery.isPending}
                 recruitmentOpen={team.recruitmentOpen}
                 teamId={team.id}
               />
@@ -335,50 +333,48 @@ export function TeamPage() {
 
         {activeTab === 'members' && (
           <TeamMembersPanel
-            demo={Boolean(demo)}
-            demoCandidates={teamMemberCandidates}
-            demoProjectTeams={demo?.projectTeams}
             editable={editable}
-            failed={!demo && membersQuery.isError}
+            failed={membersQuery.isError}
             manager={isManager}
             members={members}
-            pending={!demo && membersQuery.isPending}
+            pending={membersQuery.isPending}
             projectId={project.id}
             teamId={team.id}
-            onDemoMembersChange={(change) =>
-              updateDemo((current) => ({
-                ...current,
-                members: change(current.members),
-              }))
-            }
             onRetry={() => void membersQuery.refetch()}
           />
         )}
 
-        {activeTab === 'assignments' && (
+        {activeTab === 'announcements' && canViewAnnouncements && (
+          <TeamAnnouncementsPanel
+            announcements={announcements}
+            assignments={assignments}
+            canPublish={(isManager || isCaptain) && project.status === 'ACTIVE'}
+            failed={announcementsQuery.isError}
+            hasMore={Boolean(announcementsQuery.hasNextPage)}
+            loadingMore={announcementsQuery.isFetchingNextPage}
+            pending={announcementsQuery.isPending}
+            projectId={project.id}
+            teamId={team.id}
+            onLoadMore={() => void announcementsQuery.fetchNextPage()}
+            onRetry={() => void announcementsQuery.refetch()}
+          />
+        )}
+
+        {activeTab === 'assignments' && canViewAssignments && (
           <AssignmentsPanel
             assignments={assignments}
-            failed={!demo && assignmentsQuery.isError}
-            hasMore={Boolean(!demo && assignmentsQuery.hasNextPage)}
-            loadingMore={!demo && assignmentsQuery.isFetchingNextPage}
-            pending={!demo && assignmentsQuery.isPending}
+            failed={assignmentsQuery.isError}
+            hasMore={Boolean(assignmentsQuery.hasNextPage)}
+            loadingMore={assignmentsQuery.isFetchingNextPage}
+            pending={assignmentsQuery.isPending}
             onLoadMore={() => void assignmentsQuery.fetchNextPage()}
             onRetry={() => void assignmentsQuery.refetch()}
           />
         )}
 
-        {activeTab === 'applications' &&
-          (demo ? (
-            <section className={styles.section}>
-              <PanelState
-                description="В демонстрационной команде входящих заявок нет"
-                icon={Inbox}
-                title="Новых заявок пока нет"
-              />
-            </section>
-          ) : (
-            <IncomingApplicationsPanel scope={{ type: 'team', id: team.id }} />
-          ))}
+        {activeTab === 'applications' && canManageApplications && (
+          <IncomingApplicationsPanel scope={{ type: 'team', id: team.id }} />
+        )}
       </main>
     </div>
   )
@@ -613,6 +609,7 @@ function TeamPageSkeleton() {
 function isTeamTab(value: string | null): value is TeamTab {
   return (
     value === 'overview' ||
+    value === 'announcements' ||
     value === 'members' ||
     value === 'assignments' ||
     value === 'applications'

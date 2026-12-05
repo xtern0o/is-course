@@ -11,6 +11,7 @@ import {
   Code2,
   Flag,
   Goal,
+  Inbox,
   ListTodo,
   LockKeyhole,
   Settings2,
@@ -49,7 +50,6 @@ import {
   getUserRoleLabel,
 } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
-import { getProjectDetailDemoData } from './project-detail-demo-data'
 import styles from './ProjectPage.module.css'
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -60,37 +60,28 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 
 export function ProjectBreadcrumb() {
   const { projectId = '' } = useParams()
-  const demo = import.meta.env.DEV
-    ? getProjectDetailDemoData(projectId)
-    : undefined
-  const projectQuery = useProject(projectId, !demo)
+  const projectQuery = useProject(projectId)
 
-  return demo?.project.name ?? projectQuery.data?.name ?? 'Проект'
+  return projectQuery.data?.name ?? 'Проект'
 }
 
 export function ProjectPage() {
   const { projectId = '' } = useParams()
   const queryClient = useQueryClient()
-  const [demoProgress, setDemoProgress] = useState<ProjectProgress>()
-  const demo = import.meta.env.DEV
-    ? getProjectDetailDemoData(projectId)
-    : undefined
-  const projectQuery = useProject(projectId, !demo)
+  const projectQuery = useProject(projectId)
   const currentUserQuery = useCurrentUser()
-  const project = demo?.project ?? projectQuery.data
-  const relatedQueriesEnabled = !demo && projectQuery.isSuccess
+  const project = projectQuery.data
+  const relatedQueriesEnabled = projectQuery.isSuccess
   const progressQuery = useProjectProgress(projectId, relatedQueriesEnabled)
   const teamsQuery = useProjectTeamPreview(projectId, relatedQueriesEnabled)
-  const isManager =
-    Boolean(demo) ||
-    Boolean(
-      project &&
-      currentUserQuery.data &&
-      project.manager.id === currentUserQuery.data.id,
-    )
+  const isManager = Boolean(
+    project &&
+    currentUserQuery.data &&
+    project.manager.id === currentUserQuery.data.id,
+  )
   const pendingApplicationsQuery = usePendingProjectApplications(
     projectId,
-    !demo && isManager,
+    isManager,
   )
   const pendingApplicationCount =
     pendingApplicationsQuery.data?.content.length ?? 0
@@ -121,7 +112,7 @@ export function ProjectPage() {
     },
   })
 
-  if (!demo && projectQuery.isPending) return <ProjectPageSkeleton />
+  if (projectQuery.isPending) return <ProjectPageSkeleton />
 
   if (!project) {
     return (
@@ -136,9 +127,9 @@ export function ProjectPage() {
     )
   }
 
-  const progress = demoProgress ?? demo?.progress ?? progressQuery.data
-  const teams = demo?.teams ?? teamsQuery.data?.content
-  const tasks = demo?.tasks ?? tasksQuery.data?.content
+  const progress = progressQuery.data
+  const teams = teamsQuery.data?.content
+  const tasks = tasksQuery.data?.content
 
   return (
     <div className={styles.page}>
@@ -146,29 +137,20 @@ export function ProjectPage() {
         <ArrowLeft size={15} aria-hidden="true" />К каталогу
       </Link>
 
-      <ProjectHeader project={project} isManager={isManager} />
+      <ProjectHeader
+        project={project}
+        isManager={isManager}
+        pendingApplicationCount={pendingApplicationCount}
+        pendingApplicationCountComplete={
+          pendingApplicationsQuery.data?.last ?? true
+        }
+      />
 
       <nav className={styles.sectionNavigation} aria-label="Разделы проекта">
         <a href="#overview">Обзор</a>
         <a href="#milestones">Этапы</a>
         <a href="#teams">Команды</a>
         <a href="#tasks">Задания</a>
-        {isManager && !demo && (
-          <Link
-            className={styles.applicationsLink}
-            to={`/projects/${project.id}/applications`}
-          >
-            Заявки
-            {pendingApplicationCount > 0 && (
-              <span>
-                {formatPendingApplicationCount(
-                  pendingApplicationCount,
-                  pendingApplicationsQuery.data?.last ?? true,
-                )}
-              </span>
-            )}
-          </Link>
-        )}
       </nav>
 
       <section className={styles.overviewGrid} id="overview">
@@ -184,8 +166,8 @@ export function ProjectPage() {
 
         <ProgressOverview
           progress={progress}
-          pending={!demo && progressQuery.isPending}
-          failed={!demo && progressQuery.isError}
+          pending={progressQuery.isPending}
+          failed={progressQuery.isError}
           onRetry={() => void progressQuery.refetch()}
         />
       </section>
@@ -196,8 +178,8 @@ export function ProjectPage() {
           (project.status === 'DRAFT' || project.status === 'ACTIVE')
         }
         progress={progress}
-        pending={!demo && progressQuery.isPending}
-        failed={!demo && progressQuery.isError}
+        pending={progressQuery.isPending}
+        failed={progressQuery.isError}
         updatingMilestoneId={
           completionMutation.isPending
             ? completionMutation.variables.milestone.id
@@ -205,24 +187,6 @@ export function ProjectPage() {
         }
         onSetCompleted={(milestone, completed) => {
           if (!progress) return
-          if (demo) {
-            setDemoProgress(
-              buildProgress(
-                progress.milestones.map((item) =>
-                  item.id === milestone.id
-                    ? {
-                        ...item,
-                        completed,
-                        completedAt: completed
-                          ? new Date().toISOString()
-                          : null,
-                      }
-                    : item,
-                ),
-              ),
-            )
-            return
-          }
           completionMutation.mutate({ milestone, completed })
         }}
         onRetry={() => void progressQuery.refetch()}
@@ -232,9 +196,9 @@ export function ProjectPage() {
         <ProjectTeamsSection
           projectId={project.id}
           teams={teams}
-          hasMore={!demo && Boolean(teamsQuery.data && !teamsQuery.data.last)}
-          pending={!demo && teamsQuery.isPending}
-          failed={!demo && teamsQuery.isError}
+          hasMore={Boolean(teamsQuery.data && !teamsQuery.data.last)}
+          pending={teamsQuery.isPending}
+          failed={teamsQuery.isError}
           onRetry={() => void teamsQuery.refetch()}
         />
 
@@ -243,12 +207,11 @@ export function ProjectPage() {
           tasks={tasks}
           hasMore={Boolean(
             tasks &&
-            (tasks.length > 3 ||
-              (!demo && tasksQuery.data && !tasksQuery.data.last)),
+            (tasks.length > 3 || (tasksQuery.data && !tasksQuery.data.last)),
           )}
           isManager={isManager}
-          pending={!demo && isManager && tasksQuery.isPending}
-          failed={!demo && isManager && tasksQuery.isError}
+          pending={isManager && tasksQuery.isPending}
+          failed={isManager && tasksQuery.isError}
           onRetry={() => void tasksQuery.refetch()}
         />
       </div>
@@ -259,9 +222,13 @@ export function ProjectPage() {
 function ProjectHeader({
   project,
   isManager,
+  pendingApplicationCount,
+  pendingApplicationCountComplete,
 }: {
   project: Project
   isManager: boolean
+  pendingApplicationCount: number
+  pendingApplicationCountComplete: boolean
 }) {
   const TypeIcon = project.type === 'EDUCATIONAL' ? BookOpen : Code2
 
@@ -286,12 +253,34 @@ function ProjectHeader({
           )}
         </div>
         {isManager && (
-          <Button asChild variant="secondary">
-            <Link to={`/projects/${project.id}/manage`}>
-              <Settings2 size={16} />
-              Управлять
-            </Link>
-          </Button>
+          <div className={styles.heroActions}>
+            <Button
+              asChild
+              className={cn(
+                pendingApplicationCount > 0 && styles.applicationsButton,
+              )}
+              variant="secondary"
+            >
+              <Link to={`/projects/${project.id}/applications`}>
+                <Inbox size={16} />
+                Заявки
+                {pendingApplicationCount > 0 && (
+                  <span className={styles.applicationCount}>
+                    {formatPendingApplicationCount(
+                      pendingApplicationCount,
+                      pendingApplicationCountComplete,
+                    )}
+                  </span>
+                )}
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link to={`/projects/${project.id}/manage`}>
+                <Settings2 size={16} />
+                Управлять
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
 

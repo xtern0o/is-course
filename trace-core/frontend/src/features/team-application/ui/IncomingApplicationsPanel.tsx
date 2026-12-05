@@ -62,9 +62,11 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 export function IncomingApplicationsPanel({
   scope,
   enabled = true,
+  showHeader = true,
 }: {
   scope: ApplicationScope
   enabled?: boolean
+  showHeader?: boolean
 }) {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<TeamApplicationStatus | undefined>(
@@ -166,22 +168,24 @@ export function IncomingApplicationsPanel({
 
   return (
     <section className={styles.panel}>
-      <header className={styles.header}>
-        <div>
-          <span className={styles.eyebrow}>Входящие заявки</span>
-          <h2>
-            {scope.type === 'team'
-              ? 'Кандидаты в команду'
-              : 'Заявки по командам проекта'}
-          </h2>
-          <p>
-            {scope.type === 'team'
-              ? 'Рассмотрите письмо кандидата и примите решение'
-              : 'Заявки сгруппированы по командам, в которые они отправлены'}
-          </p>
-        </div>
-        <span className={styles.count}>{applications.length}</span>
-      </header>
+      {showHeader && (
+        <header className={styles.header}>
+          <div>
+            <span className={styles.eyebrow}>Входящие заявки</span>
+            <h2>
+              {scope.type === 'team'
+                ? 'Кандидаты в команду'
+                : 'Очередь по командам'}
+            </h2>
+            <p>
+              {scope.type === 'team'
+                ? 'Рассмотрите письмо кандидата и примите решение'
+                : 'Откройте нужную команду или рассмотрите заявку прямо здесь'}
+            </p>
+          </div>
+          <span className={styles.count}>{applications.length}</span>
+        </header>
+      )}
 
       <div className={styles.filters} role="group" aria-label="Статус заявки">
         {filters.map((filter) => (
@@ -248,16 +252,17 @@ export function IncomingApplicationsPanel({
             <section className={styles.group} key={team.id}>
               <header className={styles.groupHeader}>
                 <div>
-                  <h3>{team.name}</h3>
+                  <h3>
+                    <Link
+                      to={`/projects/${team.projectId}/teams/${team.id}?tab=applications`}
+                    >
+                      {team.name}
+                    </Link>
+                  </h3>
                   <p>{team.description || 'Описание команды не добавлено'}</p>
                 </div>
-                <div>
-                  <span>{teamApplications.length}</span>
-                  <Link
-                    to={`/projects/${team.projectId}/teams/${team.id}?tab=applications`}
-                  >
-                    Открыть команду
-                  </Link>
+                <div className={styles.groupActions}>
+                  <span>{formatApplicationCount(teamApplications.length)}</span>
                 </div>
               </header>
               <div className={styles.list}>
@@ -393,6 +398,17 @@ function ApplicationCard({
       )}
     </article>
   )
+}
+
+function formatApplicationCount(count: number) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+
+  if (mod10 === 1 && mod100 !== 11) return `${count} заявка`
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} заявки`
+  }
+  return `${count} заявок`
 }
 
 function ApplicationsSkeleton() {

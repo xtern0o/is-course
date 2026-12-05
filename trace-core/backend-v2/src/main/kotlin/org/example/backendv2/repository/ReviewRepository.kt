@@ -66,17 +66,29 @@ interface ReviewRepository : JpaRepository<Review, UUID> {
         join assignment.task task
         join submission.submittedBy author
         where review.reviewer.ssoSubject = :ssoSubject
-          and (:projectId is null or project.id = :projectId)
-          and (:teamId is null or team.id = :teamId)
-          and (:decision is null or review.decision = :decision)
+          and (
+              :projectFilterDisabled = true
+              or project.id = :projectId
+          )
+          and (
+              :teamFilterDisabled = true
+              or team.id = :teamId
+          )
+          and (
+              :decisionFilterDisabled = true
+              or review.decision = :decision
+          )
         order by review.reviewedAt desc
         """,
     )
     fun findReviewedByCurrentUser(
         @Param("ssoSubject") ssoSubject: String,
         @Param("projectId") projectId: UUID?,
+        @Param("projectFilterDisabled") projectFilterDisabled: Boolean,
         @Param("teamId") teamId: UUID?,
+        @Param("teamFilterDisabled") teamFilterDisabled: Boolean,
         @Param("decision") decision: ReviewDecision?,
+        @Param("decisionFilterDisabled") decisionFilterDisabled: Boolean,
         pageable: Pageable,
     ): Slice<ReviewSummaryProjection>
 

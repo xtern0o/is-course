@@ -10,7 +10,7 @@
 
 .field > span {
   color: var(--color-text-strong);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 610;
 }
 
@@ -40,7 +40,7 @@
 
 .field small {
   color: var(--color-danger, #dc2626);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .actions {

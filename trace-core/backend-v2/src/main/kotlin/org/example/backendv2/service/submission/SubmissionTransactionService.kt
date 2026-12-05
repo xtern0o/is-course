@@ -4,6 +4,7 @@ import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResp
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.SubmissionAttachmentRepository
@@ -191,8 +192,11 @@ class SubmissionTransactionService(
         submissionAttemptRepository
             .findPendingReview(
                 ssoSubject = ssoSubject,
+                captainRole = TeamMemberRole.CAPTAIN,
                 projectId = projectId,
+                projectFilterDisabled = projectId == null,
                 teamId = teamId,
+                teamFilterDisabled = teamId == null,
                 pageable = pageable,
             )
             .map(PendingReviewSubmissionProjection::toResponse)

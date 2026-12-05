@@ -1,4 +1,5 @@
 import { CalendarClock, ListTodo } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { Assignment } from '../model/assignment'
 import styles from './AssignmentRow.module.css'
 import { AssignmentStatusBadge } from './AssignmentStatusBadge'
@@ -11,7 +12,7 @@ const deadlineFormatter = new Intl.DateTimeFormat('ru-RU', {
 
 export function AssignmentRow({ assignment }: { assignment: Assignment }) {
   return (
-    <article className={styles.row}>
+    <Link className={styles.row} to={`/assignments/${assignment.id}`}>
       <span className={styles.icon} aria-hidden="true">
         <ListTodo size={17} />
       </span>
@@ -25,6 +26,6 @@ export function AssignmentRow({ assignment }: { assignment: Assignment }) {
         </span>
       </span>
       <AssignmentStatusBadge status={assignment.status} />
-    </article>
+    </Link>
   )
 }

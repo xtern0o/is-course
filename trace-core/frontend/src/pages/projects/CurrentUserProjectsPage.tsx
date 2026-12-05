@@ -17,10 +17,6 @@ import {
   type ProjectSummary,
 } from '../../entities/project/model/project'
 import { cn } from '../../shared/lib/cn'
-import {
-  managedProjectDemoData,
-  participatingProjectDemoData,
-} from './project-demo-data'
 import styles from './CurrentUserProjectsPage.module.css'
 
 interface CurrentUserProjectsPageProps {
@@ -33,7 +29,6 @@ const pageContent = {
     description: 'Проекты, в командах которых вы состоите',
     emptyTitle: 'Вы пока не участвуете в проектах',
     emptyDescription: 'Найдите подходящий проект в каталоге и подайте заявку',
-    demo: participatingProjectDemoData,
   },
   managed: {
     title: 'Управляю',
@@ -41,7 +36,6 @@ const pageContent = {
     emptyTitle: 'У вас пока нет проектов',
     emptyDescription:
       'Создайте проект, чтобы собрать команду и назначить задания',
-    demo: managedProjectDemoData,
   },
 } satisfies Record<
   CurrentUserProjectScope,
@@ -50,7 +44,6 @@ const pageContent = {
     description: string
     emptyTitle: string
     emptyDescription: string
-    demo: ProjectSummary[]
   }
 >
 
@@ -66,12 +59,7 @@ export function CurrentUserProjectsPage({
   const content = pageContent[scope]
   const query = useCurrentUserProjects(scope)
   const loadedProjects = query.data?.pages.flatMap((page) => page.content) ?? []
-  const showingDemo =
-    import.meta.env.DEV &&
-    !query.isPending &&
-    !query.isError &&
-    loadedProjects.length === 0
-  const projects = showingDemo ? content.demo : loadedProjects
+  const projects = loadedProjects
 
   return (
     <div className={styles.page}>
@@ -82,13 +70,6 @@ export function CurrentUserProjectsPage({
         </div>
         {scope === 'managed' && (
           <div className={styles.headerActions}>
-            {import.meta.env.DEV && (
-              <Button asChild variant="secondary">
-                <Link to={`/projects/${managedProjectDemoData[1].id}/manage`}>
-                  Демо управления
-                </Link>
-              </Button>
-            )}
             <Button asChild variant="primary">
               <Link to="/projects/new">
                 <Plus size={16} />
@@ -103,11 +84,9 @@ export function CurrentUserProjectsPage({
         <p>
           {query.isPending
             ? 'Загружаем проекты'
-            : showingDemo
-              ? 'Демо-проекты'
-              : projects.length > 0
-                ? `Загружено: ${projects.length}`
-                : 'Проектов пока нет'}
+            : projects.length > 0
+              ? `Загружено: ${projects.length}`
+              : 'Проектов пока нет'}
         </p>
       </div>
 
@@ -140,7 +119,7 @@ export function CurrentUserProjectsPage({
         </section>
       )}
 
-      {!showingDemo && query.hasNextPage && (
+      {query.hasNextPage && (
         <div className={styles.loadMore}>
           <Button
             variant="secondary"

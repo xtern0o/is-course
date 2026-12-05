@@ -17,7 +17,7 @@
 
 .eyebrow {
   color: var(--color-primary);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -33,7 +33,7 @@
 .header p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .counter {
@@ -41,7 +41,7 @@
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: var(--radius-1);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -90,7 +90,7 @@
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -103,7 +103,7 @@
 .teamMain strong {
   overflow: hidden;
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 610;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -111,7 +111,7 @@
 
 .teamMain span {
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .team > svg {
@@ -151,7 +151,7 @@
 
 .editorHeader small {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .editorHeader h3 {
@@ -181,20 +181,20 @@
 
 .fieldHeading strong {
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .fieldHeading small,
 .fieldHint {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .field p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -208,7 +208,7 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-2);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   outline: none;
   transition:
     border-color 150ms ease,
@@ -234,7 +234,7 @@
   margin: var(--space-4) 0 0;
   padding: var(--space-3);
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .notice {
@@ -262,7 +262,7 @@
 }
 
 .noParameters span {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .editorFooter {
@@ -279,7 +279,39 @@
 .editorFooter > span {
   margin-right: auto;
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.revokeButton {
+  margin-right: auto;
+}
+
+.revokeConfirmation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 18%, transparent);
+  border-radius: var(--radius-2);
+}
+
+.revokeConfirmation > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.revokeConfirmation strong {
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+}
+
+.revokeConfirmation span {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
 }
 
 .state {
@@ -291,7 +323,7 @@
   gap: var(--space-2);
   padding: var(--space-6);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
@@ -354,6 +386,18 @@
   .editorFooter {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .revokeButton {
+    margin-right: 0;
+  }
+
+  .revokeConfirmation {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .revokeConfirmation > :nth-child(2) {
+    grid-column: 1 / -1;
   }
 }
 

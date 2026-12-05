@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
 }
@@ -53,7 +53,7 @@
   background: color-mix(in srgb, var(--color-warning) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-warning) 24%, transparent);
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -93,7 +93,7 @@
 
 .sectionHeader > span {
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 650;
 }
 
@@ -107,7 +107,7 @@
 .sectionHeader p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -132,7 +132,7 @@
 .activeMilestoneForm label > span,
 .newMilestoneForm label > span {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
 }
 
@@ -177,7 +177,7 @@
 .fieldError,
 .formError {
   color: var(--color-danger, #d14343);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .formError {
@@ -226,13 +226,13 @@
 
 .typeOption strong {
   color: var(--color-text);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .typeOption small {
   color: var(--color-text-subtle);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -247,14 +247,14 @@
 
 .publishNote strong {
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 620;
 }
 
 .publishNote p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -270,7 +270,7 @@
 
 .sectionActions > span {
   color: var(--color-success);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .loadingLine {
@@ -278,7 +278,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .activeMilestones {
@@ -338,7 +338,7 @@
 .readOnlyMilestones p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -440,7 +440,7 @@
   color: var(--color-primary);
   border: 1px solid var(--color-border-strong);
   border-radius: 50%;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .readOnlyMilestones strong {
@@ -465,7 +465,7 @@
 .confirmation p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -491,7 +491,7 @@
 
 .confirmation strong {
   color: var(--color-text-strong);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .confirmation > div {
@@ -518,7 +518,7 @@
 
 .pageState p {
   margin: var(--space-2) 0 var(--space-5);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .spinner {

@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
   transition: color 150ms ease;
@@ -42,9 +42,37 @@
   gap: var(--space-5);
 }
 
-.heroTop > a {
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heroActions a {
   flex: 0 0 auto;
   text-decoration: none;
+}
+
+.applicationsButton {
+  color: var(--color-primary);
+  border-color: color-mix(
+    in srgb,
+    var(--color-primary) 35%,
+    var(--color-border)
+  );
+}
+
+.applicationCount {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  display: grid;
+  place-items: center;
+  padding: 0 0.3rem;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 720;
 }
 
 .badge,
@@ -56,7 +84,7 @@
   padding: 0.3rem 0.5rem;
   border: 1px solid;
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -140,7 +168,7 @@
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 11%, transparent);
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -153,19 +181,19 @@
 .manager small,
 .metaItem small {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .manager strong,
 .metaItem strong {
   color: var(--color-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .manager em {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-style: normal;
 }
 
@@ -197,7 +225,7 @@
   padding: var(--space-2) var(--space-3);
   color: var(--color-text-muted);
   border-radius: var(--radius-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
   transition:
@@ -208,25 +236,6 @@
 .sectionNavigation a:hover {
   color: var(--color-text);
   background: var(--color-surface-hover);
-}
-
-.sectionNavigation .applicationsLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.applicationsLink span {
-  min-width: 1.25rem;
-  height: 1.25rem;
-  display: grid;
-  place-items: center;
-  padding: 0 0.3rem;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  border-radius: 999px;
-  font-size: 0.625rem;
-  font-weight: 700;
 }
 
 .overviewGrid {
@@ -264,7 +273,7 @@
 
 .eyebrow {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -300,7 +309,7 @@
 
 .progressHeading > span {
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .progressTrack {
@@ -338,13 +347,13 @@
 
 .currentMilestone small {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .currentMilestone strong {
   overflow: hidden;
   color: var(--color-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -368,7 +377,7 @@
   color: var(--color-danger);
   background: transparent;
   border: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -409,7 +418,7 @@
 .sectionHeading p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .sectionHeading > span {
@@ -420,7 +429,7 @@
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: var(--radius-2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -469,7 +478,7 @@
   );
   border: 0;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 570;
   backdrop-filter: blur(2px);
   cursor: pointer;
@@ -522,7 +531,7 @@
   border-radius: 50%;
   box-shadow: 0 3px 10px
     color-mix(in srgb, var(--color-text-strong) 7%, transparent);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -612,7 +621,7 @@ button.milestoneMarker:disabled {
   display: block;
   margin-top: var(--space-1);
   color: var(--color-warning);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .milestoneTitle {
@@ -635,7 +644,7 @@ button.milestoneMarker:disabled {
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: var(--radius-1);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -653,7 +662,7 @@ button.milestoneMarker:disabled {
   max-width: 48rem;
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -661,7 +670,7 @@ button.milestoneMarker:disabled {
   display: block;
   margin-top: var(--space-2);
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .collectionsGrid {
@@ -688,7 +697,7 @@ button.milestoneMarker:disabled {
   padding: var(--space-3) var(--space-5);
   color: var(--color-text-subtle);
   border-top: 1px solid var(--color-border);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .collectionBody .stackSkeleton {
@@ -709,7 +718,7 @@ button.milestoneMarker:disabled {
 .inlineState h3 {
   margin: var(--space-3) 0 0;
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 620;
 }
 
@@ -717,7 +726,7 @@ button.milestoneMarker:disabled {
   max-width: 24rem;
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -835,11 +844,16 @@ button.milestoneMarker:disabled {
     align-items: start;
   }
 
-  .heroTop > a {
+  .heroActions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .heroActions a {
     padding-inline: var(--space-3);
   }
 
-  .heroTop > a svg {
+  .heroActions a > svg {
     display: none;
   }
 

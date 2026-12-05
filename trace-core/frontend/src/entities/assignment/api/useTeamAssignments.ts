@@ -1,10 +1,51 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { getTaskAssignments, getTeamAssignments } from './assignment-api'
+import {
+  getAssignment,
+  getCurrentUserAssignmentProjects,
+  getCurrentUserAssignments,
+  getTaskAssignments,
+  getTeamAssignments,
+  type CurrentUserAssignmentFilters,
+} from './assignment-api'
 
 export const assignmentKeys = {
   all: ['assignments'] as const,
   team: (teamId: string) => [...assignmentKeys.all, 'team', teamId] as const,
   task: (taskId: string) => [...assignmentKeys.all, 'task', taskId] as const,
+  detail: (assignmentId: string) =>
+    [...assignmentKeys.all, 'detail', assignmentId] as const,
+  currentUser: (filters: CurrentUserAssignmentFilters) =>
+    [...assignmentKeys.all, 'current-user', filters] as const,
+  currentUserProjects: () =>
+    [...assignmentKeys.all, 'current-user-projects'] as const,
+}
+
+export function useAssignment(assignmentId: string, enabled = true) {
+  return useQuery({
+    queryKey: assignmentKeys.detail(assignmentId),
+    queryFn: () => getAssignment(assignmentId),
+    enabled: enabled && Boolean(assignmentId),
+  })
+}
+
+export function useCurrentUserAssignments(
+  filters: CurrentUserAssignmentFilters,
+) {
+  return useInfiniteQuery({
+    queryKey: assignmentKeys.currentUser(filters),
+    queryFn: ({ pageParam }) => getCurrentUserAssignments(filters, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) =>
+      lastPage.last ? undefined : lastPage.number + 1,
+  })
+}
+
+export function useCurrentUserAssignmentProjects() {
+  return useQuery({
+    queryKey: assignmentKeys.currentUserProjects(),
+    queryFn: getCurrentUserAssignmentProjects,
+    staleTime: 60_000,
+  })
 }
 
 export function useTaskAssignments(taskId: string, enabled = true) {

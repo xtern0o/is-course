@@ -47,7 +47,7 @@
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   border-radius: var(--radius-2);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -60,7 +60,7 @@
 .parameterHeader strong {
   overflow: hidden;
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 620;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -68,7 +68,7 @@
 
 .parameterHeader small {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .deleteButton {
@@ -97,7 +97,7 @@
 .fields label > span:first-child,
 .fields > label > span {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
 }
 
@@ -171,20 +171,20 @@
 
 .requiredField strong {
   color: var(--color-text);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .requiredField small {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .error {
   margin: 0;
   padding: 0 var(--space-4) var(--space-4);
   color: var(--color-danger);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .empty {
@@ -198,13 +198,13 @@
 
 .empty strong {
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .empty p {
   max-width: 34rem;
   margin: var(--space-2) auto 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -251,13 +251,13 @@
 
 .addButton strong {
   color: var(--color-text-strong);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 620;
 }
 
 .addButton small {
   color: var(--color-text-subtle);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 680px) {

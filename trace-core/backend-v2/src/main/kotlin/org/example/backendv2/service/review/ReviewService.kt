@@ -45,13 +45,19 @@ class ReviewService(
 
         val assignment = submission.assignment
         val project = assignment.team.project
+        val ssoSubject = jwtService.getSubject(jwt)
+        val reviewer = userService.requireCurrentUser(jwt)
 
-        projectService.checkManaged(
-            project = project,
-            ssoSubject = jwtService.getSubject(jwt),
+        teamService.checkCaptainOrManagerAccess(
+            team = assignment.team,
+            ssoSubject = ssoSubject,
         )
 
         projectService.checkActive(project)
+
+        check(submission.submittedBy.id != reviewer.id) {
+            "нельзя проверять собственную попытку сдачи"
+        }
 
         check(!reviewRepository.existsBySubmissionId(submissionId)) {
             "попытка сдачи уже проверена"
@@ -70,7 +76,7 @@ class ReviewService(
         val review = reviewRepository.saveAndFlush(
             Review(
                 submission = submission,
-                reviewer = userService.requireCurrentUser(jwt),
+                reviewer = reviewer,
                 decision = request.decision,
                 comment = comment,
             ),
@@ -149,8 +155,11 @@ class ReviewService(
             .findReviewedByCurrentUser(
                 ssoSubject = jwtService.getSubject(jwt),
                 projectId = projectId,
+                projectFilterDisabled = projectId == null,
                 teamId = teamId,
+                teamFilterDisabled = teamId == null,
                 decision = decision,
+                decisionFilterDisabled = decision == null,
                 pageable = pageable,
             )
             .map { it.toResponse() }

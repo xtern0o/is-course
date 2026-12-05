@@ -50,7 +50,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 650;
 }
 
@@ -72,7 +72,7 @@
 
 .itemHeader strong {
   color: var(--color-text-strong);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 620;
 }
 
@@ -130,7 +130,7 @@
 
 .fields label > span {
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 550;
 }
 
@@ -144,7 +144,7 @@
   border-radius: var(--radius-2);
   outline: none;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
@@ -208,13 +208,13 @@
 
 .addButton strong {
   color: var(--color-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .addButton small {
   color: var(--color-text-subtle);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .addButton:disabled {

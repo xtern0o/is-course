@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
 }
@@ -59,8 +59,15 @@
   color: var(--color-text-muted);
   background: var(--color-surface-hover);
   border-radius: var(--radius-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 620;
+}
+
+.viewContent {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-6);
+  animation: tab-content-enter 180ms ease-out both;
 }
 
 .createPanel {
@@ -85,7 +92,7 @@
   max-width: 22rem;
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -104,7 +111,7 @@
 .resultsHeader p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .list,
@@ -146,7 +153,7 @@
 .empty p {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .state a {
@@ -158,12 +165,12 @@
 }
 
 .skeletonRow {
-  min-height: 6rem;
+  min-height: 5.25rem;
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -214,6 +221,13 @@
   }
 }
 
+@keyframes tab-content-enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+
 @keyframes panel-enter {
   from {
     opacity: 0;
@@ -240,5 +254,11 @@
   .createPanel {
     grid-template-columns: 1fr;
     gap: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewContent {
+    animation: none;
   }
 }

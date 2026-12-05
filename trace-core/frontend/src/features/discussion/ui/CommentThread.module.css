@@ -1,0 +1,242 @@
+.thread {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.heading small {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.comments {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.comment {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.avatar {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.bubble {
+  overflow: hidden;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.bubble > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-hover);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+}
+
+.bubble strong {
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+
+.bubble header span,
+.bubble time {
+  color: var(--color-text-subtle);
+}
+
+.bubble time {
+  margin-left: auto;
+}
+
+.editAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  color: var(--color-text-subtle);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.editAction:hover:not(:disabled) {
+  color: var(--color-primary);
+}
+
+.editAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.bubble p {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.editForm {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  animation: composer-enter 150ms ease-out both;
+}
+
+.editForm textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.editForm textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.editForm footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.openComposer {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.openComposer:hover {
+  color: var(--color-primary);
+}
+
+.composer {
+  display: grid;
+  gap: var(--space-2);
+  animation: composer-enter 150ms ease-out both;
+}
+
+.composer textarea {
+  width: 100%;
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.composer textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.composer footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.composer footer > span {
+  margin-right: auto;
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes composer-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.2rem);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .bubble > header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .bubble time {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .composer footer > span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .editForm {
+    animation: none;
+  }
+}

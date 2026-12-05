@@ -9,7 +9,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 550;
   text-decoration: none;
 }
@@ -23,6 +23,16 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-6);
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .header h1 {
@@ -44,14 +54,32 @@
   font-weight: 560;
 }
 
-.header > span {
-  padding: 0.45rem 0.65rem;
+.summary {
+  min-width: 10rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
   border-radius: var(--radius-2);
+}
+
+.summary > span {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.summary strong {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.summary small {
+  color: var(--color-text-muted);
   font-size: 0.75rem;
-  font-weight: 650;
-  white-space: nowrap;
 }
 
 .loading,

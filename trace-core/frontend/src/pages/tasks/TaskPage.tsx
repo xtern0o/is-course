@@ -90,6 +90,11 @@ export function TaskPage() {
     task.deadlineAt !== null && new Date(task.deadlineAt).getTime() < renderedAt
   const editable = project.status === 'DRAFT' || project.status === 'ACTIVE'
   const hasAssignments = Boolean(assignmentsQuery.data?.content.length)
+  const taskContent = getTaskContent(
+    task.instructions,
+    task.template.description,
+    task.template.expectedResult,
+  )
 
   return (
     <div className={styles.page}>
@@ -191,19 +196,20 @@ export function TaskPage() {
               <p>Что нужно подготовить и передать на проверку</p>
             </div>
           </header>
-          <div className={styles.instructions}>{task.instructions}</div>
+          <div className={styles.instructions}>
+            {taskContent.instructions || 'Отдельные инструкции не добавлены'}
+          </div>
         </section>
 
         <section className={styles.card}>
           <header className={styles.sectionHeader}>
             <div>
               <h2>Ожидаемый результат</h2>
-              <p>Результат, определённый выбранным шаблоном</p>
+              <p>Что должно получиться по итогам выполнения задания</p>
             </div>
           </header>
           <p className={styles.expectedResult}>
-            {task.template.expectedResult ||
-              'В шаблоне не указан отдельный ожидаемый результат'}
+            {taskContent.expectedResult || 'Ожидаемый результат не указан'}
           </p>
         </section>
       </main>
@@ -216,4 +222,30 @@ export function TaskPage() {
       />
     </div>
   )
+}
+
+function getTaskContent(
+  sourceInstructions: string,
+  templateDescription: string | null,
+  templateExpectedResult: string | null,
+) {
+  const expectedResultBlock = sourceInstructions.match(
+    /\n\s*\nОжидаемый результат:\s*\n([\s\S]+)$/i,
+  )
+  let instructions = expectedResultBlock?.index !== undefined
+    ? sourceInstructions.slice(0, expectedResultBlock.index).trim()
+    : sourceInstructions.trim()
+
+  if (
+    templateDescription &&
+    instructions === templateDescription.trim()
+  ) {
+    instructions = ''
+  }
+
+  return {
+    instructions,
+    expectedResult:
+      expectedResultBlock?.[1].trim() || templateExpectedResult?.trim() || '',
+  }
 }
