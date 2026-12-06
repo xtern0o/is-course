@@ -1,6 +1,10 @@
 import { httpClient } from '../../../shared/api/http-client'
 import type { SliceResponse } from '../../../shared/api/slice'
-import type { Task, TaskSummary } from '../model/task'
+import type {
+  Task,
+  TaskExecutionMode,
+  TaskSummary,
+} from '../model/task'
 
 export const TASK_PAGE_SIZE = 20
 
@@ -9,6 +13,7 @@ export interface CreateTaskPayload {
   title: string
   instructions: string
   deadlineAt: string | null
+  executionMode: TaskExecutionMode
 }
 
 export async function getProjectTasks(

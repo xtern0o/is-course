@@ -19,6 +19,9 @@ import org.example.backendv2.repository.TeamRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -35,6 +38,7 @@ class TeamService(
     private val projectService: ProjectService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @Transactional
     fun create(
@@ -155,6 +159,7 @@ class TeamService(
 
         val user = userService.requireById(userId)
         addMemberToTeam(team, user)
+        publishMembersChanged(team, userId)
 
         return user.toSummaryResponse()
     }
@@ -184,6 +189,7 @@ class TeamService(
         )
 
         membership.membershipRole = membershipRole
+        publishMembersChanged(team, userId)
         return membership.toResponse()
     }
 
@@ -203,6 +209,7 @@ class TeamService(
 
         projectService.checkEditable(team.project)
         removeMemberFromTeam(teamId, userId)
+        publishMembersChanged(team, userId)
     }
 
     /**
@@ -248,6 +255,9 @@ class TeamService(
                 user = user,
             ),
         )
+
+        publishMembersChanged(sourceTeam, userId)
+        publishMembersChanged(targetTeam, userId)
 
         return user.toSummaryResponse()
     }
@@ -395,6 +405,33 @@ class TeamService(
         ) {
             "пользователь уже состоит в целевой команде"
         }
+    }
+
+    private fun publishMembersChanged(
+        team: Team,
+        affectedUserId: UUID,
+    ) {
+        val teamId = requireNotNull(team.id)
+        val projectId = requireNotNull(team.project.id)
+        val recipientIds = buildSet {
+            add(affectedUserId)
+            add(requireNotNull(team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.TEAM_MEMBERS_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = affectedUserId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.TEAM_MEMBERS_CHANGED,
+            userIds = recipientIds,
+            aggregateId = teamId,
+            entityId = affectedUserId,
+        )
     }
 
 }

@@ -18,6 +18,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTheme } from '../../app/providers/useTheme'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { RealtimeSync } from '../../features/realtime/RealtimeSync'
 import {
   getUserInitials,
   getUserRoleLabel,
@@ -52,6 +53,7 @@ export function AppShell() {
 
   return (
     <div className={styles.shell}>
+      <RealtimeSync />
       <aside
         className={cn(styles.sidebar, menuOpen && styles.sidebarOpen)}
         aria-label="Основная навигация"

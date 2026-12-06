@@ -35,6 +35,8 @@ import type {
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import { getUserInitials } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
+import { useRealtimeEvent } from '../../shared/realtime/model/realtime-store'
+import { useRealtimeAttention } from '../../shared/realtime/model/useRealtimeAttention'
 import styles from './ReviewsPage.module.css'
 
 type ReviewTab = 'pending' | 'history'
@@ -102,6 +104,11 @@ function PendingReviews() {
   const [decision, setDecision] = useState<ReviewDecision>('ACCEPTED')
   const [comment, setComment] = useState('')
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const realtimeSignal = useRealtimeEvent(
+    ['SUBMISSIONS_CHANGED', 'REVIEW_CHANGED'],
+    (event) => event.scope === 'USER',
+  )
+  const realtimeAttention = useRealtimeAttention(realtimeSignal)
 
   const selectSubmission = (id: string) => {
     setSelectedId(id)
@@ -163,7 +170,12 @@ function PendingReviews() {
 
   return (
     <div className={styles.reviewWorkspace}>
-      <section className={styles.queue}>
+      <section
+        className={cn(
+          styles.queue,
+          realtimeAttention && styles.realtimeAttention,
+        )}
+      >
         <header className={styles.sectionHeader}>
           <div>
             <h2>Очередь</h2>

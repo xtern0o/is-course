@@ -21,6 +21,7 @@ interface PendingReviewSubmissionProjection {
     val authorRole: UserRole
     val attemptNumber: Int
     val submittedAt: Instant
+    val deadlineAt: Instant?
     val attachmentCount: Long
 }
 
@@ -43,4 +44,5 @@ fun PendingReviewSubmissionProjection.toResponse() =
         attemptNumber = attemptNumber,
         submittedAt = submittedAt,
         attachmentCount = attachmentCount,
+        late = deadlineAt?.let(submittedAt::isAfter) ?: false,
     )

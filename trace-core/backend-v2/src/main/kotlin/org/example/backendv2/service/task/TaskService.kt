@@ -54,6 +54,7 @@ class TaskService(
             title = request.title.trim(),
             instructions = request.instructions.trim(),
             deadlineAt = request.deadlineAt,
+            executionMode = request.executionMode,
         )
 
         return taskRepository
@@ -104,10 +105,17 @@ class TaskService(
 
         projectService.checkEditable(task.project)
 
+        if (task.executionMode != request.executionMode) {
+            check(!assignmentRepository.existsByTaskId(id)) {
+                "нельзя изменить режим уже назначенного задания"
+            }
+        }
+
         return task.apply {
             title = request.title.trim()
             instructions = request.instructions.trim()
             deadlineAt = request.deadlineAt
+            executionMode = request.executionMode
         }.toResponse()
     }
 

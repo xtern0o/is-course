@@ -60,13 +60,17 @@ class SubmissionAttempt(
 
 fun SubmissionAttempt.toResponse(
     attachments: List<SubmissionAttachment>,
-): SubmissionResponse =
-    SubmissionResponse(
+): SubmissionResponse {
+    val submittedAt = requireNotNull(submittedAt)
+
+    return SubmissionResponse(
         id = requireNotNull(id),
         assignmentId = requireNotNull(assignment.id),
         submittedBy = submittedBy.toSummaryResponse(),
         attemptNumber = attemptNumber,
         content = content,
         attachments = attachments.map(SubmissionAttachment::toResponse),
-        submittedAt = requireNotNull(submittedAt),
+        submittedAt = submittedAt,
+        late = assignment.task.deadlineAt?.let(submittedAt::isAfter) ?: false,
     )
+}

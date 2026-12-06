@@ -14,6 +14,30 @@ import java.util.UUID
 
 @Repository
 interface TeamMemberRepository : JpaRepository<TeamMember, UUID> {
+    @Query(
+        """
+        select member.user.id
+        from TeamMember member
+        where member.team.id = :teamId
+        """,
+    )
+    fun findUserIdsByTeamId(
+        @Param("teamId") teamId: UUID,
+    ): List<UUID>
+
+    @Query(
+        """
+        select member.user.id
+        from TeamMember member
+        where member.team.id = :teamId
+          and member.membershipRole = :membershipRole
+        """,
+    )
+    fun findUserIdsByTeamIdAndMembershipRole(
+        @Param("teamId") teamId: UUID,
+        @Param("membershipRole") membershipRole: TeamMemberRole,
+    ): List<UUID>
+
     @EntityGraph(attributePaths = ["user"])
     fun findAllByTeamIdOrderByJoinedAtAsc(
         teamId: UUID,

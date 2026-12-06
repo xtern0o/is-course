@@ -16,4 +16,5 @@ export interface Submission {
   content: string | null
   attachments: SubmissionAttachment[]
   submittedAt: string
+  late: boolean
 }

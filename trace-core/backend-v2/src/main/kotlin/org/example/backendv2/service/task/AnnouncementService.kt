@@ -10,6 +10,9 @@ import org.example.backendv2.repository.AnnouncementRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
@@ -30,6 +33,7 @@ class AnnouncementService(
     private val projectService: ProjectService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @PreAuthorize("isAuthenticated()")
     @Transactional
@@ -55,9 +59,18 @@ class AnnouncementService(
             content = request.content.trim(),
         )
 
-        return announcementRepository
+        val savedAnnouncement = announcementRepository
             .saveAndFlush(announcement)
-            .toResponse()
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.ANNOUNCEMENTS_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = requireNotNull(task.project.id),
+            aggregateId = taskId,
+            entityId = requireNotNull(savedAnnouncement.id),
+        )
+
+        return savedAnnouncement.toResponse()
     }
 
     @PreAuthorize("isAuthenticated()")

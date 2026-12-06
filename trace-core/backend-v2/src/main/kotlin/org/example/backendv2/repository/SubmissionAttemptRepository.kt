@@ -23,6 +23,13 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
         pageable: Pageable,
     ): Slice<SubmissionAttempt>
 
+    @EntityGraph(attributePaths = ["submittedBy"])
+    fun findAllByAssignmentIdAndSubmittedBySsoSubjectOrderByAttemptNumberDesc(
+        assignmentId: UUID,
+        ssoSubject: String,
+        pageable: Pageable,
+    ): Slice<SubmissionAttempt>
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(
         attributePaths = [
@@ -75,6 +82,7 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
         author.role as authorRole,
         submission.attemptNumber as attemptNumber,
         submission.submittedAt as submittedAt,
+        task.deadlineAt as deadlineAt,
         (
             select count(attachment.id)
             from SubmissionAttachment attachment

@@ -277,3 +277,10 @@
     grid-column: auto;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .item {
+    animation: none;
+  }
+}

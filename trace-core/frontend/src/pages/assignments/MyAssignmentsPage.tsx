@@ -19,6 +19,9 @@ import {
   type AssignmentStatus,
 } from '../../entities/assignment/model/assignment'
 import { AssignmentSummaryRow } from '../../entities/assignment/ui/AssignmentSummaryRow'
+import { cn } from '../../shared/lib/cn'
+import { useRealtimeEvent } from '../../shared/realtime/model/realtime-store'
+import { useRealtimeAttention } from '../../shared/realtime/model/useRealtimeAttention'
 import styles from './MyAssignmentsPage.module.css'
 
 const statusTabs = [
@@ -63,6 +66,11 @@ export function MyAssignmentsPage() {
     assignmentsQuery.data?.pages.flatMap(({ content }) => content) ?? []
   const filtersApplied = Boolean(projectId || deadline !== 'all')
   const emptyState = emptyStateText[status]
+  const realtimeSignal = useRealtimeEvent(
+    ['ASSIGNMENT_CHANGED', 'SUBMISSIONS_CHANGED', 'REVIEW_CHANGED'],
+    (event) => event.scope === 'USER',
+  )
+  const realtimeAttention = useRealtimeAttention(realtimeSignal)
 
   const updateFilters = (
     values: Partial<
@@ -178,7 +186,10 @@ export function MyAssignmentsPage() {
       </div>
 
       <main
-        className={styles.results}
+        className={cn(
+          styles.results,
+          realtimeAttention && styles.realtimeAttention,
+        )}
         key={`${status}-${projectId ?? 'all'}-${deadline}`}
       >
         {assignmentsQuery.isPending && <AssignmentListSkeleton />}

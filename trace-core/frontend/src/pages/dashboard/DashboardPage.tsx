@@ -17,6 +17,8 @@ import type { PendingReviewSubmission } from '../../entities/review/model/review
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import { getUserInitials } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
+import { useRealtimeEvent } from '../../shared/realtime/model/realtime-store'
+import { useRealtimeAttention } from '../../shared/realtime/model/useRealtimeAttention'
 import styles from './DashboardPage.module.css'
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -42,6 +44,16 @@ export function DashboardPage() {
     deadline: 'all',
   })
   const pendingReviewQuery = usePendingReviews()
+  const assignmentSignal = useRealtimeEvent(
+    ['ASSIGNMENT_CHANGED', 'SUBMISSIONS_CHANGED', 'REVIEW_CHANGED'],
+    (event) => event.scope === 'USER',
+  )
+  const reviewSignal = useRealtimeEvent(
+    ['SUBMISSIONS_CHANGED', 'REVIEW_CHANGED'],
+    (event) => event.scope === 'USER',
+  )
+  const assignmentsAttention = useRealtimeAttention(assignmentSignal)
+  const reviewsAttention = useRealtimeAttention(reviewSignal)
 
   const active = flatten(activeQuery.data?.pages)
   const revisions = flatten(revisionQuery.data?.pages)
@@ -86,6 +98,7 @@ export function DashboardPage() {
 
       <section className={styles.summary} aria-label="Краткая сводка">
         <SummaryCard
+          attention={assignmentsAttention}
           icon={ListTodo}
           label="Текущие задания"
           loading={activeQuery.isPending}
@@ -93,6 +106,7 @@ export function DashboardPage() {
           value={activeCount}
         />
         <SummaryCard
+          attention={assignmentsAttention}
           icon={CalendarClock}
           label="Ближайший дедлайн"
           loading={activeQuery.isPending}
@@ -100,6 +114,7 @@ export function DashboardPage() {
           value={formatNearestDeadline(deadlines[0]?.deadlineAt)}
         />
         <SummaryCard
+          attention={assignmentsAttention}
           icon={RotateCcw}
           label="На доработке"
           loading={revisionQuery.isPending}
@@ -107,6 +122,7 @@ export function DashboardPage() {
           value={revisionCount}
         />
         <SummaryCard
+          attention={reviewsAttention}
           icon={ClipboardCheck}
           label="Ожидают проверки"
           loading={pendingReviewQuery.isPending}
@@ -117,6 +133,7 @@ export function DashboardPage() {
 
       <main className={styles.dashboardGrid}>
         <DashboardSection
+          attention={assignmentsAttention}
           actionHref="/assignments?status=ASSIGNED"
           actionLabel="Все задания"
           className={styles.currentSection}
@@ -135,6 +152,7 @@ export function DashboardPage() {
         </DashboardSection>
 
         <DashboardSection
+          attention={assignmentsAttention}
           actionHref="/assignments?status=ASSIGNED"
           actionLabel="Все сроки"
           className={styles.deadlineSection}
@@ -151,6 +169,7 @@ export function DashboardPage() {
         </DashboardSection>
 
         <DashboardSection
+          attention={assignmentsAttention}
           actionHref="/assignments?status=REVISION_REQUIRED"
           actionLabel="Все доработки"
           className={styles.revisionSection}
@@ -169,6 +188,7 @@ export function DashboardPage() {
         </DashboardSection>
 
         <DashboardSection
+          attention={reviewsAttention}
           actionHref="/reviews"
           actionLabel="Открыть очередь"
           className={styles.reviewSection}
@@ -194,15 +214,19 @@ function SummaryCard({
   value,
   tone,
   loading,
+  attention = false,
 }: {
   icon: typeof ListTodo
   label: string
   value: string
   tone: 'primary' | 'neutral' | 'danger' | 'success'
   loading: boolean
+  attention?: boolean
 }) {
   return (
-    <article className={styles.summaryCard}>
+    <article
+      className={cn(styles.summaryCard, attention && styles.realtimeAttention)}
+    >
       <span className={cn(styles.summaryIcon, styles[tone])}>
         <Icon size={18} />
       </span>
@@ -225,6 +249,7 @@ function DashboardSection({
   actionLabel,
   icon: Icon,
   className,
+  attention = false,
   children,
 }: {
   title: string
@@ -233,10 +258,17 @@ function DashboardSection({
   actionLabel: string
   icon: typeof ListTodo
   className?: string
+  attention?: boolean
   children: React.ReactNode
 }) {
   return (
-    <section className={cn(styles.section, className)}>
+    <section
+      className={cn(
+        styles.section,
+        className,
+        attention && styles.realtimeAttention,
+      )}
+    >
       <header className={styles.sectionHeader}>
         <div className={styles.sectionTitle}>
           <span>

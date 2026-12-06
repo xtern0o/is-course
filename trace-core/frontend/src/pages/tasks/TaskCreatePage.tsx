@@ -8,6 +8,8 @@ import {
   LoaderCircle,
   Plus,
   RefreshCw,
+  UserRound,
+  UsersRound,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -21,6 +23,7 @@ import {
 import { taskKeys } from '../../entities/task/api/useProjectTasks'
 import { useTaskTemplates } from '../../entities/task-template/api/useTaskTemplates'
 import type { TaskTemplateSummary } from '../../entities/task-template/model/task-template'
+import type { TaskExecutionMode } from '../../entities/task/model/task'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import styles from './TaskCreatePage.module.css'
 
@@ -28,6 +31,7 @@ type TaskFormValues = {
   title: string
   instructions: string
   deadlineAt: string
+  executionMode: TaskExecutionMode
 }
 
 const deadlineFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -66,11 +70,12 @@ export function TaskCreatePage() {
       title: '',
       instructions: '',
       deadlineAt: '',
+      executionMode: 'TEAM',
     },
   })
   const [currentTitle = '', currentDeadline = ''] = useWatch({
     control,
-    name: ['title', 'deadlineAt'],
+    name: ['title', 'deadlineAt', 'executionMode'],
   })
 
   const mutation = useMutation({
@@ -102,6 +107,7 @@ export function TaskCreatePage() {
       deadlineAt: values.deadlineAt
         ? new Date(values.deadlineAt).toISOString()
         : null,
+      executionMode: values.executionMode,
     })
   })
 
@@ -290,6 +296,50 @@ export function TaskCreatePage() {
                 )}
               </label>
 
+              <fieldset className={styles.modeField}>
+                <legend>Формат выполнения</legend>
+                <div className={styles.modeOptions}>
+                  <button
+                    className={
+                      currentExecutionMode === 'TEAM'
+                        ? styles.selectedMode
+                        : undefined
+                    }
+                    onClick={() =>
+                      setValue('executionMode', 'TEAM', {
+                        shouldDirty: true,
+                      })
+                    }
+                    type="button"
+                  >
+                    <UsersRound size={18} />
+                    <span>
+                      <strong>Командное</strong>
+                      <small>Участники видят общую историю попыток</small>
+                    </span>
+                  </button>
+                  <button
+                    className={
+                      currentExecutionMode === 'INDIVIDUAL'
+                        ? styles.selectedMode
+                        : undefined
+                    }
+                    onClick={() =>
+                      setValue('executionMode', 'INDIVIDUAL', {
+                        shouldDirty: true,
+                      })
+                    }
+                    type="button"
+                  >
+                    <UserRound size={18} />
+                    <span>
+                      <strong>Индивидуальное</strong>
+                      <small>Участник видит только свои попытки</small>
+                    </span>
+                  </button>
+                </div>
+              </fieldset>
+
               <label>
                 <span>Инструкции</span>
                 <textarea
@@ -341,6 +391,14 @@ export function TaskCreatePage() {
                 <dd>
                   {templates.find(({ id }) => id === selectedTemplateId)
                     ?.title ?? 'Не выбран'}
+                </dd>
+              </div>
+              <div>
+                <dt>Формат</dt>
+                <dd>
+                  {currentExecutionMode === 'TEAM'
+                    ? 'Командное выполнение'
+                    : 'Индивидуальное выполнение'}
                 </dd>
               </div>
               <div>

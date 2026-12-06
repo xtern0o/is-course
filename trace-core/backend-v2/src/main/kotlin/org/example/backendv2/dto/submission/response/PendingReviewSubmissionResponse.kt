@@ -17,4 +17,5 @@ data class PendingReviewSubmissionResponse(
     val attemptNumber: Int,
     val submittedAt: Instant,
     val attachmentCount: Long,
+    val late: Boolean,
 )

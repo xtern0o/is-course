@@ -3,6 +3,7 @@ package org.example.backendv2.dto.task.request
 import jakarta.validation.constraints.Future
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import org.example.backendv2.entity.enums.TaskExecutionMode
 import java.time.Instant
 
 data class UpdateTaskRequest(
@@ -15,4 +16,6 @@ data class UpdateTaskRequest(
 
     @field:Future
     val deadlineAt: Instant? = null,
+
+    val executionMode: TaskExecutionMode = TaskExecutionMode.TEAM,
 )

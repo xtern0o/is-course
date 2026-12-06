@@ -12,4 +12,5 @@ data class SubmissionResponse(
     val content: String?,
     val attachments: List<SubmissionAttachmentResponse>,
     val submittedAt: Instant,
+    val late: Boolean,
 )

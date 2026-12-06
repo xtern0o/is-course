@@ -12,9 +12,13 @@ import org.example.backendv2.repository.AssignmentParameterValueRepository
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TaskParameterRepository
+import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.task.TaskService
 import org.example.backendv2.service.team.TeamService
 import org.springframework.data.domain.PageRequest
@@ -34,10 +38,12 @@ class AssignmentService(
     private val submissionAttemptRepository: SubmissionAttemptRepository,
     private val assignmentParameterValueRepository: AssignmentParameterValueRepository,
     private val taskParameterRepository: TaskParameterRepository,
+    private val teamMemberRepository: TeamMemberRepository,
     private val taskService: TaskService,
     private val teamService: TeamService,
     private val projectService: ProjectService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
 
     @PreAuthorize("isAuthenticated()")
@@ -94,6 +100,7 @@ class AssignmentService(
 
         val savedValues = assignmentParameterValueRepository.saveAllAndFlush(values)
 
+        publishAssignmentChanged(assignment)
         return assignment.toResponse(savedValues)
     }
 
@@ -188,6 +195,7 @@ class AssignmentService(
         }
 
         assignmentRepository.delete(assignment)
+        publishAssignmentChanged(assignment)
     }
 
     @Transactional(readOnly = true)
@@ -274,6 +282,37 @@ class AssignmentService(
                 )
             }
         }
+    }
+
+    private fun publishAssignmentChanged(assignment: Assignment) {
+        val assignmentId = requireNotNull(assignment.id)
+        val teamId = requireNotNull(assignment.team.id)
+        val projectId = requireNotNull(assignment.team.project.id)
+        val recipientIds = buildSet {
+            add(requireNotNull(assignment.team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.ASSIGNMENT_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = assignmentId,
+        )
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.ASSIGNMENT_CHANGED,
+            scope = RealtimeScope.ASSIGNMENT,
+            scopeId = assignmentId,
+            aggregateId = assignmentId,
+            entityId = assignmentId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.ASSIGNMENT_CHANGED,
+            userIds = recipientIds,
+            aggregateId = teamId,
+            entityId = assignmentId,
+        )
     }
 
     /**

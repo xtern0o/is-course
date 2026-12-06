@@ -140,6 +140,10 @@
   transform: scaleX(1);
 }
 
+.realtimeAttention {
+  animation: realtime-attention 900ms ease-out;
+}
+
 .tab > span {
   min-width: 1.25rem;
   height: 1.25rem;
@@ -192,6 +196,10 @@
     var(--color-primary) 42%,
     var(--color-border)
   );
+}
+
+.announcementPreview[data-realtime='true'] {
+  animation: announcement-attention 900ms ease-out;
 }
 
 .announcementPreviewIcon {
@@ -517,6 +525,28 @@
   }
 }
 
+@keyframes realtime-attention {
+  35% {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+}
+
+@keyframes announcement-attention {
+  35% {
+    background: color-mix(
+      in srgb,
+      var(--color-primary) 13%,
+      var(--color-surface)
+    );
+    border-color: color-mix(
+      in srgb,
+      var(--color-primary) 58%,
+      var(--color-border)
+    );
+  }
+}
+
 @keyframes skeleton {
   50% {
     opacity: 0.55;
@@ -576,5 +606,13 @@
 
   .projectCard {
     grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabPanel,
+  .realtimeAttention,
+  .announcementPreview[data-realtime='true'] {
+    animation: none;
   }
 }

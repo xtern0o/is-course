@@ -33,6 +33,7 @@
   grid-template-columns: 2rem minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
+  animation: comment-enter 180ms ease-out both;
 }
 
 .avatar {
@@ -212,6 +213,13 @@
   }
 }
 
+@keyframes comment-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -236,7 +244,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .composer,
-  .editForm {
+  .editForm,
+  .comment {
     animation: none;
   }
 }

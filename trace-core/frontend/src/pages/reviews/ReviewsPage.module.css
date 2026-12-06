@@ -39,6 +39,10 @@
   box-shadow: var(--shadow-card);
 }
 
+.queue.realtimeAttention {
+  animation: realtime-attention 900ms ease-out;
+}
+
 .reviewDetail {
   position: sticky;
   top: var(--space-5);
@@ -99,6 +103,7 @@
   text-align: left;
   cursor: pointer;
   transition: background-color 150ms ease;
+  animation: item-enter 180ms ease-out both;
 }
 
 .queueItem:hover,
@@ -577,6 +582,25 @@
   }
 }
 
+@keyframes item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+}
+
+@keyframes realtime-attention {
+  35% {
+    border-color: color-mix(
+      in srgb,
+      var(--color-primary) 55%,
+      var(--color-border)
+    );
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -618,5 +642,13 @@
     grid-column: 2;
     justify-self: start;
     text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabContent,
+  .queueItem,
+  .queue.realtimeAttention {
+    animation: none;
   }
 }

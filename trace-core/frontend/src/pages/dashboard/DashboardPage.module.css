@@ -55,6 +55,11 @@
   border-right: 0;
 }
 
+.summaryCard.realtimeAttention,
+.section.realtimeAttention {
+  animation: realtime-attention 900ms ease-out;
+}
+
 .summaryIcon {
   width: 2.25rem;
   height: 2.25rem;
@@ -409,6 +414,21 @@
   }
 }
 
+@keyframes realtime-attention {
+  35% {
+    background: color-mix(
+      in srgb,
+      var(--color-primary) 7%,
+      var(--color-surface)
+    );
+    border-color: color-mix(
+      in srgb,
+      var(--color-primary) 42%,
+      var(--color-border)
+    );
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -483,5 +503,13 @@
   .reviewRow > svg {
     grid-column: 3;
     grid-row: 1 / span 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section,
+  .summaryCard.realtimeAttention,
+  .section.realtimeAttention {
+    animation: none;
   }
 }

@@ -24,6 +24,7 @@ export interface PendingReviewSubmission {
   attemptNumber: number
   submittedAt: string
   attachmentCount: number
+  late: boolean
 }
 
 export interface ReviewSummary {

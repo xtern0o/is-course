@@ -9,9 +9,14 @@ import org.example.backendv2.entity.enums.ReviewDecision
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ReviewRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
+import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
+import org.example.backendv2.service.submission.SubmissionTransactionService
 import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
@@ -26,10 +31,13 @@ import java.util.UUID
 class ReviewService(
     private val reviewRepository: ReviewRepository,
     private val submissionAttemptRepository: SubmissionAttemptRepository,
+    private val teamMemberRepository: TeamMemberRepository,
     private val projectService: ProjectService,
     private val teamService: TeamService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
+    private val submissionTransactionService: SubmissionTransactionService,
 ) {
     @PreAuthorize("isAuthenticated()")
     @Transactional
@@ -104,6 +112,7 @@ class ReviewService(
             }
         }
 
+        publishReviewChanged(review)
         return review.toResponse()
     }
 
@@ -115,8 +124,8 @@ class ReviewService(
     ): ReviewResponse {
         val review = requireById(id)
 
-        teamService.checkMemberOrManagerAccess(
-            team = review.submission.assignment.team,
+        submissionTransactionService.checkSubmissionVisible(
+            submission = review.submission,
             ssoSubject = jwtService.getSubject(jwt),
         )
 
@@ -134,8 +143,8 @@ class ReviewService(
                 "результат проверки для сдачи с id=$submissionId не найден",
             )
 
-        teamService.checkMemberOrManagerAccess(
-            team = review.submission.assignment.team,
+        submissionTransactionService.checkSubmissionVisible(
+            submission = review.submission,
             ssoSubject = jwtService.getSubject(jwt),
         )
 
@@ -170,4 +179,37 @@ class ReviewService(
             ?: throw NoSuchElementException(
                 "результат проверки с id=$id не найден",
             )
+
+    private fun publishReviewChanged(review: Review) {
+        val assignment = review.submission.assignment
+        val assignmentId = requireNotNull(assignment.id)
+        val teamId = requireNotNull(assignment.team.id)
+        val projectId = requireNotNull(assignment.team.project.id)
+        val reviewId = requireNotNull(review.id)
+        val recipientIds = buildSet {
+            add(requireNotNull(assignment.team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.REVIEW_CHANGED,
+            scope = RealtimeScope.ASSIGNMENT,
+            scopeId = assignmentId,
+            aggregateId = assignmentId,
+            entityId = reviewId,
+        )
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.REVIEW_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = reviewId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.REVIEW_CHANGED,
+            userIds = recipientIds,
+            aggregateId = assignmentId,
+            entityId = reviewId,
+        )
+    }
 }

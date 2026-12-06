@@ -45,6 +45,8 @@ import { TeamApplicationPanel } from '../../features/team-application/ui/TeamApp
 import { TeamEditorForm } from '../../features/team-management/ui/TeamEditorForm'
 import { TeamMembersPanel } from '../../features/team-management/ui/TeamMembersPanel'
 import { cn } from '../../shared/lib/cn'
+import { useRealtimeEvent } from '../../shared/realtime/model/realtime-store'
+import { useRealtimeAttention } from '../../shared/realtime/model/useRealtimeAttention'
 import styles from './TeamPage.module.css'
 
 type TeamTab =
@@ -132,6 +134,40 @@ export function TeamPage() {
   const latestApplication = applicationsQuery.data?.content.find(
     ({ team: applicationTeam }) => applicationTeam.id === teamId,
   )
+  const applicationSignal = useRealtimeEvent(
+    'TEAM_APPLICATIONS_CHANGED',
+    (event) =>
+      event.scope === 'PROJECT' &&
+      event.scopeId === projectId &&
+      event.aggregateId === teamId,
+  )
+  const announcementSignal = useRealtimeEvent(
+    'ANNOUNCEMENTS_CHANGED',
+    (event) =>
+      event.scope === 'PROJECT' &&
+      event.scopeId === projectId &&
+      (event.aggregateId === teamId ||
+        Boolean(
+          assignments?.some(
+            (assignment) => assignment.task.id === event.aggregateId,
+          ),
+        )),
+  )
+  const membersSignal = useRealtimeEvent(
+    'TEAM_MEMBERS_CHANGED',
+    (event) =>
+      event.scope === 'PROJECT' &&
+      event.scopeId === projectId &&
+      event.aggregateId === teamId,
+  )
+  const assignmentSignal = useRealtimeEvent(
+    'ASSIGNMENT_CHANGED',
+    (event) => event.scope === 'PROJECT' && event.scopeId === projectId,
+  )
+  const applicationsAttention = useRealtimeAttention(applicationSignal)
+  const announcementsAttention = useRealtimeAttention(announcementSignal)
+  const membersAttention = useRealtimeAttention(membersSignal)
+  const assignmentsAttention = useRealtimeAttention(assignmentSignal)
 
   const updateMutation = useMutation({
     mutationFn: (payload: UpsertTeamPayload) => updateTeam(teamId, payload),
@@ -269,6 +305,18 @@ export function TeamPage() {
               className={cn(
                 styles.tab,
                 activeTab === tab.id && styles.activeTab,
+                tab.id === 'applications' &&
+                  applicationsAttention &&
+                  styles.realtimeAttention,
+                tab.id === 'announcements' &&
+                  announcementsAttention &&
+                  styles.realtimeAttention,
+                tab.id === 'members' &&
+                  membersAttention &&
+                  styles.realtimeAttention,
+                tab.id === 'assignments' &&
+                  assignmentsAttention &&
+                  styles.realtimeAttention,
               )}
               key={tab.id}
               to={tab.id === 'overview' ? '.' : `?tab=${tab.id}`}
@@ -276,7 +324,7 @@ export function TeamPage() {
               {tab.label}
               {tab.id === 'members' && members && <span>{members.length}</span>}
               {tab.id === 'applications' && pendingApplicationCount > 0 && (
-                <span className={styles.notificationCount}>
+                <span aria-live="polite" className={styles.notificationCount}>
                   {formatPendingApplicationCount(
                     pendingApplicationCount,
                     pendingApplicationsQuery.data?.last ?? true,
@@ -293,6 +341,7 @@ export function TeamPage() {
             {latestAnnouncement && canViewAnnouncements && (
               <Link
                 className={styles.announcementPreview}
+                data-realtime={announcementsAttention || undefined}
                 to="?tab=announcements"
               >
                 <span className={styles.announcementPreviewIcon}>

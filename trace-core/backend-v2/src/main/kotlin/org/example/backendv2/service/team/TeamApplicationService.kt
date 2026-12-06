@@ -6,13 +6,16 @@ import org.example.backendv2.dto.team_application.response.TeamApplicationRespon
 import org.example.backendv2.entity.TeamApplication
 import org.example.backendv2.entity.enums.ApplicationStatus
 import org.example.backendv2.entity.enums.ProjectType
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.TeamApplicationRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
-import org.example.backendv2.service.team.TeamService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -30,6 +33,7 @@ class TeamApplicationService(
     private val projectService: ProjectService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     /**
      * Создание заявки в команду
@@ -86,9 +90,10 @@ class TeamApplicationService(
             message = request.message?.trim(),
         )
 
-        return teamApplicationRepository
-            .saveAndFlush(application)
-            .toResponse()
+        val savedApplication = teamApplicationRepository.saveAndFlush(application)
+
+        publishApplicationChanged(savedApplication)
+        return savedApplication.toResponse()
     }
 
     /**
@@ -190,7 +195,10 @@ class TeamApplicationService(
             reviewComment = null,
         )
 
-        return requireById(id).toResponse()
+        val application = requireById(id)
+        publishApplicationChanged(application)
+        publishMembersChanged(application)
+        return application.toResponse()
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -209,7 +217,9 @@ class TeamApplicationService(
             reviewComment = request.reviewComment,
         )
 
-        return requireById(id).toResponse()
+        val application = requireById(id)
+        publishApplicationChanged(application)
+        return application.toResponse()
     }
 
     private fun requireById(id: UUID) =
@@ -217,4 +227,59 @@ class TeamApplicationService(
             ?: throw NoSuchElementException(
                 "заявка с id=$id не найдена",
             )
+
+    private fun publishApplicationChanged(application: TeamApplication) {
+        val teamId = requireNotNull(application.team.id)
+        val projectId = requireNotNull(application.team.project.id)
+        val applicationId = requireNotNull(application.id)
+        val recipientIds = buildSet {
+            add(requireNotNull(application.applicant.id))
+            add(requireNotNull(application.team.project.manager.id))
+            addAll(
+                teamMemberRepository.findUserIdsByTeamIdAndMembershipRole(
+                    teamId = teamId,
+                    membershipRole = TeamMemberRole.CAPTAIN,
+                ),
+            )
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.TEAM_APPLICATIONS_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = applicationId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.TEAM_APPLICATIONS_CHANGED,
+            userIds = recipientIds,
+            aggregateId = teamId,
+            entityId = applicationId,
+        )
+    }
+
+    private fun publishMembersChanged(application: TeamApplication) {
+        val teamId = requireNotNull(application.team.id)
+        val projectId = requireNotNull(application.team.project.id)
+        val applicantId = requireNotNull(application.applicant.id)
+        val recipientIds = buildSet {
+            add(applicantId)
+            add(requireNotNull(application.team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.TEAM_MEMBERS_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = applicantId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.TEAM_MEMBERS_CHANGED,
+            userIds = recipientIds,
+            aggregateId = teamId,
+            entityId = applicantId,
+        )
+    }
 }

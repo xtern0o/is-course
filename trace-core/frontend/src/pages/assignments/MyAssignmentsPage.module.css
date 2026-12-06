@@ -128,6 +128,10 @@
   animation: content-enter 180ms ease-out both;
 }
 
+.results.realtimeAttention {
+  animation: realtime-attention 900ms ease-out;
+}
+
 .list {
   overflow: hidden;
   background: var(--color-surface);
@@ -199,6 +203,12 @@
   }
 }
 
+@keyframes realtime-attention {
+  35% {
+    filter: brightness(1.08);
+  }
+}
+
 @keyframes pulse {
   50% {
     opacity: 0.55;
@@ -247,7 +257,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .results {
+  .results,
+  .results.realtimeAttention {
     animation: none;
   }
 }
