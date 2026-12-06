@@ -34,6 +34,24 @@
   gap: var(--space-4);
 }
 
+.statusGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.executionMode {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35rem 0.55rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+
 .deadline {
   display: inline-flex;
   align-items: center;

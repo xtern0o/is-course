@@ -289,6 +289,83 @@
   max-width: 22rem;
 }
 
+.modeField {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modeField legend {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.modeOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.modeOptions button {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.modeOptions button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.modeOptions button > svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+}
+
+.modeOptions button > span {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.modeOptions strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.modeOptions small {
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.modeOptions .selectedMode {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+  border-color: color-mix(
+    in srgb,
+    var(--color-primary) 38%,
+    var(--color-border)
+  );
+}
+
 .deadlineField > small:not(.fieldError) {
   color: var(--color-text-subtle);
   font-size: 0.8125rem;

@@ -9,6 +9,7 @@
 - ссылки сообщения на сдачу и проверку используют `on delete cascade` вместо `set null`.
 - идентификаторы `uuidv7` генерируются hibernate, а не через `default uuidv7()` в postgresql.
 - процедуры `review_team_application` и `review_submission` перенесены в сервисный слой и не создаются в бд, мне показалось это ненужное повторение бизнес логики в уровне хранения
+- глобальные роли `STUDENT` и `TEACHER` заменены системной ролью `USER`. Управляющий, капитан и участник определяются в рамках конкретного проекта или команды
 
 ---
 
@@ -45,7 +46,7 @@ P1004 -> IllegalArgumentException -> 400
 ### `review_team_application`
   - блокирует заявку
   - проверяет, что она ещё не рассмотрена
-  - проверяет управляющего
+  - проверяет управляющего проекта или капитана команды
   - меняет статус заявки
   - при принятии добавляет пользователя в команду
 
@@ -218,7 +219,7 @@ Trace
     +-- Username
     +-- Отображаемое имя
     +-- Email
-    +-- Бизнес-роль
+    +-- Системная роль
 
 ```
 
@@ -230,6 +231,6 @@ curl -s -X POST \
   -d "client_id=trace-web" \
   -d "client_secret=local-trace-secret" \
   -d "grant_type=password" \
-  -d "username=teacher" \
-  -d "password=teacher-local"
+  -d "username=user" \
+  -d "password=user-local"
 ```

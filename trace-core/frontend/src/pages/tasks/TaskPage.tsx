@@ -7,6 +7,8 @@ import {
   FolderKanban,
   LoaderCircle,
   Trash2,
+  UserRound,
+  UsersRound,
   X,
 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -156,6 +158,16 @@ export function TaskPage() {
           >
             <AtSign size={15} />
             {task.createdBy.username}
+          </span>
+          <span className={styles.metaAuthor}>
+            {task.executionMode === 'TEAM' ? (
+              <UsersRound size={15} />
+            ) : (
+              <UserRound size={15} />
+            )}
+            {task.executionMode === 'TEAM'
+              ? 'Командное выполнение'
+              : 'Индивидуальное выполнение'}
           </span>
         </div>
 

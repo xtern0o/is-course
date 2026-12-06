@@ -47,7 +47,6 @@ import { TeamRow } from '../../entities/team/ui/TeamRow'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import {
   getUserInitials,
-  getUserRoleLabel,
 } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
 import styles from './ProjectPage.module.css'
@@ -297,7 +296,6 @@ function ProjectHeader({
           <span>
             <small>Управляющий</small>
             <strong>{project.manager.displayName}</strong>
-            <em>{getUserRoleLabel(project.manager.role)}</em>
           </span>
         </div>
 

@@ -21,7 +21,6 @@ import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import { RealtimeSync } from '../../features/realtime/RealtimeSync'
 import {
   getUserInitials,
-  getUserRoleLabel,
 } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
 import { Breadcrumbs } from '../navigation/Breadcrumbs'
@@ -119,7 +118,7 @@ export function AppShell() {
               <strong>{currentUser?.displayName ?? 'Профиль'}</strong>
               <small>
                 {currentUser
-                  ? getUserRoleLabel(currentUser.role)
+                  ? `@${currentUser.username}`
                   : 'Загрузка профиля'}
               </small>
             </span>

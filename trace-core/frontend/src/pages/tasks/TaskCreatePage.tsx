@@ -73,7 +73,11 @@ export function TaskCreatePage() {
       executionMode: 'TEAM',
     },
   })
-  const [currentTitle = '', currentDeadline = ''] = useWatch({
+  const [
+    currentTitle = '',
+    currentDeadline = '',
+    currentExecutionMode = 'TEAM',
+  ] = useWatch({
     control,
     name: ['title', 'deadlineAt', 'executionMode'],
   })

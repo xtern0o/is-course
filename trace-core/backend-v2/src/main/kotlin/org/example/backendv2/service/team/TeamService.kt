@@ -9,9 +9,7 @@ import org.example.backendv2.entity.Team
 import org.example.backendv2.entity.TeamMember
 import org.example.backendv2.entity.User
 import org.example.backendv2.entity.enums.ProjectStatus
-import org.example.backendv2.entity.enums.ProjectType
 import org.example.backendv2.entity.enums.TeamMemberRole
-import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.entity.toSummaryResponse
 import org.example.backendv2.repository.TeamMemberRepository
@@ -389,12 +387,6 @@ class TeamService(
     ) {
         check(user.id != team.project.manager.id) {
             "управляющего проекта нельзя добавить в его команду"
-        }
-
-        if (team.project.type == ProjectType.EDUCATIONAL) {
-            check(user.role == UserRole.STUDENT) {
-                "в команду учебного проекта можно добавить только студента"
-            }
         }
 
         check(

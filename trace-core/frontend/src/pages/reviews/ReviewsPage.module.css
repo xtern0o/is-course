@@ -157,6 +157,12 @@
   color: var(--color-text-subtle);
 }
 
+.queueMain .lateLabel {
+  width: fit-content;
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
 .queueItem time {
   grid-column: 2;
   font-size: 0.75rem;
@@ -184,6 +190,17 @@
 .submissionDetail > header time {
   color: var(--color-text-subtle);
   font-size: 0.8125rem;
+}
+
+.submissionTime {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.submissionTime > span {
+  color: var(--color-warning);
+  font-weight: 600;
 }
 
 .submissionDetail h2 {

@@ -96,7 +96,7 @@ export function ProfilePage() {
             <ProfileField icon={Mail} label="Email" value={user.email} />
             <ProfileField
               icon={ShieldCheck}
-              label="Бизнес-роль"
+              label="Системная роль"
               value={getUserRoleLabel(user.role)}
             />
             <ProfileField

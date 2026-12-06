@@ -38,7 +38,8 @@ export function TaskRow({
       <span className={styles.main}>
         <strong>{task.title}</strong>
         <span>
-          Создано {createdAtFormatter.format(new Date(task.createdAt))}
+          {task.executionMode === 'TEAM' ? 'Командное' : 'Индивидуальное'} ·{' '}
+          создано {createdAtFormatter.format(new Date(task.createdAt))}
         </span>
       </span>
       <span className={cn(styles.deadline, deadlinePassed && styles.expired)}>

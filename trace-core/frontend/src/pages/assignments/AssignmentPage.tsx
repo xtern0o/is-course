@@ -5,6 +5,7 @@ import {
   FolderKanban,
   ListChecks,
   LoaderCircle,
+  UserRound,
   UsersRound,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -125,7 +126,19 @@ export function AssignmentPage() {
 
       <header className={styles.hero}>
         <div className={styles.heroTop}>
-          <AssignmentStatusBadge status={assignment.status} />
+          <div className={styles.statusGroup}>
+            <AssignmentStatusBadge status={assignment.status} />
+            <span className={styles.executionMode}>
+              {assignment.task.executionMode === 'TEAM' ? (
+                <UsersRound size={14} />
+              ) : (
+                <UserRound size={14} />
+              )}
+              {assignment.task.executionMode === 'TEAM'
+                ? 'Командное'
+                : 'Индивидуальное'}
+            </span>
+          </div>
           <span
             className={cn(
               styles.deadline,

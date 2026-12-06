@@ -11,7 +11,6 @@ import {
 } from '../../entities/project/api/project-api'
 import { projectKeys } from '../../entities/project/api/useProjectCatalog'
 import type { ProjectType } from '../../entities/project/model/project'
-import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import { MilestoneSequenceEditor } from './MilestoneSequenceEditor'
 import styles from './ProjectEditorPage.module.css'
 
@@ -20,7 +19,6 @@ type ProjectFormValues = Omit<CreateProjectPayload, 'milestones'>
 export function ProjectCreatePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const currentUserQuery = useCurrentUser()
   const [milestones, setMilestones] = useState<ProjectMilestonePayload[]>([
     { title: '', description: null },
   ])
@@ -69,10 +67,6 @@ export function ProjectCreatePage() {
       milestones: preparedMilestones,
     })
   })
-
-  const canCreateEducational =
-    currentUserQuery.data?.role === 'TEACHER' ||
-    currentUserQuery.data?.role === 'ADMIN'
 
   return (
     <div className={styles.page}>
@@ -174,8 +168,7 @@ export function ProjectCreatePage() {
                 value="DEVELOPMENT"
               />
               <TypeOption
-                description="Учебная работа под управлением преподавателя"
-                disabled={!canCreateEducational}
+                description="Учебная работа с командами и индивидуальными заданиями"
                 register={register('type')}
                 title="Учебный проект"
                 value="EDUCATIONAL"
@@ -235,7 +228,6 @@ function TypeOption({
   title,
   description,
   register,
-  disabled = false,
 }: {
   value: ProjectType
   title: string
@@ -243,14 +235,13 @@ function TypeOption({
   register: ReturnType<
     ReturnType<typeof useForm<ProjectFormValues>>['register']
   >
-  disabled?: boolean
 }) {
   return (
     <label className={styles.typeOption}>
-      <input disabled={disabled} type="radio" value={value} {...register} />
+      <input type="radio" value={value} {...register} />
       <span>
         <strong>{title}</strong>
-        <small>{disabled ? 'Доступно преподавателю' : description}</small>
+        <small>{description}</small>
       </span>
     </label>
   )

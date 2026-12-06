@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   CheckCircle2,
+  ClockAlert,
   Download,
   FileText,
   LoaderCircle,
@@ -256,6 +257,12 @@ function SubmissionItem({
               </small>
             </div>
           </div>
+          {submission.late && (
+            <span className={styles.lateBadge}>
+              <ClockAlert size={14} />
+              Сдано с опозданием
+            </span>
+          )}
         </header>
 
         {submission.content && (

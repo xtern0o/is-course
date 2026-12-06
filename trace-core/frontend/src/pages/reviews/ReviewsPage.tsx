@@ -341,6 +341,9 @@ function PendingReviewRow({
         <span>
           {item.submittedBy.displayName} · попытка {item.attemptNumber}
         </span>
+        {item.late && (
+          <span className={styles.lateLabel}>Сдано с опозданием</span>
+        )}
       </span>
       <time dateTime={item.submittedAt}>
         {dateTimeFormatter.format(new Date(item.submittedAt))}
@@ -367,9 +370,12 @@ function SubmissionDetail({
           <span>Попытка №{item.attemptNumber}</span>
           <h2>{item.taskTitle}</h2>
         </div>
-        <time dateTime={item.submittedAt}>
-          {dateTimeFormatter.format(new Date(item.submittedAt))}
-        </time>
+        <div className={styles.submissionTime}>
+          {submission.late && <span>Сдано с опозданием</span>}
+          <time dateTime={item.submittedAt}>
+            {dateTimeFormatter.format(new Date(item.submittedAt))}
+          </time>
+        </div>
       </header>
 
       <div className={styles.contextLinks}>

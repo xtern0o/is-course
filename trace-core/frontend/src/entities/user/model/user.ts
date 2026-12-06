@@ -1,9 +1,4 @@
-export type UserRole = 'STUDENT' | 'TEACHER' | 'ADMIN'
-
-export const MANAGEMENT_ROLES = [
-  'TEACHER',
-  'ADMIN',
-] as const satisfies readonly UserRole[]
+export type UserRole = 'USER' | 'ADMIN'
 
 export interface User {
   id: string
@@ -17,8 +12,7 @@ export interface User {
 export type UserSummary = Pick<User, 'id' | 'username' | 'displayName' | 'role'>
 
 const roleLabels: Record<UserRole, string> = {
-  STUDENT: 'Студент',
-  TEACHER: 'Преподаватель',
+  USER: 'Пользователь',
   ADMIN: 'Администратор',
 }
 
