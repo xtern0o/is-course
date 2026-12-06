@@ -13,6 +13,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import jakarta.validation.constraints.NotNull
 import org.example.backendv2.dto.assignment.response.AssignmentResponse
+import org.example.backendv2.dto.assignment.response.AssignmentCompletionResponse
 import org.example.backendv2.entity.enums.AssignmentStatus
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
@@ -62,15 +63,19 @@ class Assignment(
 
 fun Assignment.toResponse(
     parameterValues: List<AssignmentParameterValue>,
+    effectiveStatus: AssignmentStatus = status,
+    effectiveCompletedAt: Instant? = completedAt,
+    completion: AssignmentCompletionResponse? = null,
 ): AssignmentResponse =
     AssignmentResponse(
         id = requireNotNull(id),
         team = team.toSummaryResponse(),
         task = task.toSummaryResponse(),
-        status = status,
+        status = effectiveStatus,
+        completion = completion,
         parameterValues = parameterValues.map(
             AssignmentParameterValue::toResponse,
         ),
         assignedAt = requireNotNull(assignedAt),
-        completedAt = completedAt,
+        completedAt = effectiveCompletedAt,
     )

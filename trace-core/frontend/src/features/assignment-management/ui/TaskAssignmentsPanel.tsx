@@ -153,7 +153,14 @@ export function TaskAssignmentsPanel({
                   <span className={styles.teamMain}>
                     <strong>{team.name}</strong>
                     <span>
-                      {assignment ? 'Задание назначено' : 'Не назначено'}
+                      {assignment?.completion
+                        ? getCompletionLabel(
+                            assignment.completion.completed,
+                            assignment.completion.total,
+                          )
+                        : assignment
+                          ? 'Задание назначено'
+                          : 'Не назначено'}
                     </span>
                   </span>
                   {assignment && (
@@ -271,6 +278,24 @@ function AssignmentEditor({
         {assignment && <AssignmentStatusBadge status={assignment.status} />}
       </header>
 
+      {assignment?.completion && (
+        <div className={styles.completion}>
+          <div>
+            <span>Выполнение команды</span>
+            <strong>
+              {assignment.completion.completed} из {assignment.completion.total}
+            </strong>
+          </div>
+          <span className={styles.completionTrack} aria-hidden="true">
+            <span
+              style={{
+                width: `${getCompletionPercent(assignment.completion.completed, assignment.completion.total)}%`,
+              }}
+            />
+          </span>
+        </div>
+      )}
+
       {locked && (
         <p className={styles.notice}>
           Параметры нельзя изменить после первой сдачи
@@ -375,6 +400,17 @@ function AssignmentEditor({
       </footer>
     </form>
   )
+}
+
+function getCompletionPercent(completed: number, total: number) {
+  if (total === 0) return 0
+  return Math.round((completed / total) * 100)
+}
+
+function getCompletionLabel(completed: number, total: number) {
+  return total === 0
+    ? 'В команде нет участников'
+    : `${completed} из ${total} выполнили`
 }
 
 function ParameterInput({

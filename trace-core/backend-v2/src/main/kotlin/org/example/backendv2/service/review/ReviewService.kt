@@ -4,7 +4,6 @@ import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
 import org.example.backendv2.dto.review.response.ReviewResponse
 import org.example.backendv2.dto.review.response.ReviewSummaryResponse
 import org.example.backendv2.entity.Review
-import org.example.backendv2.entity.enums.AssignmentStatus
 import org.example.backendv2.entity.enums.ReviewDecision
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ReviewRepository
@@ -89,28 +88,6 @@ class ReviewService(
                 comment = comment,
             ),
         )
-
-        /*
-         * Такой же переход выполняет триггер в postgres
-         * обновляем в persistence context, чтобы синкануть hibernate и бд
-         */
-        assignment.apply {
-            status = when (request.decision) {
-                ReviewDecision.ACCEPTED ->
-                    AssignmentStatus.COMPLETED
-
-                ReviewDecision.REVISION_REQUIRED ->
-                    AssignmentStatus.REVISION_REQUIRED
-            }
-
-            completedAt = when (request.decision) {
-                ReviewDecision.ACCEPTED ->
-                    requireNotNull(review.reviewedAt)
-
-                ReviewDecision.REVISION_REQUIRED ->
-                    null
-            }
-        }
 
         publishReviewChanged(review)
         return review.toResponse()

@@ -11,6 +11,7 @@ data class AssignmentResponse(
     val team: TeamSummaryResponse,
     val task: TaskSummaryResponse,
     val status: AssignmentStatus,
+    val completion: AssignmentCompletionResponse?,
     val parameterValues: List<AssignmentParameterValueResponse>,
     val assignedAt: Instant,
     val completedAt: Instant?,

@@ -137,6 +137,12 @@ export function AssignmentPage() {
               {assignment.task.executionMode === 'TEAM'
                 ? 'Командное'
                 : 'Индивидуальное'}
+              {assignment.completion && (
+                <small>
+                  {assignment.completion.completed} из{' '}
+                  {assignment.completion.total}
+                </small>
+              )}
             </span>
           </div>
           <span

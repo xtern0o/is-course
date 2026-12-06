@@ -52,6 +52,23 @@
   font-weight: 560;
 }
 
+.executionMode small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-primary);
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.executionMode small::before {
+  width: 3px;
+  height: 3px;
+  content: '';
+  background: currentColor;
+  border-radius: 50%;
+}
+
 .deadline {
   display: inline-flex;
   align-items: center;

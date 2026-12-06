@@ -1,4 +1,7 @@
-import type { TaskSummary } from '../../task/model/task'
+import type {
+  TaskExecutionMode,
+  TaskSummary,
+} from '../../task/model/task'
 import type { TeamSummary } from '../../team/model/team'
 
 export type AssignmentStatus =
@@ -23,6 +26,7 @@ export interface Assignment {
   team: TeamSummary
   task: TaskSummary
   status: AssignmentStatus
+  completion: AssignmentCompletion | null
   parameterValues: AssignmentParameterValue[]
   assignedAt: string
   completedAt: string | null
@@ -36,10 +40,16 @@ export interface AssignmentSummary {
   teamName: string
   taskId: string
   taskTitle: string
+  executionMode: TaskExecutionMode
   status: AssignmentStatus
   deadlineAt: string | null
   assignedAt: string
   completedAt: string | null
+}
+
+export interface AssignmentCompletion {
+  completed: number
+  total: number
 }
 
 const assignmentStatusLabels: Record<AssignmentStatus, string> = {

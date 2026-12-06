@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ChevronRight,
   ListTodo,
+  UserRound,
   UsersRound,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -48,7 +49,11 @@ export function AssignmentSummaryRow({
       </span>
 
       <span className={styles.team}>
-        <UsersRound size={15} aria-hidden="true" />
+        {assignment.executionMode === 'TEAM' ? (
+          <UsersRound size={15} aria-hidden="true" />
+        ) : (
+          <UserRound size={15} aria-hidden="true" />
+        )}
         {assignment.teamName}
       </span>
 
