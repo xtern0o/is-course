@@ -7,6 +7,7 @@ import org.example.backendv2.dto.task.response.TaskSummaryResponse
 import org.example.backendv2.entity.Task
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.TaskRepository
+import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
@@ -23,6 +24,7 @@ import java.util.UUID
 @Service
 class TaskService(
     private val taskRepository: TaskRepository,
+    private val assignmentRepository: AssignmentRepository,
     private val taskTemplateService: TaskTemplateService,
     private val projectService: ProjectService,
     private val userService: UserService,
@@ -52,6 +54,7 @@ class TaskService(
             title = request.title.trim(),
             instructions = request.instructions.trim(),
             deadlineAt = request.deadlineAt,
+            executionMode = request.executionMode,
         )
 
         return taskRepository
@@ -102,11 +105,38 @@ class TaskService(
 
         projectService.checkEditable(task.project)
 
+        if (task.executionMode != request.executionMode) {
+            check(!assignmentRepository.existsByTaskId(id)) {
+                "нельзя изменить режим уже назначенного задания"
+            }
+        }
+
         return task.apply {
             title = request.title.trim()
             instructions = request.instructions.trim()
             deadlineAt = request.deadlineAt
+            executionMode = request.executionMode
         }.toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun delete(
+        id: UUID,
+        jwt: Jwt,
+    ) {
+        val task = requireManagedTask(
+            id = id,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkEditable(task.project)
+
+        check(!assignmentRepository.existsByTaskId(id)) {
+            "нельзя удалить задание, которое уже назначено команде"
+        }
+
+        taskRepository.delete(task)
     }
 
     @Transactional(readOnly = true)

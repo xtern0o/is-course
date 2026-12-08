@@ -9,7 +9,9 @@ import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ProjectMilestoneRepository
 import org.example.backendv2.service.jwt.JwtService
-import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -22,6 +24,7 @@ class ProjectMilestonesService(
     private val milestoneRepository: ProjectMilestoneRepository,
     private val projectService: ProjectService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @PreAuthorize("isAuthenticated()")
     @Transactional
@@ -41,14 +44,17 @@ class ProjectMilestonesService(
             ?.plus(1)
             ?: 0
 
-        return milestoneRepository.saveAndFlush(
+        val milestone = milestoneRepository.saveAndFlush(
             ProjectMilestone(
                 project = project,
                 title = request.title.trim(),
                 description = request.description?.trim(),
                 position = position,
             ),
-        ).toResponse()
+        )
+
+        publishMilestonesChanged(projectId, milestone.id)
+        return milestone.toResponse()
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -79,9 +85,11 @@ class ProjectMilestonesService(
             )
         }
 
-        return milestoneRepository
+        val savedMilestones = milestoneRepository
             .saveAllAndFlush(milestones)
-            .map { it.toResponse() }
+
+        publishMilestonesChanged(projectId)
+        return savedMilestones.map { it.toResponse() }
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -98,10 +106,16 @@ class ProjectMilestonesService(
 
         projectService.checkEditable(milestone.project)
 
-        return milestone.apply {
+        val updatedMilestone = milestone.apply {
             title = request.title.trim()
             description = request.description?.trim()
-        }.toResponse()
+        }
+
+        publishMilestonesChanged(
+            projectId = requireNotNull(milestone.project.id),
+            entityId = milestone.id,
+        )
+        return updatedMilestone.toResponse()
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -118,10 +132,16 @@ class ProjectMilestonesService(
 
         projectService.checkEditable(milestone.project)
 
-        return milestone.apply {
+        val updatedMilestone = milestone.apply {
             this.completed = completed
             completedAt = if (completed) Instant.now() else null
-        }.toResponse()
+        }
+
+        publishMilestonesChanged(
+            projectId = requireNotNull(milestone.project.id),
+            entityId = milestone.id,
+        )
+        return updatedMilestone.toResponse()
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -202,6 +222,8 @@ class ProjectMilestonesService(
 
         applyOrder(milestones, requestedIds,)
 
+        publishMilestonesChanged(projectId)
+
         return requestedIds.map { id ->
             milestonesById.getValue(id).toResponse()
         }
@@ -234,6 +256,11 @@ class ProjectMilestonesService(
             orderedIds = remainingMilestones.map {
                 requireNotNull(it.id)
             },
+        )
+
+        publishMilestonesChanged(
+            projectId = requireNotNull(project.id),
+            entityId = id,
         )
     }
 
@@ -309,8 +336,23 @@ class ProjectMilestonesService(
             )
         }
 
-        return milestoneRepository
+        val savedMilestones = milestoneRepository
             .saveAllAndFlush(milestones)
-            .map { it.toResponse() }
+
+        publishMilestonesChanged(projectId)
+        return savedMilestones.map { it.toResponse() }
+    }
+
+    private fun publishMilestonesChanged(
+        projectId: UUID,
+        entityId: UUID? = null,
+    ) {
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.MILESTONES_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = projectId,
+            entityId = entityId,
+        )
     }
 }

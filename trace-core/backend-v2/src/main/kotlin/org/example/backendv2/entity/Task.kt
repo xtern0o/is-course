@@ -2,6 +2,8 @@ package org.example.backendv2.entity
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
@@ -13,6 +15,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.example.backendv2.dto.task.response.TaskResponse
 import org.example.backendv2.dto.task.response.TaskSummaryResponse
+import org.example.backendv2.entity.enums.TaskExecutionMode
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -55,6 +58,11 @@ class Task(
     @field:Column(name = "deadline_at")
     var deadlineAt: Instant? = null,
 
+    @field:NotNull
+    @field:Enumerated(EnumType.STRING)
+    @field:Column(name = "execution_mode", nullable = false, length = 30)
+    var executionMode: TaskExecutionMode = TaskExecutionMode.TEAM,
+
     @field:CreationTimestamp
     @field:Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,
@@ -69,6 +77,7 @@ fun Task.toResponse(): TaskResponse =
         title = title,
         instructions = instructions,
         deadlineAt = deadlineAt,
+        executionMode = executionMode,
         createdAt = requireNotNull(createdAt),
     )
 
@@ -80,5 +89,6 @@ fun Task.toSummaryResponse(): TaskSummaryResponse =
         templateId = requireNotNull(template.id),
         title = title,
         deadlineAt = deadlineAt,
+        executionMode = executionMode,
         createdAt = requireNotNull(createdAt),
     )

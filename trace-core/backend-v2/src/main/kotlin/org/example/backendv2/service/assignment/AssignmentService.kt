@@ -1,19 +1,28 @@
 package org.example.backendv2.service.assignment
 
 import org.example.backendv2.dto.assignment.request.UpsertAssignmentRequest
+import org.example.backendv2.dto.assignment.response.AssignmentCompletionResponse
 import org.example.backendv2.dto.assignment.response.AssignmentResponse
 import org.example.backendv2.dto.assignment.response.AssignmentSummaryResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.AssignmentParameterValue
 import org.example.backendv2.entity.TaskParameter
 import org.example.backendv2.entity.enums.AssignmentStatus
+import org.example.backendv2.entity.enums.TaskExecutionMode
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentParameterValueRepository
+import org.example.backendv2.repository.AssignmentProgressRepository
 import org.example.backendv2.repository.AssignmentRepository
+import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TaskParameterRepository
+import org.example.backendv2.repository.TeamMemberRepository
+import org.example.backendv2.repository.projection.AssignmentCompletionProjection
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.task.TaskService
 import org.example.backendv2.service.team.TeamService
 import org.springframework.data.domain.PageRequest
@@ -30,12 +39,16 @@ import java.util.UUID
 @Service
 class AssignmentService(
     private val assignmentRepository: AssignmentRepository,
+    private val assignmentProgressRepository: AssignmentProgressRepository,
+    private val submissionAttemptRepository: SubmissionAttemptRepository,
     private val assignmentParameterValueRepository: AssignmentParameterValueRepository,
     private val taskParameterRepository: TaskParameterRepository,
+    private val teamMemberRepository: TeamMemberRepository,
     private val taskService: TaskService,
     private val teamService: TeamService,
     private val projectService: ProjectService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
 
     @PreAuthorize("isAuthenticated()")
@@ -65,7 +78,7 @@ class AssignmentService(
             teamId = teamId,
             taskId = taskId,
         )?.also {
-            check(it.status == AssignmentStatus.ASSIGNED) {
+            check(!submissionAttemptRepository.existsByAssignmentId(requireNotNull(it.id))) {
                 "нельзя изменить параметры после первой сдачи задания"
             }
         }
@@ -91,8 +104,19 @@ class AssignmentService(
         assignmentParameterValueRepository.deleteAllByAssignmentId(assignmentId)
 
         val savedValues = assignmentParameterValueRepository.saveAllAndFlush(values)
+        val view = resolveAssignmentViews(
+            assignments = listOf(assignment),
+            ssoSubject = ssoSubject,
+            aggregateIndividual = true,
+        ).getValue(assignmentId)
 
-        return assignment.toResponse(savedValues)
+        publishAssignmentChanged(assignment)
+        return assignment.toResponse(
+            parameterValues = savedValues,
+            effectiveStatus = view.status,
+            effectiveCompletedAt = view.completedAt,
+            completion = view.completion,
+        )
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -102,16 +126,28 @@ class AssignmentService(
         jwt: Jwt,
     ): AssignmentResponse {
         val assignment = requireById(id)
+        val ssoSubject = jwtService.getSubject(jwt)
 
         teamService.checkMemberOrManagerAccess(
             team = assignment.team,
-            ssoSubject = jwtService.getSubject(jwt),
+            ssoSubject = ssoSubject,
         )
 
         val values = assignmentParameterValueRepository
             .findAllByAssignmentIdOrderByParameterNameAsc(id)
 
-        return assignment.toResponse(values)
+        val view = resolveAssignmentViews(
+            assignments = listOf(assignment),
+            ssoSubject = ssoSubject,
+            aggregateIndividual = assignment.team.project.manager.ssoSubject == ssoSubject,
+        ).getValue(id)
+
+        return assignment.toResponse(
+            parameterValues = values,
+            effectiveStatus = view.status,
+            effectiveCompletedAt = view.completedAt,
+            completion = view.completion,
+        )
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -121,10 +157,10 @@ class AssignmentService(
         pageable: Pageable,
         jwt: Jwt,
     ): Slice<AssignmentResponse> {
-        teamService.checkMemberOrManagerAccess(
-            team = teamService.requireById(teamId),
-            ssoSubject = jwtService.getSubject(jwt),
-        )
+        val ssoSubject = jwtService.getSubject(jwt)
+        val team = teamService.requireById(teamId)
+
+        teamService.checkMemberOrManagerAccess(team, ssoSubject)
 
         val assignments = assignmentRepository
             .findAllByTeamIdOrderByAssignedAtDesc(
@@ -132,7 +168,11 @@ class AssignmentService(
                 pageable = pageable,
             )
 
-        return attachParameterValues(assignments)
+        return attachParameterValues(
+            assignments = assignments,
+            ssoSubject = ssoSubject,
+            aggregateIndividual = team.project.manager.ssoSubject == ssoSubject,
+        )
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -155,7 +195,42 @@ class AssignmentService(
                 pageable = pageable,
             )
 
-        return attachParameterValues(assignments)
+        return attachParameterValues(
+            assignments = assignments,
+            ssoSubject = jwtService.getSubject(jwt),
+            aggregateIndividual = true,
+        )
+    }
+
+    /**
+     * Отозвать назначение до первой сдачи
+     */
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun revoke(
+        id: UUID,
+        jwt: Jwt,
+    ) {
+        val assignment = assignmentRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "назначение с id=$id не найдено",
+            )
+
+        projectService.checkManaged(
+            project = assignment.team.project,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+        projectService.checkEditable(assignment.team.project)
+
+        check(assignment.status == AssignmentStatus.ASSIGNED) {
+            "нельзя отозвать назначение после первой сдачи"
+        }
+        check(!submissionAttemptRepository.existsByAssignmentId(id)) {
+            "нельзя отозвать назначение с историей попыток"
+        }
+
+        assignmentRepository.delete(assignment)
+        publishAssignmentChanged(assignment)
     }
 
     @Transactional(readOnly = true)
@@ -180,14 +255,17 @@ class AssignmentService(
             ?.takeIf { it.isNotEmpty() }
             ?: AssignmentStatus.entries.toSet()
 
-        return assignmentRepository
-            .findCurrentUserAssignments(
-                ssoSubject = jwtService.getSubject(jwt),
-                statuses = effectiveStatuses,
-                projectId = projectId,
-                deadlineBefore = deadlineBefore,
-                pageable = normalizeCurrentUserPageable(pageable),
-            )
+        return assignmentRepository.findCurrentUserAssignments(
+            ssoSubject = jwtService.getSubject(jwt),
+            statuses = effectiveStatuses,
+            individualMode = TaskExecutionMode.INDIVIDUAL,
+            assignedStatus = AssignmentStatus.ASSIGNED,
+            projectId = projectId,
+            projectFilterDisabled = projectId == null,
+            deadlineBefore = deadlineBefore,
+            deadlineFilterDisabled = deadlineBefore == null,
+            pageable = normalizeCurrentUserPageable(pageable),
+        )
             .map { it.toResponse() }
     }
 
@@ -242,9 +320,39 @@ class AssignmentService(
         }
     }
 
+    private fun publishAssignmentChanged(assignment: Assignment) {
+        val assignmentId = requireNotNull(assignment.id)
+        val teamId = requireNotNull(assignment.team.id)
+        val projectId = requireNotNull(assignment.team.project.id)
+        val recipientIds = buildSet {
+            add(requireNotNull(assignment.team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.ASSIGNMENT_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = assignmentId,
+        )
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.ASSIGNMENT_CHANGED,
+            scope = RealtimeScope.ASSIGNMENT,
+            scopeId = assignmentId,
+            aggregateId = assignmentId,
+            entityId = assignmentId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.ASSIGNMENT_CHANGED,
+            userIds = recipientIds,
+            aggregateId = teamId,
+            entityId = assignmentId,
+        )
+    }
+
     /**
-     * Защите сортировки от слишком большой страницы и разрешает сортирвоку только по известным полям
-     * Также задает сортировку по-умолчанию
+     * Ограничивает размер страницы и разрешает сортировку только по известным полям
      */
     private fun normalizeCurrentUserPageable(
         pageable: Pageable,
@@ -288,6 +396,8 @@ class AssignmentService(
 
     private fun attachParameterValues(
         assignments: Slice<Assignment>,
+        ssoSubject: String,
+        aggregateIndividual: Boolean,
     ): Slice<AssignmentResponse> {
         val assignmentIds = assignments.content.map {
             requireNotNull(it.id)
@@ -305,12 +415,99 @@ class AssignmentService(
                 }
         }
 
+        val views = resolveAssignmentViews(
+            assignments = assignments.content,
+            ssoSubject = ssoSubject,
+            aggregateIndividual = aggregateIndividual,
+        )
+
         return assignments.map { assignment ->
+            val assignmentId = requireNotNull(assignment.id)
+            val view = views.getValue(assignmentId)
+
             assignment.toResponse(
-                valuesByAssignmentId[requireNotNull(assignment.id)].orEmpty(),
+                parameterValues = valuesByAssignmentId[assignmentId].orEmpty(),
+                effectiveStatus = view.status,
+                effectiveCompletedAt = view.completedAt,
+                completion = view.completion,
             )
         }
     }
 
+    private fun resolveAssignmentViews(
+        assignments: List<Assignment>,
+        ssoSubject: String,
+        aggregateIndividual: Boolean,
+    ): Map<UUID, AssignmentView> {
+        val individualAssignments = assignments.filter {
+            it.task.executionMode == TaskExecutionMode.INDIVIDUAL
+        }
+        val individualIds = individualAssignments.map { requireNotNull(it.id) }
 
+        val personalProgress = if (aggregateIndividual || individualIds.isEmpty()) {
+            emptyMap()
+        } else {
+            assignmentProgressRepository
+                .findAllByAssignmentIdInAndUserSsoSubject(individualIds, ssoSubject)
+                .associateBy { requireNotNull(it.assignment.id) }
+        }
+
+        val completion = if (individualIds.isEmpty()) {
+            emptyMap()
+        } else {
+            assignmentProgressRepository
+                .findCompletionByAssignmentIdIn(individualIds)
+                .associateBy(AssignmentCompletionProjection::assignmentId)
+        }
+
+        return assignments.associate { assignment ->
+            val assignmentId = requireNotNull(assignment.id)
+
+            if (assignment.task.executionMode == TaskExecutionMode.TEAM) {
+                assignmentId to AssignmentView(
+                    status = assignment.status,
+                    completedAt = assignment.completedAt,
+                    completion = null,
+                )
+            } else {
+                val aggregate = completion[assignmentId]
+                val progress = personalProgress[assignmentId]
+                val status = if (aggregateIndividual) {
+                    aggregate.toAggregateStatus()
+                } else {
+                    progress?.status ?: AssignmentStatus.ASSIGNED
+                }
+
+                assignmentId to AssignmentView(
+                    status = status,
+                    completedAt = if (aggregateIndividual) {
+                        aggregate
+                            ?.takeIf { it.totalMembers > 0 && it.completedMembers == it.totalMembers }
+                            ?.lastCompletedAt
+                    } else {
+                        progress?.completedAt
+                    },
+                    completion = AssignmentCompletionResponse(
+                        completed = aggregate?.completedMembers?.toInt() ?: 0,
+                        total = aggregate?.totalMembers?.toInt() ?: 0,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun AssignmentCompletionProjection?.toAggregateStatus(): AssignmentStatus =
+        when {
+            this == null || totalMembers == 0L -> AssignmentStatus.ASSIGNED
+            completedMembers == totalMembers -> AssignmentStatus.COMPLETED
+            revisionRequiredMembers > 0 -> AssignmentStatus.REVISION_REQUIRED
+            submittedMembers > 0 || completedMembers > 0 -> AssignmentStatus.SUBMITTED
+            else -> AssignmentStatus.ASSIGNED
+        }
+
+    private data class AssignmentView(
+        val status: AssignmentStatus,
+        val completedAt: Instant?,
+        val completion: AssignmentCompletionResponse?,
+    )
 }

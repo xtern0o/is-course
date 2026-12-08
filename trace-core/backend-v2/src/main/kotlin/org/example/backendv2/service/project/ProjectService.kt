@@ -6,10 +6,8 @@ import org.example.backendv2.dto.project.response.ProjectResponse
 import org.example.backendv2.dto.project.response.ProjectSummaryResponse
 import org.example.backendv2.entity.Project
 import org.example.backendv2.entity.ProjectMilestone
-import org.example.backendv2.entity.User
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.ProjectType
-import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ProjectMilestoneRepository
 import org.example.backendv2.repository.ProjectRepository
@@ -39,7 +37,6 @@ class ProjectService(
         request: CreateProjectRequest,
     ): ProjectResponse {
         val manager = userService.requireCurrentUser(jwt)
-        checkCreationPermission(manager, request.type)
 
         val project = projectRepository.save(
             Project(
@@ -85,17 +82,26 @@ class ProjectService(
         return project.toResponse()
     }
 
-    /**
-     * Получить список активных проектов
-     */
     @Transactional(readOnly = true)
-    fun getAvailable(pageable: Pageable): Slice<ProjectSummaryResponse> =
-        projectRepository
-            .findAllProjectedByStatusOrderByCreatedAtDesc(
+    fun getAvailable(
+        query: String?,
+        type: ProjectType?,
+        pageable: Pageable,
+    ): Slice<ProjectSummaryResponse> {
+        val normalizedQuery = query
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            .orEmpty()
+
+        return projectRepository
+            .findAvailable(
                 status = ProjectStatus.ACTIVE,
+                query = normalizedQuery,
+                type = type,
                 pageable = pageable,
             )
             .map { it.toResponse() }
+    }
 
     @Transactional(readOnly = true)
     fun getManagedByCurrentUser(jwt: Jwt, pageable: Pageable): Slice<ProjectSummaryResponse> =
@@ -194,22 +200,6 @@ class ProjectService(
 
         project.status = ProjectStatus.ARCHIVED
         return project.toResponse()
-    }
-
-    private fun checkCreationPermission(manager: User, type: ProjectType) {
-        val allowed = when (type) {
-            ProjectType.DEVELOPMENT -> true
-
-            ProjectType.EDUCATIONAL ->
-                manager.role == UserRole.TEACHER ||
-                        manager.role == UserRole.ADMIN
-        }
-
-        if (!allowed) {
-            throw AccessDeniedException(
-                "только преподаватель может создать учебный проект",
-            )
-        }
     }
 
     @Transactional(readOnly = true)

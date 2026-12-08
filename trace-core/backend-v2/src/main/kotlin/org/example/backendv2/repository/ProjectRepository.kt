@@ -2,6 +2,7 @@ package org.example.backendv2.repository
 
 import org.example.backendv2.entity.Project
 import org.example.backendv2.entity.enums.ProjectStatus
+import org.example.backendv2.entity.enums.ProjectType
 import org.example.backendv2.repository.projection.ProjectSummaryProjection
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -27,8 +28,6 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
         @Param("id") id: UUID,
     ): Project?
 
-    fun existsByManagerId(id: UUID): Boolean
-
     /**
      * Найти проект и проверить, что у пользователя есть права на упраление им
      */
@@ -38,8 +37,29 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
         ssoSubject: String,
     ): Project?
 
-    fun findAllProjectedByStatusOrderByCreatedAtDesc(
-        status: ProjectStatus,
+    @Query(
+        """
+        select
+            project.id as id,
+            project.name as name,
+            project.description as description,
+            project.type as type,
+            project.status as status,
+            project.createdAt as createdAt
+        from Project project
+        where project.status = :status
+          and (:type is null or project.type = :type)
+          and (
+              :query = ''
+              or lower(project.name) like concat('%', lower(:query), '%')
+              or lower(coalesce(project.description, '')) like concat('%', lower(:query), '%')
+          )
+        """,
+    )
+    fun findAvailable(
+        @Param("status") status: ProjectStatus,
+        @Param("query") query: String,
+        @Param("type") type: ProjectType?,
         pageable: Pageable,
     ): Slice<ProjectSummaryProjection>
 

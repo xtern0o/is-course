@@ -1,6 +1,7 @@
 package org.example.backendv2.service.discussion_message
 
 import org.example.backendv2.dto.discussion_message.request.CreateDiscussionMessageRequest
+import org.example.backendv2.dto.discussion_message.request.UpdateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
 import org.example.backendv2.entity.DiscussionMessage
 import org.example.backendv2.entity.Review
@@ -11,11 +12,16 @@ import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.service.assignment.AssignmentService
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.review.ReviewService
+import org.example.backendv2.service.submission.SubmissionTransactionService
 import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -28,10 +34,12 @@ class DiscussionService(
     private val submissionAttemptRepository: SubmissionAttemptRepository,
     private val assignmentService: AssignmentService,
     private val reviewService: ReviewService,
+    private val submissionTransactionService: SubmissionTransactionService,
     private val projectService: ProjectService,
     private val teamService: TeamService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @PreAuthorize("isAuthenticated()")
     @Transactional
@@ -71,6 +79,13 @@ class DiscussionService(
             )
         }
 
+        (submission ?: review?.submission)?.let {
+            submissionTransactionService.checkSubmissionVisible(
+                submission = it,
+                ssoSubject = ssoSubject,
+            )
+        }
+
         val message = DiscussionMessage(
             assignment = assignment,
             author = userService.requireCurrentUser(jwt),
@@ -79,9 +94,11 @@ class DiscussionService(
             content = request.content.trim(),
         )
 
-        return discussionMessageRepository
+        val savedMessage = discussionMessageRepository
             .saveAndFlush(message)
-            .toResponse()
+
+        publishDiscussionChanged(savedMessage)
+        return savedMessage.toResponse()
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -99,7 +116,40 @@ class DiscussionService(
             team = message.assignment.team,
             ssoSubject = jwtService.getSubject(jwt),
         )
+        checkScopedMessageVisible(message, jwtService.getSubject(jwt))
 
+        return message.toResponse()
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun update(
+        id: UUID,
+        request: UpdateDiscussionMessageRequest,
+        jwt: Jwt,
+    ): DiscussionMessageResponse {
+        val message = discussionMessageRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "сообщение с id=$id не найдено",
+            )
+        val ssoSubject = jwtService.getSubject(jwt)
+
+        teamService.checkMemberOrManagerAccess(
+            team = message.assignment.team,
+            ssoSubject = ssoSubject,
+        )
+        checkScopedMessageVisible(message, ssoSubject)
+        projectService.checkActive(message.assignment.team.project)
+
+        if (message.author.ssoSubject != ssoSubject) {
+            throw AccessDeniedException(
+                "изменять сообщение может только его автор",
+            )
+        }
+
+        message.content = request.content.trim()
+
+        publishDiscussionChanged(message)
         return message.toResponse()
     }
 
@@ -117,12 +167,25 @@ class DiscussionService(
             ssoSubject = jwtService.getSubject(jwt),
         )
 
-        return discussionMessageRepository
-            .findAllByAssignmentIdOrderByCreatedAtDesc(
+        val messages = if (
+            submissionTransactionService.canViewAllAttempts(
+                assignment = assignment,
+                ssoSubject = jwtService.getSubject(jwt),
+            )
+        ) {
+            discussionMessageRepository.findAllByAssignmentIdOrderByCreatedAtDesc(
                 assignmentId = assignmentId,
                 pageable = pageable,
             )
-            .map { it.toResponse() }
+        } else {
+            discussionMessageRepository.findVisibleIndividualMessages(
+                assignmentId = assignmentId,
+                ssoSubject = jwtService.getSubject(jwt),
+                pageable = pageable,
+            )
+        }
+
+        return messages.map { it.toResponse() }
     }
 
     private fun requireSubmission(id: UUID, assignmentId: UUID): SubmissionAttempt {
@@ -148,5 +211,29 @@ class DiscussionService(
         }
 
         return review
+    }
+
+    private fun publishDiscussionChanged(message: DiscussionMessage) {
+        val assignmentId = requireNotNull(message.assignment.id)
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.DISCUSSION_CHANGED,
+            scope = RealtimeScope.ASSIGNMENT,
+            scopeId = assignmentId,
+            aggregateId = assignmentId,
+            entityId = requireNotNull(message.id),
+        )
+    }
+
+    private fun checkScopedMessageVisible(
+        message: DiscussionMessage,
+        ssoSubject: String,
+    ) {
+        (message.submission ?: message.review?.submission)?.let {
+            submissionTransactionService.checkSubmissionVisible(
+                submission = it,
+                ssoSubject = ssoSubject,
+            )
+        }
     }
 }

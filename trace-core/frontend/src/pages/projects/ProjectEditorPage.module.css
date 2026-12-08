@@ -1,0 +1,569 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.backLink {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-primary);
+}
+
+.pageHeader {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.pageHeader > div {
+  max-width: 44rem;
+}
+
+.pageHeader h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.pageHeader p {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.65;
+}
+
+.stepBadge,
+.statusBadge {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.55rem;
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 24%, transparent);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.mainColumn,
+.sidebar {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.sidebar {
+  position: sticky;
+  top: 5.5rem;
+}
+
+.card,
+.publishCard {
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.sectionHeader {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.sectionHeader > span {
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.125rem;
+  font-weight: 630;
+}
+
+.sectionHeader p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.formGrid label,
+.activeMilestoneForm label,
+.newMilestoneForm label {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fullField {
+  grid-column: 1 / -1;
+}
+
+.formGrid label > span,
+.activeMilestoneForm label > span,
+.newMilestoneForm label > span {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.formGrid input,
+.formGrid textarea,
+.activeMilestoneForm input,
+.activeMilestoneForm textarea,
+.newMilestoneForm input,
+.newMilestoneForm textarea {
+  width: 100%;
+  padding: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  outline: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.formGrid textarea,
+.activeMilestoneForm textarea,
+.newMilestoneForm textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.formGrid input:focus,
+.formGrid textarea:focus,
+.activeMilestoneForm input:focus,
+.activeMilestoneForm textarea:focus,
+.newMilestoneForm input:focus,
+.newMilestoneForm textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.fieldError,
+.formError {
+  color: var(--color-danger, #d14343);
+  font-size: 0.8125rem;
+}
+
+.formError {
+  margin: var(--space-4) 0 0 3.5rem;
+}
+
+.typeOptions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.typeOption {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.typeOption:has(input:checked) {
+  background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  border-color: var(--color-primary);
+}
+
+.typeOption:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.typeOption input {
+  margin: 0.2rem 0 0;
+  accent-color: var(--color-primary);
+}
+
+.typeOption > span {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.typeOption strong {
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.typeOption small {
+  color: var(--color-text-subtle);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.publishCard {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.publishCard > button {
+  width: 100%;
+}
+
+.publishNote strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.publishNote p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.sectionActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.sectionActions > span {
+  color: var(--color-success);
+  font-size: 0.8125rem;
+}
+
+.loadingLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.activeMilestones {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.activeMilestone {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  transition:
+    opacity 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.draggingMilestone {
+  opacity: 0.45;
+}
+
+.milestoneDropTarget {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.completionButton {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.activeMilestoneContent {
+  min-width: 0;
+  padding-top: 0.35rem;
+}
+
+.activeMilestoneContent > strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 610;
+}
+
+.activeMilestoneContent > p,
+.readOnlyMilestones p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.milestoneActions,
+.inlineActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.milestoneActions button {
+  width: 2rem;
+  height: 2rem;
+}
+
+.activeDragHandle {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-subtle);
+  border-radius: var(--radius-1);
+  cursor: grab;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.activeDragHandle:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.activeDragHandle:active {
+  cursor: grabbing;
+}
+
+.activeMilestoneForm,
+.newMilestoneForm {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.inlineActions {
+  justify-content: flex-end;
+}
+
+.newMilestoneForm {
+  margin-top: var(--space-2);
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-3);
+}
+
+.newMilestoneForm > button {
+  width: fit-content;
+}
+
+.newMilestoneHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-strong);
+}
+
+.newMilestoneHeading svg {
+  color: var(--color-primary);
+}
+
+.newMilestoneHeading strong {
+  font-size: 0.9375rem;
+  font-weight: 610;
+}
+
+.readOnlyMilestones {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readOnlyMilestones li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.readOnlyMilestones li:last-child {
+  border-bottom: 0;
+}
+
+.readOnlyMilestones li > span {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.readOnlyMilestones strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+}
+
+.lifecycleStatus {
+  padding: var(--space-4);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.lifecycleStatus span {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.lifecycleStatus p,
+.confirmation p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.lifecycleActions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.lifecycleActions button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.confirmation {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--color-warning) 6%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--color-warning) 24%, var(--color-border));
+  border-radius: var(--radius-2);
+}
+
+.confirmation strong {
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+}
+
+.confirmation > div {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.pageState {
+  min-height: 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.pageState h1 {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1.1rem;
+}
+
+.pageState p {
+  margin: var(--space-2) 0 var(--space-5);
+  font-size: 0.9375rem;
+}
+
+.spinner {
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .pageHeader {
+    display: grid;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .card,
+  .publishCard {
+    padding: var(--space-5);
+  }
+
+  .formError {
+    margin-left: 0;
+  }
+
+  .activeMilestone {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .milestoneActions {
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,264 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.backLink {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-primary);
+}
+
+.header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.header p {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+}
+
+.header p strong {
+  color: var(--color-text);
+  font-weight: 550;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headerActions > span {
+  min-width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-2);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+
+.viewContent {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-6);
+  animation: tab-content-enter 180ms ease-out both;
+}
+
+.createPanel {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.55fr) minmax(18rem, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+  animation: panel-enter 180ms ease-out both;
+}
+
+.createHeading > span {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 630;
+}
+
+.createHeading p {
+  max-width: 22rem;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.resultsHeader {
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.resultsHeader p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.list,
+.skeletonList {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.listFooter {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+.state,
+.empty {
+  min-height: 18rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.state h1,
+.empty h2 {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+.state p,
+.empty p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.state a {
+  margin-top: var(--space-5);
+}
+
+.empty button {
+  margin-top: var(--space-5);
+}
+
+.skeletonRow {
+  min-height: 5.25rem;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.skeletonRow:last-child {
+  border-bottom: 0;
+}
+
+.skeletonRow > span {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.skeletonRow div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeletonRow div span:first-child {
+  width: min(15rem, 50%);
+  height: 0.875rem;
+}
+
+.skeletonRow div span:last-child {
+  width: min(24rem, 78%);
+  height: 0.75rem;
+}
+
+.skeletonRow span {
+  display: block;
+  background: var(--color-surface-active);
+  border-radius: var(--radius-1);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes tab-content-enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .createPanel {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewContent {
+    animation: none;
+  }
+}

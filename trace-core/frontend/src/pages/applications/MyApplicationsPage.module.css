@@ -1,0 +1,131 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.header p {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+}
+
+.header > span {
+  min-width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.list {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.application {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.application:last-child {
+  border-bottom: 0;
+}
+
+.application header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.application header > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.application header a {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 630;
+  text-decoration: none;
+}
+
+.application header a:hover {
+  color: var(--color-primary);
+}
+
+.application time {
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+}
+
+.state,
+.skeleton {
+  min-height: 18rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.state h2 {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+.state p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.state button {
+  margin-top: var(--space-4);
+}
+
+.skeleton svg {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .header,
+  .application header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

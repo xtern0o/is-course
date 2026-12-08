@@ -2,6 +2,8 @@ package org.example.backendv2.repository
 
 import org.example.backendv2.entity.Team
 import org.example.backendv2.repository.projection.TeamSummaryProjection
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -45,7 +47,6 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findSummariesByProjectId(
         @Param("projectId") projectId: UUID,
-    ): List<TeamSummaryProjection>
-
-
+        pageable: Pageable,
+    ): Slice<TeamSummaryProjection>
 }

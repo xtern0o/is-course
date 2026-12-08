@@ -4,6 +4,8 @@ import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResp
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
+import org.example.backendv2.entity.enums.TeamMemberRole
+import org.example.backendv2.entity.enums.TaskExecutionMode
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.SubmissionAttachmentRepository
@@ -11,6 +13,9 @@ import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.storage.StoredObject
 import org.example.backendv2.service.team.TeamService
 import org.springframework.data.domain.Pageable
@@ -29,6 +34,7 @@ class SubmissionTransactionService(
     private val teamMemberRepository: TeamMemberRepository,
     private val projectService: ProjectService,
     private val teamService: TeamService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @Transactional(readOnly = true)
     fun checkCanSubmit(
@@ -78,6 +84,7 @@ class SubmissionTransactionService(
         }
 
         submissionAttachmentRepository.saveAllAndFlush(attachments)
+        publishSubmissionChanged(submission.assignment, submissionId)
         return submission.toResponse(attachments)
     }
 
@@ -95,7 +102,7 @@ class SubmissionTransactionService(
             }
 
         checkSubmissionVisible(
-            assignment = submission.assignment,
+            submission = submission,
             ssoSubject = ssoSubject,
         )
 
@@ -115,16 +122,24 @@ class SubmissionTransactionService(
     ): Slice<SubmissionResponse> {
         val assignment = requireAssignment(assignmentId)
 
-        checkSubmissionVisible(
-            assignment = assignment,
+        teamService.checkMemberOrManagerAccess(
+            team = assignment.team,
             ssoSubject = ssoSubject,
         )
 
-        val submissions = submissionAttemptRepository
-            .findAllByAssignmentIdOrderByAttemptNumberDesc(
+        val submissions = if (canViewAllAttempts(assignment, ssoSubject)) {
+            submissionAttemptRepository.findAllByAssignmentIdOrderByAttemptNumberDesc(
                 assignmentId = assignmentId,
                 pageable = pageable,
             )
+        } else {
+            submissionAttemptRepository
+                .findAllByAssignmentIdAndSubmittedBySsoSubjectOrderByAttemptNumberDesc(
+                    assignmentId = assignmentId,
+                    ssoSubject = ssoSubject,
+                    pageable = pageable,
+                )
+        }
 
         val submissionIds = submissions.content
             .map { requireNotNull(it.id) }
@@ -169,7 +184,7 @@ class SubmissionTransactionService(
             }
 
         checkSubmissionVisible(
-            assignment = attachment.submission.assignment,
+            submission = attachment.submission,
             ssoSubject = ssoSubject,
         )
 
@@ -191,8 +206,11 @@ class SubmissionTransactionService(
         submissionAttemptRepository
             .findPendingReview(
                 ssoSubject = ssoSubject,
+                captainRole = TeamMemberRole.CAPTAIN,
                 projectId = projectId,
+                projectFilterDisabled = projectId == null,
                 teamId = teamId,
+                teamFilterDisabled = teamId == null,
                 pageable = pageable,
             )
             .map(PendingReviewSubmissionProjection::toResponse)
@@ -224,13 +242,82 @@ class SubmissionTransactionService(
         }
     }
 
-    private fun checkSubmissionVisible(
-        assignment: Assignment,
+    fun checkSubmissionVisible(
+        submission: org.example.backendv2.entity.SubmissionAttempt,
         ssoSubject: String,
     ) {
+        val assignment = submission.assignment
+
         teamService.checkMemberOrManagerAccess(
             team = assignment.team,
             ssoSubject = ssoSubject,
+        )
+
+        if (
+            assignment.task.executionMode == TaskExecutionMode.INDIVIDUAL &&
+            submission.submittedBy.ssoSubject != ssoSubject &&
+            !canReviewTeam(assignment, ssoSubject)
+        ) {
+            throw AccessDeniedException(
+                "индивидуальная попытка недоступна пользователю",
+            )
+        }
+    }
+
+    fun canViewAllAttempts(
+        assignment: Assignment,
+        ssoSubject: String,
+    ): Boolean =
+        assignment.task.executionMode == TaskExecutionMode.TEAM ||
+                canReviewTeam(assignment, ssoSubject)
+
+    private fun canReviewTeam(
+        assignment: Assignment,
+        ssoSubject: String,
+    ): Boolean {
+        if (assignment.team.project.manager.ssoSubject == ssoSubject) {
+            return true
+        }
+
+        return teamMemberRepository
+            .existsByTeamIdAndUserSsoSubjectAndMembershipRole(
+                teamId = requireNotNull(assignment.team.id),
+                ssoSubject = ssoSubject,
+                membershipRole = TeamMemberRole.CAPTAIN,
+            )
+    }
+
+    private fun publishSubmissionChanged(
+        assignment: Assignment,
+        submissionId: UUID,
+    ) {
+        val assignmentId = requireNotNull(assignment.id)
+        val teamId = requireNotNull(assignment.team.id)
+        val projectId = requireNotNull(assignment.team.project.id)
+        val recipientIds = buildSet {
+            add(requireNotNull(assignment.team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.SUBMISSIONS_CHANGED,
+            scope = RealtimeScope.ASSIGNMENT,
+            scopeId = assignmentId,
+            aggregateId = assignmentId,
+            entityId = submissionId,
+        )
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.SUBMISSIONS_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = submissionId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.SUBMISSIONS_CHANGED,
+            userIds = recipientIds,
+            aggregateId = assignmentId,
+            entityId = submissionId,
         )
     }
 }

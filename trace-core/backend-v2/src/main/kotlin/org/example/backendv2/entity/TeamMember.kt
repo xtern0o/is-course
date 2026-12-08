@@ -2,6 +2,8 @@ package org.example.backendv2.entity
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
@@ -10,6 +12,8 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import jakarta.validation.constraints.NotNull
+import org.example.backendv2.dto.team.response.TeamMemberResponse
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -43,7 +47,21 @@ class TeamMember(
     @field:JoinColumn(name = "user_id", nullable = false)
     var user: User,
 
+    @field:Enumerated(EnumType.STRING)
+    @field:Column(name = "membership_role", nullable = false, length = 30)
+    var membershipRole: TeamMemberRole = TeamMemberRole.MEMBER,
+
     @field:CreationTimestamp
     @field:Column(name = "joined_at", nullable = false, updatable = false)
     var joinedAt: Instant? = null,
 )
+
+fun TeamMember.toResponse(): TeamMemberResponse =
+    TeamMemberResponse(
+        id = requireNotNull(user.id),
+        username = user.username,
+        displayName = user.displayName,
+        role = user.role,
+        membershipRole = membershipRole,
+        joinedAt = requireNotNull(joinedAt),
+    )

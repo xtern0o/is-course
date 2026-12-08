@@ -1,6 +1,7 @@
 package org.example.backendv2.service.team
 
 import org.example.backendv2.dto.team.request.UpsertTeamRequest
+import org.example.backendv2.dto.team.response.TeamMemberResponse
 import org.example.backendv2.dto.team.response.TeamResponse
 import org.example.backendv2.dto.team.response.TeamSummaryResponse
 import org.example.backendv2.dto.user.response.UserSummaryResponse
@@ -8,8 +9,7 @@ import org.example.backendv2.entity.Team
 import org.example.backendv2.entity.TeamMember
 import org.example.backendv2.entity.User
 import org.example.backendv2.entity.enums.ProjectStatus
-import org.example.backendv2.entity.enums.ProjectType
-import org.example.backendv2.entity.enums.UserRole
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.entity.toSummaryResponse
 import org.example.backendv2.repository.TeamMemberRepository
@@ -17,6 +17,9 @@ import org.example.backendv2.repository.TeamRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -33,6 +36,7 @@ class TeamService(
     private val projectService: ProjectService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @Transactional
     fun create(
@@ -67,10 +71,11 @@ class TeamService(
     fun getByProjectId(
         projectId: UUID,
         jwt: Jwt,
-    ): List<TeamSummaryResponse> {
+        pageable: Pageable,
+    ): Slice<TeamSummaryResponse> {
         projectService.getById(projectId, jwt)
 
-        return teamRepository.findSummariesByProjectId(projectId)
+        return teamRepository.findSummariesByProjectId(projectId, pageable)
             .map { it.toResponse() }
     }
 
@@ -90,12 +95,12 @@ class TeamService(
     fun getMembers(
         teamId: UUID,
         jwt: Jwt,
-    ): List<UserSummaryResponse> {
+    ): List<TeamMemberResponse> {
         requireVisibleTeam(teamId, jwtService.getSubject(jwt))
 
         return teamMemberRepository
-            .findUserSummariesByTeamId(teamId)
-            .map { it.toResponse() }
+            .findAllByTeamIdOrderByJoinedAtAsc(teamId)
+            .map(TeamMember::toResponse)
     }
 
     @Transactional
@@ -152,8 +157,38 @@ class TeamService(
 
         val user = userService.requireById(userId)
         addMemberToTeam(team, user)
+        publishMembersChanged(team, userId)
 
         return user.toSummaryResponse()
+    }
+
+    /**
+     * Изменить роль участника команды
+     */
+    @Transactional
+    fun setMemberRole(
+        teamId: UUID,
+        userId: UUID,
+        membershipRole: TeamMemberRole,
+        jwt: Jwt,
+    ): TeamMemberResponse {
+        val team = requireManagedTeam(
+            id = teamId,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        projectService.checkEditable(team.project)
+
+        val membership = teamMemberRepository.findByTeamIdAndUserId(
+            teamId = teamId,
+            userId = userId,
+        ) ?: throw NoSuchElementException(
+            "пользователь не состоит в указанной команде",
+        )
+
+        membership.membershipRole = membershipRole
+        publishMembersChanged(team, userId)
+        return membership.toResponse()
     }
 
     /**
@@ -172,6 +207,7 @@ class TeamService(
 
         projectService.checkEditable(team.project)
         removeMemberFromTeam(teamId, userId)
+        publishMembersChanged(team, userId)
     }
 
     /**
@@ -218,6 +254,9 @@ class TeamService(
             ),
         )
 
+        publishMembersChanged(sourceTeam, userId)
+        publishMembersChanged(targetTeam, userId)
+
         return user.toSummaryResponse()
     }
 
@@ -240,6 +279,36 @@ class TeamService(
         ) ?: throw AccessDeniedException(
             "команда не найдена или пользователь не управляет её проектом",
         )
+
+    @Transactional(readOnly = true)
+    fun requireCaptainOrManagedTeam(
+        id: UUID,
+        ssoSubject: String,
+    ): Team {
+        val team = requireById(id)
+        checkCaptainOrManagerAccess(team, ssoSubject)
+        return team
+    }
+
+    fun checkCaptainOrManagerAccess(
+        team: Team,
+        ssoSubject: String,
+    ) {
+        if (team.project.manager.ssoSubject == ssoSubject) return
+
+        val captain = teamMemberRepository
+            .existsByTeamIdAndUserSsoSubjectAndMembershipRole(
+                teamId = requireNotNull(team.id),
+                ssoSubject = ssoSubject,
+                membershipRole = TeamMemberRole.CAPTAIN,
+            )
+
+        if (!captain) {
+            throw AccessDeniedException(
+                "операция доступна только капитану команды или управляющему проектом",
+            )
+        }
+    }
 
     fun checkMemberOrManagerAccess(
         team: Team,
@@ -316,10 +385,8 @@ class TeamService(
         team: Team,
         user: User,
     ) {
-        if (team.project.type == ProjectType.EDUCATIONAL) {
-            check(user.role == UserRole.STUDENT) {
-                "в команду учебного проекта можно добавить только студента"
-            }
+        check(user.id != team.project.manager.id) {
+            "управляющего проекта нельзя добавить в его команду"
         }
 
         check(
@@ -330,6 +397,33 @@ class TeamService(
         ) {
             "пользователь уже состоит в целевой команде"
         }
+    }
+
+    private fun publishMembersChanged(
+        team: Team,
+        affectedUserId: UUID,
+    ) {
+        val teamId = requireNotNull(team.id)
+        val projectId = requireNotNull(team.project.id)
+        val recipientIds = buildSet {
+            add(affectedUserId)
+            add(requireNotNull(team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.TEAM_MEMBERS_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = affectedUserId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.TEAM_MEMBERS_CHANGED,
+            userIds = recipientIds,
+            aggregateId = teamId,
+            entityId = affectedUserId,
+        )
     }
 
 }

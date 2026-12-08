@@ -4,14 +4,18 @@ import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
 import org.example.backendv2.dto.review.response.ReviewResponse
 import org.example.backendv2.dto.review.response.ReviewSummaryResponse
 import org.example.backendv2.entity.Review
-import org.example.backendv2.entity.enums.AssignmentStatus
 import org.example.backendv2.entity.enums.ReviewDecision
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ReviewRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
+import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
+import org.example.backendv2.service.realtime.RealtimeEventPublisher
+import org.example.backendv2.service.realtime.RealtimeEventType
+import org.example.backendv2.service.realtime.RealtimeScope
+import org.example.backendv2.service.submission.SubmissionTransactionService
 import org.example.backendv2.service.team.TeamService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
@@ -26,10 +30,13 @@ import java.util.UUID
 class ReviewService(
     private val reviewRepository: ReviewRepository,
     private val submissionAttemptRepository: SubmissionAttemptRepository,
+    private val teamMemberRepository: TeamMemberRepository,
     private val projectService: ProjectService,
     private val teamService: TeamService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val realtimeEventPublisher: RealtimeEventPublisher,
+    private val submissionTransactionService: SubmissionTransactionService,
 ) {
     @PreAuthorize("isAuthenticated()")
     @Transactional
@@ -45,13 +52,19 @@ class ReviewService(
 
         val assignment = submission.assignment
         val project = assignment.team.project
+        val ssoSubject = jwtService.getSubject(jwt)
+        val reviewer = userService.requireCurrentUser(jwt)
 
-        projectService.checkManaged(
-            project = project,
-            ssoSubject = jwtService.getSubject(jwt),
+        teamService.checkCaptainOrManagerAccess(
+            team = assignment.team,
+            ssoSubject = ssoSubject,
         )
 
         projectService.checkActive(project)
+
+        check(submission.submittedBy.id != reviewer.id) {
+            "нельзя проверять собственную попытку сдачи"
+        }
 
         check(!reviewRepository.existsBySubmissionId(submissionId)) {
             "попытка сдачи уже проверена"
@@ -70,34 +83,13 @@ class ReviewService(
         val review = reviewRepository.saveAndFlush(
             Review(
                 submission = submission,
-                reviewer = userService.requireCurrentUser(jwt),
+                reviewer = reviewer,
                 decision = request.decision,
                 comment = comment,
             ),
         )
 
-        /*
-         * Такой же переход выполняет триггер в postgres
-         * обновляем в persistence context, чтобы синкануть hibernate и бд
-         */
-        assignment.apply {
-            status = when (request.decision) {
-                ReviewDecision.ACCEPTED ->
-                    AssignmentStatus.COMPLETED
-
-                ReviewDecision.REVISION_REQUIRED ->
-                    AssignmentStatus.REVISION_REQUIRED
-            }
-
-            completedAt = when (request.decision) {
-                ReviewDecision.ACCEPTED ->
-                    requireNotNull(review.reviewedAt)
-
-                ReviewDecision.REVISION_REQUIRED ->
-                    null
-            }
-        }
-
+        publishReviewChanged(review)
         return review.toResponse()
     }
 
@@ -109,8 +101,8 @@ class ReviewService(
     ): ReviewResponse {
         val review = requireById(id)
 
-        teamService.checkMemberOrManagerAccess(
-            team = review.submission.assignment.team,
+        submissionTransactionService.checkSubmissionVisible(
+            submission = review.submission,
             ssoSubject = jwtService.getSubject(jwt),
         )
 
@@ -128,8 +120,8 @@ class ReviewService(
                 "результат проверки для сдачи с id=$submissionId не найден",
             )
 
-        teamService.checkMemberOrManagerAccess(
-            team = review.submission.assignment.team,
+        submissionTransactionService.checkSubmissionVisible(
+            submission = review.submission,
             ssoSubject = jwtService.getSubject(jwt),
         )
 
@@ -149,8 +141,11 @@ class ReviewService(
             .findReviewedByCurrentUser(
                 ssoSubject = jwtService.getSubject(jwt),
                 projectId = projectId,
+                projectFilterDisabled = projectId == null,
                 teamId = teamId,
+                teamFilterDisabled = teamId == null,
                 decision = decision,
+                decisionFilterDisabled = decision == null,
                 pageable = pageable,
             )
             .map { it.toResponse() }
@@ -161,4 +156,37 @@ class ReviewService(
             ?: throw NoSuchElementException(
                 "результат проверки с id=$id не найден",
             )
+
+    private fun publishReviewChanged(review: Review) {
+        val assignment = review.submission.assignment
+        val assignmentId = requireNotNull(assignment.id)
+        val teamId = requireNotNull(assignment.team.id)
+        val projectId = requireNotNull(assignment.team.project.id)
+        val reviewId = requireNotNull(review.id)
+        val recipientIds = buildSet {
+            add(requireNotNull(assignment.team.project.manager.id))
+            addAll(teamMemberRepository.findUserIdsByTeamId(teamId))
+        }
+
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.REVIEW_CHANGED,
+            scope = RealtimeScope.ASSIGNMENT,
+            scopeId = assignmentId,
+            aggregateId = assignmentId,
+            entityId = reviewId,
+        )
+        realtimeEventPublisher.publish(
+            type = RealtimeEventType.REVIEW_CHANGED,
+            scope = RealtimeScope.PROJECT,
+            scopeId = projectId,
+            aggregateId = teamId,
+            entityId = reviewId,
+        )
+        realtimeEventPublisher.publishToUsers(
+            type = RealtimeEventType.REVIEW_CHANGED,
+            userIds = recipientIds,
+            aggregateId = assignmentId,
+            entityId = reviewId,
+        )
+    }
 }

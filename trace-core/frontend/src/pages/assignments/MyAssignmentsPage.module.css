@@ -1,0 +1,264 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.header p {
+  max-width: 42rem;
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.loadedCount {
+  min-width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(12rem, 15rem) 1fr auto;
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.selectField {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.selectField > span {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.selectField > div {
+  position: relative;
+}
+
+.selectField select {
+  width: 100%;
+  height: 2.5rem;
+  appearance: none;
+  padding: 0 2.25rem 0 var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.selectField select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 13%, transparent);
+}
+
+.selectField select:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.selectField svg {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  color: var(--color-text-subtle);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.toolbarNote {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.toolbarNote svg {
+  flex: 0 0 auto;
+}
+
+.resultsHeader {
+  min-height: 1.5rem;
+}
+
+.resultsHeader p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.results {
+  animation: content-enter 180ms ease-out both;
+}
+
+.results.realtimeAttention {
+  animation: realtime-attention 900ms ease-out;
+}
+
+.list {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.state {
+  min-height: 20rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  color: var(--color-text-subtle);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  text-align: center;
+}
+
+.state h2 {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+.state p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.state button {
+  margin-top: var(--space-5);
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+}
+
+.skeleton {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+}
+
+.skeleton span {
+  height: 6.25rem;
+  display: block;
+  background: var(--color-surface);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes realtime-attention {
+  35% {
+    filter: brightness(1.08);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 920px) {
+  .toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbarNote {
+    grid-column: 1 / -1;
+  }
+
+  .toolbar > button {
+    grid-column: 1 / -1;
+    width: fit-content;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbarNote,
+  .toolbar > button {
+    grid-column: auto;
+  }
+
+  .toolbar > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results,
+  .results.realtimeAttention {
+    animation: none;
+  }
+}

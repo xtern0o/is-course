@@ -47,6 +47,7 @@ interface TaskRepository : JpaRepository<Task, UUID> {
             task.template.id as templateId,
             task.title as title,
             task.deadlineAt as deadlineAt,
+            task.executionMode as executionMode,
             task.createdAt as createdAt
         from Task task
         where task.project.id = :projectId

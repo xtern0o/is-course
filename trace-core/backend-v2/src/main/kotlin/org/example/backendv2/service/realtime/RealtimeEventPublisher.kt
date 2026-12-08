@@ -28,4 +28,21 @@ class RealtimeEventPublisher(
             ),
         )
     }
+
+    fun publishToUsers(
+        type: RealtimeEventType,
+        userIds: Iterable<UUID>,
+        aggregateId: UUID,
+        entityId: UUID? = null,
+    ) {
+        userIds.toSet().forEach { userId ->
+            publish(
+                type = type,
+                scope = RealtimeScope.USER,
+                scopeId = userId,
+                aggregateId = aggregateId,
+                entityId = entityId,
+            )
+        }
+    }
 }

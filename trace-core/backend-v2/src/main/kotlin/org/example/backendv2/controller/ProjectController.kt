@@ -5,9 +5,11 @@ import org.example.backendv2.dto.project.request.CreateProjectRequest
 import org.example.backendv2.dto.project.request.UpdateProjectRequest
 import org.example.backendv2.dto.project.response.ProjectResponse
 import org.example.backendv2.dto.project.response.ProjectSummaryResponse
+import org.example.backendv2.entity.enums.ProjectType
 import org.example.backendv2.service.project.ProjectService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
+import org.springframework.data.domain.Sort
 import org.springframework.data.web.PageableDefault
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
@@ -44,10 +47,19 @@ class ProjectController(
      */
     @GetMapping
     fun getAvailable(
-        @PageableDefault(size = 20)
-        pageable: Pageable,
+        @RequestParam(required = false) query: String?,
+        @RequestParam(required = false) type: ProjectType?,
+        @PageableDefault(
+            size = 20,
+            sort = ["createdAt"],
+            direction = Sort.Direction.DESC,
+        ) pageable: Pageable,
     ): Slice<ProjectSummaryResponse> =
-        projectService.getAvailable(pageable)
+        projectService.getAvailable(
+            query = query,
+            type = type,
+            pageable = pageable,
+        )
 
     /**
      * Получить проекты текущего управляющего

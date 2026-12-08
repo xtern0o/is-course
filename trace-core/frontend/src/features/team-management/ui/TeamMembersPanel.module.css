@@ -1,0 +1,268 @@
+.section {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.header {
+  min-height: 5.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+.header p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headerActions > span {
+  min-width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 620;
+}
+
+.searchPanel,
+.movePanel {
+  padding: var(--space-5);
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 2.5%,
+    var(--color-surface)
+  );
+  border-bottom: 1px solid var(--color-border);
+  animation: panel-enter 160ms ease-out both;
+}
+
+.searchPanel > label {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.searchPanel > label:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.searchPanel input {
+  width: 100%;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+}
+
+.hint {
+  display: block;
+  padding: var(--space-4) var(--space-1) 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.searchResults {
+  overflow: hidden;
+  margin-top: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.movePanel {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 0.7fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.movePanel > div:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.movePanel strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.movePanel span {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.movePanel select {
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.moveActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.roleControl {
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+
+.roleControl:focus-within {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.roleControl select {
+  min-height: 1.875rem;
+  padding: 0 var(--space-5) 0 0;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 0;
+  outline: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 580;
+}
+
+.roleControl option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.captainBadge {
+  min-height: 1.875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+  border-radius: var(--radius-1);
+  font-size: 0.75rem;
+  font-weight: 620;
+}
+
+.rows {
+  display: grid;
+}
+
+.removeButton:hover,
+.confirmRemove {
+  color: var(--color-danger, #dc2626) !important;
+  background: color-mix(in srgb, #ef4444 9%, transparent) !important;
+}
+
+.state {
+  min-height: 14rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.state h3 {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+}
+
+.state p {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.skeleton {
+  display: grid;
+}
+
+.skeleton span {
+  height: 4.75rem;
+  margin: 0 var(--space-5);
+  background: var(--color-surface-active);
+  border-bottom: 1px solid var(--color-border);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.2rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .movePanel {
+    grid-template-columns: 1fr;
+  }
+}

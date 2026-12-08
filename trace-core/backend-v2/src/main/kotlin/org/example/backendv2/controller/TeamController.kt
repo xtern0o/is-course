@@ -2,9 +2,11 @@ package org.example.backendv2.controller
 
 import jakarta.validation.Valid
 import org.example.backendv2.dto.team.request.UpsertTeamRequest
+import org.example.backendv2.dto.team.response.TeamMemberResponse
 import org.example.backendv2.dto.team.response.TeamResponse
 import org.example.backendv2.dto.team.response.TeamSummaryResponse
 import org.example.backendv2.dto.user.response.UserSummaryResponse
+import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.service.team.TeamService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -57,7 +59,10 @@ class TeamController(
     fun getByProjectId(
         @PathVariable projectId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ): List<TeamSummaryResponse> = teamService.getByProjectId(projectId, jwt)
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+    ): Slice<TeamSummaryResponse> =
+        teamService.getByProjectId(projectId, jwt, pageable)
 
     /**
      * Получить команды текущего пользователя
@@ -76,7 +81,7 @@ class TeamController(
     fun getMembers(
         @PathVariable teamId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ): List<UserSummaryResponse> = teamService.getMembers(teamId, jwt)
+    ): List<TeamMemberResponse> = teamService.getMembers(teamId, jwt)
 
     /**
      * Обновить команду
@@ -121,6 +126,22 @@ class TeamController(
     ) {
         teamService.removeMember(teamId, userId, jwt)
     }
+
+    /**
+     * Изменить роль участника команды
+     */
+    @PatchMapping("/{teamId}/members/{userId}/role")
+    fun setMemberRole(
+        @PathVariable teamId: UUID,
+        @PathVariable userId: UUID,
+        @RequestParam role: TeamMemberRole,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): TeamMemberResponse = teamService.setMemberRole(
+        teamId = teamId,
+        userId = userId,
+        membershipRole = role,
+        jwt = jwt,
+    )
 
     /**
      * Переместить участника

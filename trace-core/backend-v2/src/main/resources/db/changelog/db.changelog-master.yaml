@@ -20,3 +20,21 @@ databaseChangeLog:
   - include:
       file: changes/007-submission-indexes.sql
       relativeToChangelogFile: true
+  - include:
+      file: changes/008-project-catalog-indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/009-team-participant-guards.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/010-team-captains.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/011-task-execution-mode.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/012-system-user-roles.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/013-assignment-progress.sql
+      relativeToChangelogFile: true

@@ -3,6 +3,7 @@ package org.example.backendv2.repository
 import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.enums.AssignmentStatus
+import org.example.backendv2.entity.enums.TaskExecutionMode
 import org.example.backendv2.repository.projection.AssignmentSummaryProjection
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
@@ -32,6 +33,8 @@ interface AssignmentRepository : JpaRepository<Assignment, UUID> {
         taskId: UUID,
     ): Assignment?
 
+    fun existsByTaskId(taskId: UUID): Boolean
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findOneById(id: UUID): Assignment?
 
@@ -45,24 +48,44 @@ interface AssignmentRepository : JpaRepository<Assignment, UUID> {
         team.name as teamName,
         task.id as taskId,
         task.title as taskTitle,
-        assignment.status as status,
+        task.executionMode as executionMode,
+        case
+            when task.executionMode = :individualMode
+                then coalesce(progress.status, :assignedStatus)
+            else assignment.status
+        end as status,
         task.deadlineAt as deadlineAt,
         assignment.assignedAt as assignedAt,
-        assignment.completedAt as completedAt
+        case
+            when task.executionMode = :individualMode then progress.completedAt
+            else assignment.completedAt
+        end as completedAt
     from Assignment assignment
     join assignment.team team
+    join TeamMember member
+      on member.team = team
+     and member.user.ssoSubject = :ssoSubject
     join team.project project
     join assignment.task task
-    where exists (
-        select member.id
-        from TeamMember member
-        where member.team = team
-          and member.user.ssoSubject = :ssoSubject
-    )
-      and assignment.status in :statuses
-      and (:projectId is null or project.id = :projectId)
+    left join AssignmentProgress progress
+      on progress.assignment = assignment
+     and progress.user = member.user
+    where (
+        (
+            task.executionMode = :individualMode
+            and coalesce(progress.status, :assignedStatus) in :statuses
+        )
+        or (
+            task.executionMode <> :individualMode
+            and assignment.status in :statuses
+        )
+      )
       and (
-          :deadlineBefore is null
+          :projectFilterDisabled = true
+          or project.id = :projectId
+      )
+      and (
+          :deadlineFilterDisabled = true
           or task.deadlineAt <= :deadlineBefore
       )
     """,
@@ -74,11 +97,23 @@ interface AssignmentRepository : JpaRepository<Assignment, UUID> {
         @Param("statuses")
         statuses: Set<AssignmentStatus>,
 
+        @Param("individualMode")
+        individualMode: TaskExecutionMode = TaskExecutionMode.INDIVIDUAL,
+
+        @Param("assignedStatus")
+        assignedStatus: AssignmentStatus = AssignmentStatus.ASSIGNED,
+
         @Param("projectId")
         projectId: UUID?,
 
+        @Param("projectFilterDisabled")
+        projectFilterDisabled: Boolean,
+
         @Param("deadlineBefore")
         deadlineBefore: Instant?,
+
+        @Param("deadlineFilterDisabled")
+        deadlineFilterDisabled: Boolean,
 
         pageable: Pageable,
     ): Slice<AssignmentSummaryProjection>

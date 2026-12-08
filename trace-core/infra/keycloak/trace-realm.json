@@ -1,46 +1,46 @@
 {
   "realm": "trace",
   "enabled": true,
+  "defaultRoles": [
+    "USER"
+  ],
   "roles": {
     "realm": [
       {
-        "name": "teacher"
+        "name": "USER"
       },
       {
-        "name": "student"
-      },
-      {
-        "name": "admin"
+        "name": "ADMIN"
       }
     ]
   },
   "clients": [
     {
       "clientId": "trace-web",
-      "secret": "local-trace-secret",
       "protocol": "openid-connect",
       "standardFlowEnabled": true,
-      "publicClient": false,
+      "directAccessGrantsEnabled": false,
+      "publicClient": true,
       "redirectUris": [
-        "http://localhost:8080/login/oauth2/code/trace"
+        "http://localhost:5173/*",
+        "http://localhost:4173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:4173"
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
       ],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:8080/"
-      },
-      "protocolMappers": [
-        {
-          "name": "trace-roles",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-role-mapper",
-          "config": {
-            "claim.name": "trace_roles",
-            "multivalued": "true",
-            "jsonType.label": "String",
-            "id.token.claim": "true",
-            "access.token.claim": "true"
-          }
-        }
-      ]
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:4173/*"
+      }
     },
     {
       "clientId": "trace-provision",
@@ -54,38 +54,38 @@
   ],
   "users": [
     {
-      "username": "student",
+      "username": "user",
       "enabled": true,
-      "email": "student@example.org",
+      "email": "user@example.org",
       "emailVerified": true,
       "firstName": "Егор",
       "lastName": "Trace",
       "realmRoles": [
-        "student"
+        "USER"
       ],
       "credentials": [
         {
           "type": "password",
-          "value": "student-local",
+          "value": "user-local",
           "temporary": false
         }
       ],
       "id": "b745feba-bd26-5bb3-b232-fe9d4eacbc29"
     },
     {
-      "username": "teacher",
+      "username": "user2",
       "enabled": true,
-      "email": "teacher@example.org",
+      "email": "user2@example.org",
       "emailVerified": true,
       "firstName": "Мария",
       "lastName": "Trace",
       "realmRoles": [
-        "teacher"
+        "USER"
       ],
       "credentials": [
         {
           "type": "password",
-          "value": "teacher-local",
+          "value": "user2-local",
           "temporary": false
         }
       ],
@@ -99,7 +99,7 @@
       "firstName": "Администратор",
       "lastName": "TRACE",
       "realmRoles": [
-        "admin"
+        "ADMIN"
       ],
       "credentials": [
         {

@@ -1,5 +1,6 @@
 package org.example.backendv2.controller.advice
 
+import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.InvalidDataAccessApiUsageException
@@ -20,6 +21,8 @@ import java.sql.SQLException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    private val logger = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
 
     @ExceptionHandler(InvalidDataAccessApiUsageException::class)
     fun handleInvalidDataAccess(exception: InvalidDataAccessApiUsageException): ProblemDetail =
@@ -45,38 +48,50 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
-    fun handleUnreadableMessage(): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(
+    fun handleUnreadableMessage(): ProblemDetail {
+        return ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             "неверный формат данных",
         )
+    }
+
 
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
     fun handleArgumentTypeMismatch(
         exception: MethodArgumentTypeMismatchException,
-    ): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(
+    ): ProblemDetail {
+        logger.warn("Некорректный запрос", exception)
+
+        return ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             "параметр '${exception.name}' имеет неверный формат",
         )
+    }
 
     @ExceptionHandler(MissingServletRequestParameterException::class)
     fun handleMissingRequestParameter(
         exception: MissingServletRequestParameterException,
-    ): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(
+    ): ProblemDetail {
+        logger.warn("Некорректный запрос", exception)
+
+        return ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             "не указан обязательный параметр '${exception.parameterName}'",
         )
+    }
+
 
     @ExceptionHandler(MissingServletRequestPartException::class)
     fun handleMissingRequestPart(
         exception: MissingServletRequestPartException,
-    ): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(
+    ): ProblemDetail {
+        logger.warn("Некорректный запрос", exception)
+
+        return ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             "не указана обязательная часть '${exception.requestPartName}'",
         )
+    }
 
     @ExceptionHandler(MultipartException::class)
     fun handleMultipartException(): ProblemDetail =
@@ -124,11 +139,15 @@ class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleIllegalArgumentException(
         exception: IllegalArgumentException,
-    ): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(
+    ): ProblemDetail {
+
+        logger.warn("Некорректный запрос", exception)
+
+        return ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             exception.message ?: "неверные данные",
         )
+    }
 
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleDataIntegrityViolationException(): ProblemDetail =

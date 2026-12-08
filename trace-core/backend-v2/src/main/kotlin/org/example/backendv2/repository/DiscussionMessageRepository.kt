@@ -5,6 +5,8 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
@@ -15,6 +17,26 @@ interface DiscussionMessageRepository :
     @EntityGraph(attributePaths = ["author"])
     fun findAllByAssignmentIdOrderByCreatedAtDesc(
         assignmentId: UUID,
+        pageable: Pageable,
+    ): Slice<DiscussionMessage>
+
+    @EntityGraph(attributePaths = ["author"])
+    @Query(
+        """
+        select message
+        from DiscussionMessage message
+        where message.assignment.id = :assignmentId
+          and (
+              (message.submission is null and message.review is null)
+              or message.submission.submittedBy.ssoSubject = :ssoSubject
+              or message.review.submission.submittedBy.ssoSubject = :ssoSubject
+          )
+        order by message.createdAt desc
+        """,
+    )
+    fun findVisibleIndividualMessages(
+        @Param("assignmentId") assignmentId: UUID,
+        @Param("ssoSubject") ssoSubject: String,
         pageable: Pageable,
     ): Slice<DiscussionMessage>
 

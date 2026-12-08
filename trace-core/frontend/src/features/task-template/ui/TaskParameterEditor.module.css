@@ -1,0 +1,271 @@
+.editor {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.parameter {
+  overflow: hidden;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  transition: border-color 150ms ease;
+}
+
+.parameter:focus-within {
+  border-color: var(--color-border-strong);
+}
+
+.parameterHeader {
+  min-height: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.parameterHeader > div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.parameterHeader > div > span {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-radius: var(--radius-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.parameterHeader div > div {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.parameterHeader strong {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parameterHeader small {
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.deleteButton {
+  color: var(--color-danger);
+}
+
+.deleteButton:hover {
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.fields label {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.fields label > span:first-child,
+.fields > label > span {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.fields input[type='text'],
+.fields input[type='date'],
+.fields select,
+.fields textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.65rem 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.fields textarea {
+  resize: vertical;
+}
+
+.fields input:focus,
+.fields select:focus,
+.fields textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.fields input:disabled,
+.fields select:disabled,
+.fields textarea:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  cursor: default;
+  opacity: 1;
+}
+
+.fullField {
+  grid-column: 1 / -1;
+}
+
+.requiredField {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-self: end;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.requiredField input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+.requiredField > span {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.requiredField strong {
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.requiredField small {
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.error {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+}
+
+.empty {
+  padding: var(--space-6);
+  color: var(--color-text-muted);
+  text-align: center;
+  background: var(--color-background);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-2);
+}
+
+.empty strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+}
+
+.empty p {
+  max-width: 34rem;
+  margin: var(--space-2) auto 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.addButton {
+  width: 100%;
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.addButton:hover {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 4%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+
+.addButton > span:first-child {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  border-radius: var(--radius-2);
+}
+
+.addButton > span:last-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.addButton strong {
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+
+.addButton small {
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 680px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .fullField {
+    grid-column: auto;
+  }
+}

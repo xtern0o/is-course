@@ -46,10 +46,15 @@ class JwtService {
     }
 
     fun getUserRole(jwt: Jwt): UserRole =
-        getUserRoles(jwt).singleOrNull()
-            ?: throw IllegalArgumentException(
-                "пользователю должна быть назначена ровно одна системная роль",
-            )
+        getUserRoles(jwt).let { roles ->
+            when {
+                UserRole.ADMIN in roles -> UserRole.ADMIN
+                UserRole.USER in roles -> UserRole.USER
+                else -> throw IllegalArgumentException(
+                    "пользователю не назначена системная роль",
+                )
+            }
+        }
 
     private fun getRequiredStringClaim(jwt: Jwt, name: String): String =
         jwt.getClaimAsString(name)

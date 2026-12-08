@@ -51,7 +51,7 @@ class User(
 
     @field:Enumerated(EnumType.STRING)
     @field:Column(nullable = false, length = 30)
-    var role: UserRole = UserRole.STUDENT,
+    var role: UserRole = UserRole.USER,
 
     @field:CreationTimestamp
     @field:Column(name = "created_at", nullable = false, updatable = false)

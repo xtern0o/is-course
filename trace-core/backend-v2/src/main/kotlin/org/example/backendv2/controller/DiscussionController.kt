@@ -2,6 +2,7 @@ package org.example.backendv2.controller
 
 import jakarta.validation.Valid
 import org.example.backendv2.dto.discussion_message.request.CreateDiscussionMessageRequest
+import org.example.backendv2.dto.discussion_message.request.UpdateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
 import org.example.backendv2.service.discussion_message.DiscussionService
 import org.springframework.data.domain.Pageable
@@ -12,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -45,6 +47,17 @@ class DiscussionController(
         @AuthenticationPrincipal jwt: Jwt,
     ): DiscussionMessageResponse =
         discussionService.getById(id, jwt)
+
+    /**
+     * Изменить своё сообщение
+     */
+    @PatchMapping("/{id}")
+    fun update(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateDiscussionMessageRequest,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): DiscussionMessageResponse =
+        discussionService.update(id, request, jwt)
 
     /**
      * Получить обсуждение назначения

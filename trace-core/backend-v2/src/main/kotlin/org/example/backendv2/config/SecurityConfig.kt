@@ -13,6 +13,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 @EnableWebSecurity
@@ -20,8 +24,12 @@ import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatche
 class SecurityConfig {
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity, jwtAuthenticationConverter: JwtAuthenticationConverter, ): SecurityFilterChain {
+    fun securityFilterChain(
+        http: HttpSecurity,
+        jwtAuthenticationConverter: JwtAuthenticationConverter,
+    ): SecurityFilterChain {
         http {
+            cors { }
             csrf { disable() }
 
             sessionManagement {
@@ -52,6 +60,37 @@ class SecurityConfig {
 
         return http.build()
     }
+
+    @Bean
+    fun corsConfigurationSource(
+        @Value("\${app.cors.allowed-origins}")
+        allowedOrigins: List<String>,
+    ): CorsConfigurationSource =
+        UrlBasedCorsConfigurationSource().apply {
+            registerCorsConfiguration(
+                "/api/**",
+                CorsConfiguration().apply {
+                    this.allowedOrigins = allowedOrigins
+                    allowedMethods = listOf(
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE",
+                        "OPTIONS",
+                    )
+                    allowedHeaders = listOf(
+                        "Authorization",
+                        "Content-Type",
+                        "Accept",
+                        "Cache-Control",
+                        "Last-Event-ID",
+                    )
+                    exposedHeaders = listOf("Content-Disposition")
+                    maxAge = 3600
+                },
+            )
+        }
 
     @Bean
     fun jwtAuthenticationConverter(

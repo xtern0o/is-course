@@ -6,11 +6,8 @@ import org.example.backendv2.dto.task_template.response.TaskTemplateResponse
 import org.example.backendv2.dto.task_template.response.TaskTemplateSummaryResponse
 import org.example.backendv2.entity.TaskParameter
 import org.example.backendv2.entity.TaskTemplate
-import org.example.backendv2.entity.User
-import org.example.backendv2.entity.enums.UserRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.entity.toSummaryResponse
-import org.example.backendv2.repository.ProjectRepository
 import org.example.backendv2.repository.TaskParameterRepository
 import org.example.backendv2.repository.TaskRepository
 import org.example.backendv2.repository.TaskTemplateRepository
@@ -29,7 +26,6 @@ class TaskTemplateService(
     private val taskTemplateRepository: TaskTemplateRepository,
     private val taskParameterRepository: TaskParameterRepository,
     private val taskRepository: TaskRepository,
-    private val projectRepository: ProjectRepository,
     private val userService: UserService,
     private val jwtService: JwtService,
 ) {
@@ -40,7 +36,6 @@ class TaskTemplateService(
     ): TaskTemplateResponse {
         val creator = userService.requireCurrentUser(jwt)
 
-        checkCreationPermission(creator)
         checkUniqueParameterNames(request.parameters)
 
         val template = taskTemplateRepository.save(
@@ -137,19 +132,6 @@ class TaskTemplateService(
             "шаблон не найден или пользователь не является его автором",
         )
 
-
-    private fun checkCreationPermission(user: User) {
-        val allowed =
-            user.role == UserRole.TEACHER ||
-                    user.role == UserRole.ADMIN ||
-                    projectRepository.existsByManagerId(requireNotNull(user.id))
-
-        if (!allowed) {
-            throw AccessDeniedException(
-                "создавать шаблоны может преподаватель или управляющий проектом",
-            )
-        }
-    }
 
     private fun checkUniqueParameterNames(
         parameters: List<UpsertTaskParameterRequest>,

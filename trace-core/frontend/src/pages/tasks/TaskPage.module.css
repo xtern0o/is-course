@@ -1,0 +1,289 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  animation: page-enter 180ms ease-out both;
+}
+
+.backLink {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-primary);
+}
+
+.hero {
+  padding: var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.heroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.deadlineBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35rem 0.55rem;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
+  border-radius: var(--radius-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.expiredDeadline {
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-danger) 22%, transparent);
+}
+
+.createdAt {
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+}
+
+.hero h1 {
+  max-width: 54rem;
+  margin: var(--space-6) 0 0;
+  color: var(--color-text-strong);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 660;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.heroMeta a,
+.metaAuthor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.heroMeta a:hover {
+  color: var(--color-primary);
+}
+
+.metaAuthor {
+  cursor: default;
+}
+
+.deleteConfirmation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--color-danger) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 18%, transparent);
+  border-radius: var(--radius-2);
+  animation: confirmation-enter 160ms ease-out both;
+}
+
+.deleteConfirmation > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.deleteConfirmation strong {
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+
+.deleteConfirmation span {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-5);
+}
+
+.card {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.card {
+  padding: var(--space-6);
+}
+
+.sectionHeader {
+  display: block;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.125rem;
+  font-weight: 630;
+}
+
+.sectionHeader p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.instructions {
+  margin-top: var(--space-6);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.expectedResult {
+  margin: var(--space-6) 0 0;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.state {
+  min-height: 28rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+.state h1 {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-strong);
+  font-size: 1.125rem;
+  font-weight: 630;
+}
+
+.state p {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes confirmation-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: var(--space-6);
+  }
+
+  .heroTop {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .heroActions {
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .deleteConfirmation {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .deleteConfirmation > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .deleteConfirmation > :nth-child(2) {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .deleteConfirmation {
+    animation: none;
+  }
+}
