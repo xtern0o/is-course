@@ -143,8 +143,16 @@ export function ProjectPage() {
       <nav className={styles.sectionNavigation} aria-label="Разделы проекта">
         <a href="#overview">Обзор</a>
         <a href="#milestones">Этапы</a>
-        <a href="#teams">Команды</a>
-        <a href="#tasks">Задания</a>
+        <Link to={`/projects/${project.id}/teams`}>Команды</Link>
+        <Link
+          to={
+            isManager
+              ? `/projects/${project.id}/tasks`
+              : `/assignments?project=${project.id}`
+          }
+        >
+          Задания
+        </Link>
       </nav>
 
       <section className={styles.overviewGrid} id="overview">
