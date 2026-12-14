@@ -29,6 +29,10 @@ class SubmissionService(
         files: List<MultipartFile>,
         jwt: Jwt,
     ): SubmissionResponse {
+        require(files.size <= MAX_FILES_PER_SUBMISSION) {
+            "к одной попытке можно прикрепить не более $MAX_FILES_PER_SUBMISSION файлов"
+        }
+
         val content = request.content
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
@@ -175,6 +179,7 @@ class SubmissionService(
     )
 
     private companion object {
+        const val MAX_FILES_PER_SUBMISSION = 10
         val logger = LoggerFactory.getLogger(SubmissionService::class.java)
     }
 
