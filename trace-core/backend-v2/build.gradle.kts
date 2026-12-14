@@ -26,6 +26,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 
+    // rate limit
+    implementation("com.bucket4j:bucket4j_jdk17-core:8.22.0")
+
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 
     implementation(platform("io.awspring.cloud:spring-cloud-aws-dependencies:4.2.0"))
