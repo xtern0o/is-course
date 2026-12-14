@@ -1,7 +1,6 @@
 import {
   AlertCircle,
   AtSign,
-  ArrowLeft,
   CalendarClock,
   FileText,
   FolderKanban,
@@ -100,10 +99,6 @@ export function TaskPage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to={`/projects/${project.id}/tasks`}>
-        <ArrowLeft size={15} />К заданиям
-      </Link>
-
       <header className={styles.hero}>
         <div className={styles.heroTop}>
           <span

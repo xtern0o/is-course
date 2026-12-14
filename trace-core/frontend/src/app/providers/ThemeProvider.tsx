@@ -20,6 +20,14 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
+    const toolbar = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    )
+    if (toolbar) {
+      toolbar.content = getComputedStyle(document.documentElement)
+        .getPropertyValue('--color-sidebar')
+        .trim()
+    }
     window.localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])
 

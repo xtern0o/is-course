@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  ArrowLeft,
   ListTodo,
   LoaderCircle,
   Plus,
@@ -63,10 +62,6 @@ export function ProjectTasksPage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to={`/projects/${project.id}`}>
-        <ArrowLeft size={15} />К проекту
-      </Link>
-
       <header className={styles.header}>
         <div>
           <h1>Задания</h1>

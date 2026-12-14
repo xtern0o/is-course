@@ -31,12 +31,20 @@ export function useAssignment(assignmentId: string, enabled = true) {
 export function useCurrentUserAssignments(
   filters: CurrentUserAssignmentFilters,
 ) {
+  const isOverdueFilter = filters.deadline === 'overdue'
+
   return useInfiniteQuery({
     queryKey: assignmentKeys.currentUser(filters),
     queryFn: ({ pageParam }) => getCurrentUserAssignments(filters, pageParam),
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.last ? undefined : lastPage.number + 1,
+    ...(isOverdueFilter && {
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      // Future deadlines are not part of this response, even when the list is empty.
+      refetchInterval: 15_000,
+    }),
   })
 }
 

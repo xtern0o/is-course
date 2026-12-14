@@ -1,4 +1,5 @@
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { BreadcrumbTrail } from '../../components/navigation/Breadcrumbs'
 import { AppShell } from '../../components/layout/AppShell'
 import { ProtectedRoute } from '../../features/auth/ui/ProtectedRoute'
 import { MyApplicationsPage } from '../../pages/applications/MyApplicationsPage'
@@ -72,7 +73,17 @@ const router = createBrowserRouter([
               {
                 path: 'new',
                 element: <ProjectCreatePage />,
-                handle: { breadcrumb: 'Создание' },
+                handle: {
+                  breadcrumbTrail: (
+                    <BreadcrumbTrail
+                      items={[
+                        { href: '/projects/catalog', label: 'Проекты' },
+                        { href: '/projects/managed', label: 'Управляю' },
+                        { label: 'Создание' },
+                      ]}
+                    />
+                  ),
+                },
               },
               {
                 path: ':projectId',

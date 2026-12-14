@@ -13,12 +13,17 @@ import { Button } from '../../../components/ui/Button'
 import { assignmentKeys } from '../../../entities/assignment/api/useTeamAssignments'
 import type { AssignmentStatus } from '../../../entities/assignment/model/assignment'
 import { createSubmission } from '../../../entities/submission/api/submission-api'
-import { submissionKeys } from '../../../entities/submission/api/useSubmissionHistory'
+import {
+  submissionKeys,
+  useSubmissionHistory,
+} from '../../../entities/submission/api/useSubmissionHistory'
 import { cn } from '../../../shared/lib/cn'
+import panel from '../../../components/ui/PanelHeader.module.css'
 import styles from './SubmissionForm.module.css'
 
 interface SubmissionFormProps {
   assignmentId: string
+  teamSubmission: boolean
   status: AssignmentStatus
   available: boolean
   deadlinePassed: boolean
@@ -26,11 +31,15 @@ interface SubmissionFormProps {
 
 export function SubmissionForm({
   assignmentId,
+  teamSubmission,
   status,
   available,
   deadlinePassed,
 }: SubmissionFormProps) {
   const queryClient = useQueryClient()
+  // Нумерация общая для назначения, а индивидуальная история может быть неполной.
+  const history = useSubmissionHistory(assignmentId, teamSubmission)
+  const latest = history.data?.pages[0]?.content[0]
   const inputRef = useRef<HTMLInputElement>(null)
   const [content, setContent] = useState('')
   const [files, setFiles] = useState<File[]>([])
@@ -71,14 +80,8 @@ export function SubmissionForm({
   if (!available) {
     return (
       <section className={styles.card}>
-        <header className={styles.header}>
-          <span className={styles.headerIcon}>
-            <Send size={18} />
-          </span>
-          <div>
-            <h2>Отправить результат</h2>
-            <p>Новая попытка сейчас недоступна</p>
-          </div>
+        <header className={panel.header}>
+          <h2>Новая попытка</h2>
         </header>
         <div className={styles.unavailable}>
           <AlertTriangle size={18} />
@@ -93,14 +96,13 @@ export function SubmissionForm({
 
   return (
     <section className={styles.card}>
-      <header className={styles.header}>
-        <span className={styles.headerIcon}>
-          <Send size={18} />
-        </span>
-        <div>
-          <h2>Отправить результат</h2>
-          <p>Текст, файлы или всё вместе</p>
-        </div>
+      <header className={panel.header}>
+        <h2>Новая попытка</h2>
+        {teamSubmission && history.isSuccess && !history.isFetching && (
+          <span className={styles.attemptNumber}>
+            № {(latest?.attemptNumber ?? 0) + 1}
+          </span>
+        )}
       </header>
 
       {deadlinePassed && (
@@ -124,7 +126,11 @@ export function SubmissionForm({
           type="button"
         >
           <CheckCircle2 size={17} />
-          <span>Попытка №{submittedAttempt} отправлена</span>
+          <span>
+            {teamSubmission
+              ? `Попытка №${submittedAttempt} отправлена`
+              : `Результат отправлен. Общий номер попытки по заданию — ${submittedAttempt}`}
+          </span>
         </button>
       )}
 
@@ -136,7 +142,11 @@ export function SubmissionForm({
         }}
       >
         <label className={styles.textField}>
-          <span>Комментарий к результату</span>
+          <span>
+            {status === 'REVISION_REQUIRED'
+              ? 'Что изменилось'
+              : 'Комментарий к результату'}
+          </span>
           <textarea
             maxLength={10_000}
             onChange={(event) => {
@@ -144,55 +154,13 @@ export function SubmissionForm({
               setSubmittedAttempt(null)
             }}
             placeholder="Коротко опишите, что готово и на что стоит обратить внимание"
-            rows={6}
+            rows={4}
             value={content}
           />
           <small>{content.length.toLocaleString('ru-RU')} / 10 000</small>
         </label>
 
-        <div
-          className={cn(styles.dropzone, dragging && styles.dragging)}
-          onDragEnter={(event) => {
-            event.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={(event) => {
-            if (event.currentTarget.contains(event.relatedTarget as Node))
-              return
-            setDragging(false)
-          }}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault()
-            setDragging(false)
-            addFiles([...event.dataTransfer.files])
-          }}
-        >
-          <FilePlus2 size={20} />
-          <div>
-            <strong>Добавьте файлы</strong>
-            <span>Перетащите сюда или выберите на устройстве</span>
-          </div>
-          <Button
-            onClick={() => inputRef.current?.click()}
-            size="small"
-            type="button"
-            variant="secondary"
-          >
-            Выбрать
-          </Button>
-          <input
-            hidden
-            multiple
-            onChange={(event) => {
-              addFiles([...(event.target.files ?? [])])
-              event.target.value = ''
-            }}
-            ref={inputRef}
-            type="file"
-          />
-        </div>
-
+        <div className={styles.fileField}>Файлы</div>
         {files.length > 0 && (
           <ul className={styles.files} aria-label="Выбранные файлы">
             {files.map((file) => (
@@ -221,6 +189,52 @@ export function SubmissionForm({
           </ul>
         )}
 
+        <div
+          className={cn(styles.dropzone, dragging && styles.dragging)}
+          onDragEnter={(event) => {
+            event.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={(event) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            )
+              return
+            setDragging(false)
+          }}
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault()
+            setDragging(false)
+            addFiles([...event.dataTransfer.files])
+          }}
+        >
+          <FilePlus2 size={20} />
+          <div>
+            <strong>Добавьте файлы</strong>
+            <span>Перетащите сюда или выберите на устройстве</span>
+          </div>
+          <Button
+            onClick={() => inputRef.current?.click()}
+            size="small"
+            type="button"
+            variant="secondary"
+          >
+            Прикрепить файл
+          </Button>
+          <input
+            hidden
+            multiple
+            onChange={(event) => {
+              addFiles([...(event.target.files ?? [])])
+              event.target.value = ''
+            }}
+            ref={inputRef}
+            type="file"
+          />
+        </div>
+
         <Button
           className={styles.submit}
           disabled={!canSubmit}
@@ -232,7 +246,7 @@ export function SubmissionForm({
           ) : (
             <Send size={16} />
           )}
-          {mutation.isPending ? 'Отправляем' : 'Отправить результат'}
+          {mutation.isPending ? 'Отправляем' : 'Отправить на проверку'}
         </Button>
       </form>
     </section>

@@ -10,7 +10,8 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
 import {
   createDiscussionMessage,
@@ -36,6 +37,7 @@ import { getUserInitials } from '../../../entities/user/model/user'
 import { useCurrentUser } from '../../../entities/user/api/useCurrentUser'
 import { CommentThread } from '../../discussion/ui/CommentThread'
 import { cn } from '../../../shared/lib/cn'
+import panel from '../../../components/ui/PanelHeader.module.css'
 import styles from './SubmissionHistory.module.css'
 
 const dateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
@@ -46,13 +48,31 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
-export function SubmissionHistory({ assignmentId }: { assignmentId: string }) {
+export function SubmissionHistory({
+  individual = false,
+  assignmentId,
+  discussionOnly = false,
+}: {
+  assignmentId: string
+  discussionOnly?: boolean
+  individual?: boolean
+}) {
   const queryClient = useQueryClient()
   const historyQuery = useSubmissionHistory(assignmentId)
   const discussionQuery = useDiscussionMessages(assignmentId)
   const currentUserQuery = useCurrentUser()
   const submissions =
     historyQuery.data?.pages.flatMap(({ content }) => content) ?? []
+  const [params] = useSearchParams()
+  const targetId = params.get('submission')
+  const targetFound = submissions.some(({ id }) => id === targetId)
+  const { hasNextPage, fetchNextPage, isFetching, isError } = historyQuery
+  useEffect(() => {
+    if (targetId && !targetFound && hasNextPage && !isFetching && !isError) {
+      void fetchNextPage()
+    }
+  }, [targetId, targetFound, hasNextPage, isFetching, isError, fetchNextPage])
+
   const reviews = useSubmissionReviews(
     submissions.map((submission) => submission.id),
   )
@@ -68,8 +88,13 @@ export function SubmissionHistory({ assignmentId }: { assignmentId: string }) {
       }),
   })
   const editCommentMutation = useMutation({
-    mutationFn: ({ messageId, content }: { messageId: string; content: string }) =>
-      updateDiscussionMessage(messageId, { content }),
+    mutationFn: ({
+      messageId,
+      content,
+    }: {
+      messageId: string
+      content: string
+    }) => updateDiscussionMessage(messageId, { content }),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: discussionKeys.assignment(assignmentId),
@@ -92,74 +117,134 @@ export function SubmissionHistory({ assignmentId }: { assignmentId: string }) {
     }
   }
 
+  const olderComments = discussionQuery.hasNextPage && (
+    <Button
+      disabled={discussionQuery.isFetchingNextPage}
+      onClick={() => void discussionQuery.fetchNextPage()}
+      size="small"
+      variant="ghost"
+    >
+      {discussionQuery.isFetchingNextPage && (
+        <LoaderCircle className={styles.spinner} size={15} />
+      )}
+      {discussionQuery.isFetchingNextPage
+        ? 'Загружаем'
+        : 'Показать ранние комментарии'}
+    </Button>
+  )
+
   return (
     <section className={styles.card}>
-      <header className={styles.header}>
-        <div>
-          <h2>История попыток</h2>
-          <p>Все отправленные результаты и решения по ним</p>
-        </div>
-        {!historyQuery.isPending && <span>{submissions.length}</span>}
-      </header>
+      <div hidden={discussionOnly}>
+        <header className={panel.header}>
+          <h2>История сдачи</h2>
+        </header>
+        {individual && (
+          <p className={styles.numbering}>
+            Нумерация попыток общая для всех участников этого задания в команде.
+          </p>
+        )}
 
-      {historyQuery.isPending && <HistorySkeleton />}
+        {historyQuery.isPending && <HistorySkeleton />}
+        {targetId && !targetFound && !historyQuery.isPending && (
+          <p className={styles.state} role="status">
+            {isError
+              ? 'Не удалось загрузить выбранную попытку'
+              : hasNextPage
+                ? 'Ищем выбранную попытку…'
+                : 'Выбранная попытка недоступна'}
+          </p>
+        )}
 
-      {historyQuery.isError && submissions.length === 0 && (
-        <div className={styles.state} role="alert">
-          <AlertCircle size={20} />
-          <strong>Не удалось загрузить историю</strong>
-          <Button
-            onClick={() => void historyQuery.refetch()}
-            size="small"
-            variant="secondary"
-          >
-            <RefreshCw size={15} />
-            Повторить
-          </Button>
-        </div>
-      )}
-
-      {!historyQuery.isPending &&
-        !historyQuery.isError &&
-        submissions.length === 0 && (
-          <div className={styles.state}>
-            <FileText size={20} />
-            <strong>Попыток пока нет</strong>
-            <span>Первая отправка появится здесь</span>
+        {historyQuery.isError && submissions.length === 0 && (
+          <div className={styles.state} role="alert">
+            <AlertCircle size={20} />
+            <strong>Не удалось загрузить историю</strong>
+            <Button
+              onClick={() => void historyQuery.refetch()}
+              size="small"
+              variant="secondary"
+            >
+              <RefreshCw size={15} />
+              Повторить
+            </Button>
           </div>
         )}
 
-      {submissions.length > 0 && (
-        <div className={styles.timeline}>
-          {submissions.map((submission) => {
-            const reviewQuery = reviews.get(submission.id)
-            return (
-              <SubmissionItem
-                downloadingId={downloadingId}
-                key={submission.id}
-                onDownload={download}
-                review={reviewQuery?.data}
-                reviewFailed={Boolean(reviewQuery?.isError)}
-                reviewPending={Boolean(reviewQuery?.isPending)}
-                submission={submission}
-                messages={messages}
-                commentPending={
-                  commentMutation.isPending || editCommentMutation.isPending
-                }
-                currentUserId={currentUserQuery.data?.id}
-                onComment={comment}
-                onEditComment={editComment}
-              />
-            )
-          })}
-        </div>
-      )}
+        {!historyQuery.isPending &&
+          !historyQuery.isError &&
+          submissions.length === 0 && (
+            <div className={styles.state}>
+              <FileText size={20} />
+              <strong>Попыток пока нет</strong>
+              <span>Первая отправка появится здесь</span>
+            </div>
+          )}
 
-      <div className={styles.generalDiscussion}>
+        {submissions.length > 0 && (
+          <div className={styles.timeline}>
+            {submissions.map((submission) => {
+              const reviewQuery = reviews.get(submission.id)
+              return (
+                <SubmissionItem
+                  selected={submission.id === targetId}
+                  downloadingId={downloadingId}
+                  key={submission.id}
+                  onDownload={download}
+                  review={reviewQuery?.data}
+                  reviewFailed={Boolean(reviewQuery?.isError)}
+                  reviewPending={Boolean(reviewQuery?.isPending)}
+                  submission={submission}
+                  messages={messages}
+                  commentPending={
+                    commentMutation.isPending || editCommentMutation.isPending
+                  }
+                  currentUserId={currentUserQuery.data?.id}
+                  onComment={comment}
+                  onEditComment={editComment}
+                />
+              )
+            })}
+          </div>
+        )}
+
+        {historyQuery.hasNextPage && (
+          <footer className={styles.footer}>
+            <Button
+              disabled={historyQuery.isFetchingNextPage}
+              onClick={() => void historyQuery.fetchNextPage()}
+              variant="secondary"
+            >
+              {historyQuery.isFetchingNextPage && (
+                <LoaderCircle className={styles.spinner} size={16} />
+              )}
+              {historyQuery.isFetchingNextPage
+                ? 'Загружаем'
+                : 'Показать ранние попытки'}
+            </Button>
+          </footer>
+        )}
+        {olderComments && (
+          <footer className={styles.footer}>{olderComments}</footer>
+        )}
+      </div>
+
+      <div className={styles.generalDiscussion} hidden={!discussionOnly}>
         <header>
           <h3>Обсуждение задания</h3>
           <p>Общие вопросы, не относящиеся к отдельной попытке</p>
         </header>
+        {discussionQuery.isPending && (
+          <p role="status">Загружаем комментарии…</p>
+        )}
+        {discussionQuery.isError && (
+          <div role="alert">
+            Не удалось загрузить комментарии.{' '}
+            <Button size="small" onClick={() => void discussionQuery.refetch()}>
+              Повторить
+            </Button>
+          </div>
+        )}
         <CommentThread
           actionLabel="Написать в обсуждение"
           label="Общие комментарии"
@@ -171,44 +256,14 @@ export function SubmissionHistory({ assignmentId }: { assignmentId: string }) {
           onEdit={editComment}
           onSubmit={(content) => comment({ content })}
         />
-        {discussionQuery.hasNextPage && (
-          <Button
-            disabled={discussionQuery.isFetchingNextPage}
-            onClick={() => void discussionQuery.fetchNextPage()}
-            size="small"
-            variant="ghost"
-          >
-            {discussionQuery.isFetchingNextPage && (
-              <LoaderCircle className={styles.spinner} size={15} />
-            )}
-            {discussionQuery.isFetchingNextPage
-              ? 'Загружаем'
-              : 'Показать ранние комментарии'}
-          </Button>
-        )}
+        {olderComments}
       </div>
-
-      {historyQuery.hasNextPage && (
-        <footer className={styles.footer}>
-          <Button
-            disabled={historyQuery.isFetchingNextPage}
-            onClick={() => void historyQuery.fetchNextPage()}
-            variant="secondary"
-          >
-            {historyQuery.isFetchingNextPage && (
-              <LoaderCircle className={styles.spinner} size={16} />
-            )}
-            {historyQuery.isFetchingNextPage
-              ? 'Загружаем'
-              : 'Показать ранние попытки'}
-          </Button>
-        </footer>
-      )}
     </section>
   )
 }
 
 function SubmissionItem({
+  selected,
   submission,
   review,
   reviewPending,
@@ -222,6 +277,7 @@ function SubmissionItem({
   onEditComment,
 }: {
   submission: Submission
+  selected: boolean
   review: Review | null | undefined
   reviewPending: boolean
   reviewFailed: boolean
@@ -233,6 +289,12 @@ function SubmissionItem({
   onComment: (payload: CreateDiscussionMessagePayload) => Promise<void>
   onEditComment: (messageId: string, content: string) => Promise<void>
 }) {
+  const article = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!selected) return
+    article.current?.focus({ preventScroll: true })
+    article.current?.scrollIntoView({ block: 'center' })
+  }, [selected])
   const submissionMessages = messages.filter(
     (message) =>
       message.submissionId === submission.id && message.reviewId === null,
@@ -242,7 +304,12 @@ function SubmissionItem({
     : []
 
   return (
-    <article className={styles.attempt}>
+    <article
+      ref={article}
+      tabIndex={selected ? -1 : undefined}
+      aria-current={selected || undefined}
+      className={styles.attempt}
+    >
       <div className={styles.marker}>{submission.attemptNumber}</div>
 
       <div className={styles.attemptContent}>

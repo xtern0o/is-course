@@ -33,12 +33,12 @@
 }
 
 .primary {
-  color: var(--color-primary-contrast);
-  background: var(--color-primary);
+  color: white;
+  background: #1555e7;
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: #1045c2;
 }
 
 .secondary {

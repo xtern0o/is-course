@@ -4,22 +4,6 @@
   gap: var(--space-8);
 }
 
-.backLink {
-  width: fit-content;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  font-weight: 550;
-  text-decoration: none;
-  transition: color 150ms ease;
-}
-
-.backLink:hover {
-  color: var(--color-primary);
-}
-
 .hero {
   padding: var(--space-8);
   background: var(--color-surface);
@@ -140,6 +124,8 @@
   color: var(--color-text-muted);
   font-size: 1rem;
   line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .projectMeta {
@@ -204,7 +190,7 @@
 .sectionNavigation {
   position: sticky;
   z-index: 10;
-  top: 3.5rem;
+  top: var(--topbar-height);
   display: flex;
   gap: var(--space-1);
   overflow-x: auto;
@@ -286,6 +272,8 @@
   font-size: 1.05rem;
   font-weight: 540;
   line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .progressHeading {
@@ -664,6 +652,8 @@ button.milestoneMarker:disabled {
   color: var(--color-text-muted);
   font-size: 0.9375rem;
   line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .milestone time {

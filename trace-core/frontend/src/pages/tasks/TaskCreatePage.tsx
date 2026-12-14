@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Check,
   FileText,
@@ -156,10 +155,6 @@ export function TaskCreatePage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to={`/projects/${project.id}/tasks`}>
-        <ArrowLeft size={15} />К заданиям
-      </Link>
-
       <header className={styles.header}>
         <div>
           <h1>Новое задание</h1>

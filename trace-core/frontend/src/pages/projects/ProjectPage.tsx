@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ArrowLeft,
   BookOpen,
   CalendarDays,
   Check,
@@ -132,10 +131,6 @@ export function ProjectPage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to="/projects/catalog">
-        <ArrowLeft size={15} aria-hidden="true" />К каталогу
-      </Link>
-
       <ProjectHeader
         project={project}
         isManager={isManager}

@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, Inbox, LoaderCircle } from 'lucide-react'
+import { AlertCircle, Inbox, LoaderCircle } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { useProject } from '../../entities/project/api/useProjectCatalog'
@@ -57,10 +57,6 @@ export function ProjectApplicationsPage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to={`/projects/${project.id}`}>
-        <ArrowLeft size={15} />К проекту
-      </Link>
-
       <header className={styles.header}>
         <div>
           <span className={styles.eyebrow}>Управление набором</span>

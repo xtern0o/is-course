@@ -64,6 +64,11 @@ export function MyAssignmentsPage() {
   const projectsQuery = useCurrentUserAssignmentProjects()
   const assignments =
     assignmentsQuery.data?.pages.flatMap(({ content }) => content) ?? []
+  const isLoadingAssignments =
+    assignmentsQuery.isPending ||
+    (deadline === 'overdue' &&
+      assignmentsQuery.isFetching &&
+      assignments.length === 0)
   const filtersApplied = Boolean(projectId || deadline !== 'all')
   const emptyState = emptyStateText[status]
   const realtimeSignal = useRealtimeEvent(
@@ -104,7 +109,7 @@ export function MyAssignmentsPage() {
           <h1>Мои задания</h1>
           <p>Текущая работа команд, отправленные результаты и доработки</p>
         </div>
-        {!assignmentsQuery.isPending && (
+        {!isLoadingAssignments && (
           <span className={styles.loadedCount}>{assignments.length}</span>
         )}
       </header>
@@ -177,7 +182,7 @@ export function MyAssignmentsPage() {
 
       <div className={styles.resultsHeader}>
         <p>
-          {assignmentsQuery.isPending
+          {isLoadingAssignments
             ? 'Загружаем задания'
             : assignments.length > 0
               ? `Показано: ${assignments.length}`
@@ -192,17 +197,19 @@ export function MyAssignmentsPage() {
         )}
         key={`${status}-${projectId ?? 'all'}-${deadline}`}
       >
-        {assignmentsQuery.isPending && <AssignmentListSkeleton />}
+        {isLoadingAssignments && <AssignmentListSkeleton />}
 
-        {assignmentsQuery.isError && assignments.length === 0 && (
-          <PageState
-            description="Проверьте соединение и повторите запрос"
-            title="Не удалось загрузить задания"
-            onRetry={() => void assignmentsQuery.refetch()}
-          />
-        )}
+        {!isLoadingAssignments &&
+          assignmentsQuery.isError &&
+          assignments.length === 0 && (
+            <PageState
+              description="Проверьте соединение и повторите запрос"
+              title="Не удалось загрузить задания"
+              onRetry={() => void assignmentsQuery.refetch()}
+            />
+          )}
 
-        {!assignmentsQuery.isPending &&
+        {!isLoadingAssignments &&
           !assignmentsQuery.isError &&
           assignments.length === 0 && (
             <PageState
