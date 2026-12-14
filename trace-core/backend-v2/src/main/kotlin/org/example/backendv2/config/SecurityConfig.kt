@@ -47,6 +47,9 @@ class SecurityConfig {
                 authorize("/swagger-ui/**", permitAll)
                 authorize("/swagger-ui.html", permitAll)
 
+                authorize("/actuator/health", permitAll)
+                authorize("/actuator/health/**", permitAll)
+
                 authorize("/api/**", authenticated)
                 authorize(anyRequest, denyAll)
             }

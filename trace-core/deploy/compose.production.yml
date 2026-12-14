@@ -67,8 +67,10 @@ services:
       TRACE_DOMAIN: ${TRACE_DOMAIN:?Set TRACE_DOMAIN}
       KEYCLOAK_DOMAIN: ${KEYCLOAK_DOMAIN:?Set KEYCLOAK_DOMAIN}
     depends_on:
-      - backend
-      - keycloak
+      backend:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
     ports:
       - "80:80"
       - "443:443"

@@ -4,6 +4,7 @@ import io.github.bucket4j.Bucket
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.example.backendv2.exception.RateLimitExceededException
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Component
@@ -15,7 +16,10 @@ import java.util.concurrent.ConcurrentHashMap
  * Ограничивает количество API-запросов для каждого пользователя
  */
 @Component
-class RateLimitInterceptor : HandlerInterceptor {
+class RateLimitInterceptor(
+    @Value("\${app.rate-limit.requests-per-minute}")
+    private val requestsPerMinute: Long,
+) : HandlerInterceptor {
 
     private val buckets = ConcurrentHashMap<String, Bucket>()
 
@@ -47,9 +51,9 @@ class RateLimitInterceptor : HandlerInterceptor {
         Bucket.builder()
             .addLimit { limit ->
                 limit
-                    .capacity(100)
+                    .capacity(requestsPerMinute)
                     .refillGreedy(
-                        100,
+                        requestsPerMinute,
                         Duration.ofMinutes(1),
                     )
             }

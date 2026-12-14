@@ -1,58 +1,56 @@
 # trace-core backend
 
-## Отхождения от спецификаций
+## Отхождения от спецификации
 
-Здесь мы бы хотели указать, в каких местах получились рахождения с первыми двумя документами в рамках бекенда (взаимодействие с бд)
+Ниже перечислены решения, которые отличаются от исходной спецификации.
 
-- повторная сдача разрешена даже после `completed`.
-- `team_member` и `team_task_parameter_value` используют отдельный `uuid` вместо составного первичного ключа - так проще на бекенде
-- ссылки сообщения на сдачу и проверку используют `on delete cascade` вместо `set null`.
-- идентификаторы `uuidv7` генерируются hibernate, а не через `default uuidv7()` в postgresql.
-- процедуры `review_team_application` и `review_submission` перенесены в сервисный слой и не создаются в бд, мне показалось это ненужное повторение бизнес логики в уровне хранения
-- глобальные роли `STUDENT` и `TEACHER` заменены системной ролью `USER`. Управляющий, капитан и участник определяются в рамках конкретного проекта или команды
+- повторная сдача разрешена даже после перехода назначения в статус `COMPLETED`
+- `team_member` и `team_task_parameter_value` используют отдельный `uuid` вместо составного первичного ключа
+- ссылки сообщения на сдачу и проверку используют `on delete cascade` вместо `set null`
+- `uuidv7` генерируется Hibernate, а не через `default uuidv7()` в postgres
+- функции `apply_to_team` и `review_submission` есть в БД, но соответствующие операции пока выполняются сервисным слоем
+- глобальные роли `STUDENT` и `TEACHER` заменены ролью `USER`; управляющий, капитан и участник определяются в рамках проекта или команды
 
----
+В `TeamApplication` исходное поле `comment` разделено на два:
 
-- `TeamApplication`: поле `comment` разделено на 2 поля:
-  - `message` - "сопроводительное письмо", где подающий заявку может что-то написать
-  - `review_comment` - комментарий после просмотра заявки
+- `message` содержит сопроводительное письмо пользователя
+- `review_comment` содержит комментарий управляющего или капитана
 
----
-- `ProjectMilestone` добавлен сверх спецификации:
-  - представляет упорядоченный этап проекта
-  - создается и изменяется менеджером проекта
-  - может быть отмечен выполненным или возвращён в невыполненное состояние
-  - текущим этапом считается первый невыполненный
-  - в рамках mvp milestone не связан с `Task` - это макро понятие проекта
+Добавлена сущность `ProjectMilestone` для упорядоченных этапов проекта. Этап можно создать, переименовать, переместить, отметить выполненным и вернуть в работу.
 
-## plpgsql функции
+## PL/pgSQL функции
 
-```
-P1001 -> NoSuchElementException -> 404
-P1002 -> AccessDeniedException  -> 403
-P1003 -> IllegalStateException  -> 409
-P1004 -> IllegalArgumentException -> 400
+Миграция создаёт четыре хранимые операции: `apply_to_team`, `review_team_application`, `submit_task` и `review_submission`.
+
+Ошибки операций разделяются с помощью SQLSTATE-кодов:
+
+```text
+P1001 - объект не найден
+P1002 - недостаточно прав
+P1003 - операция недоступна в текущем состоянии
 ```
 
-Я исопльзовал явно в бекенде из всех 2 функции, которые на мой взгляд реально имеют место быть без притягивания за уши:
+Backend напрямую использует две операции.
+
 ### `submit_task`
-  - блокирует конкретное назначение
-  - атомарно вычисляет следующий номер попытки
-  - не допускает одинаковые attemptNumber
-  - создаёт попытку
-  - триггер переводит назначение в SUBMITTED
-Благодаря этому получается атомарная транзакционная сдача задачи и самое главное - **инкремент попытки**
+
+- блокирует назначение через `for update`
+- проверяет проект и участника команды
+- атомарно вычисляет номер попытки
+- создаёт `submission_attempt`
+- вызывается через `SubmissionAttemptRepository`
 
 ### `review_team_application`
-  - блокирует заявку
-  - проверяет, что она ещё не рассмотрена
-  - проверяет управляющего проекта или капитана команды
-  - меняет статус заявки
-  - при принятии добавляет пользователя в команду
+
+- блокирует заявку через `for update`
+- проверяет статус заявки и права проверяющего
+- меняет статус заявки
+- при принятии добавляет пользователя в команду
+- вызывается через `TeamApplicationRepository`
 
 ## Предполагаемая структура фронтенда
 
-Пока просто наброски исходя из vision бекенда
+Структура интерфейса, на которую ориентируется проект:
 
 ```
 Trace
@@ -223,14 +221,37 @@ Trace
 
 ```
 
-Тестирование авторизации (получение токена через админа - предварительно нужно включить Direct Access Grant в настройках клиента `trace-web`)
-```
-curl -s -X POST \
-  http://localhost:8180/realms/trace/protocol/openid-connect/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "client_id=trace-web" \
-  -d "client_secret=local-trace-secret" \
-  -d "grant_type=password" \
-  -d "username=user" \
-  -d "password=user-local"
-```
+## Переменные окружения
+
+Для локального запуска скопируйте `../.env.example` в `../.env`. Для production скопируйте `../deploy/.env.example` в `../.env.production`. Файлы с реальными паролями не добавляются в git.
+
+| Параметр | Значение по умолчанию | Назначение |
+|---|---|---|
+| `COMPOSE_PROJECT_NAME` | `trace-prod` | имя production-проекта docker compose |
+| `TRACE_DOMAIN` | `trace.example.ru` | публичный домен frontend в production |
+| `KEYCLOAK_DOMAIN` | `auth.trace.example.ru` | публичный домен keycloak в production |
+| `POSTGRES_DB` | `trace` | имя базы postgres |
+| `POSTGRES_USER` | `trace` | пользователь postgres |
+| `POSTGRES_PASSWORD` | `trace-local` локально | пароль postgres; в production задаётся обязательно |
+| `POSTGRES_PORT` | `55432` | локальный порт postgres |
+| `KEYCLOAK_ADMIN_USERNAME` | `admin` локально | имя администратора keycloak |
+| `KEYCLOAK_ADMIN_PASSWORD` | `admin-local` локально | пароль администратора keycloak; в production задаётся обязательно |
+| `KEYCLOAK_DB_PASSWORD` | не задано | пароль отдельной базы keycloak в production |
+| `KEYCLOAK_PORT` | `8180` | локальный порт keycloak |
+| `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/trace` | ожидаемый issuer токенов |
+| `KEYCLOAK_JWK_SET_URI` | `http://keycloak:8080/realms/trace/protocol/openid-connect/certs` | адрес ключей для проверки JWT |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | разрешённые источники запросов к backend |
+| `S3_ACCESS_KEY` | `trace` | ключ доступа к S3 |
+| `S3_SECRET_KEY` | `trace-local` локально | секретный ключ S3; в production задаётся обязательно |
+| `S3_BUCKET` | `trace-attachments` | бакет для вложений |
+| `S3_REGION` | `us-east-1` | регион S3 |
+| `S3_API_PORT` | `9000` | локальный порт S3 API |
+| `S3_CONSOLE_PORT` | `9001` | локальный порт консоли S3 |
+| `BACKEND_PORT` | `8080` | локальный порт backend |
+| `RATE_LIMIT_REQUESTS_PER_MINUTE` | `100` | лимит запросов от одного пользователя или IP за минуту |
+
+## Тестирование авторизации
+
+`trace-web` работает как публичный OIDC-клиент через Authorization Code Flow с PKCE. Direct Access Grants отключён, поэтому получать токен по логину и паролю напрямую не нужно.
+
+Для локальной проверки войдите через frontend на `http://localhost:5173`. В Swagger UI на `http://localhost:8080/swagger-ui.html` можно передать Bearer-токен из авторизованного запроса frontend.
