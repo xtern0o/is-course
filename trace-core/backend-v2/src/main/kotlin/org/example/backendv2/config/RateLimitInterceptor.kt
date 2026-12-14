@@ -47,9 +47,9 @@ class RateLimitInterceptor : HandlerInterceptor {
         Bucket.builder()
             .addLimit { limit ->
                 limit
-                    .capacity(120)
+                    .capacity(100)
                     .refillGreedy(
-                        120,
+                        100,
                         Duration.ofMinutes(1),
                     )
             }
