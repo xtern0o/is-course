@@ -1,0 +1,15 @@
+{$TRACE_DOMAIN} {
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv/trace
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$KEYCLOAK_DOMAIN} {
+	reverse_proxy keycloak:8080
+}
