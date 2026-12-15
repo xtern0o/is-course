@@ -227,46 +227,46 @@ Trace
 == Иллюстрации интерфейса
 
 #figure(
-  image("/assets/image.png"),
+  image("assets/image.png"),
   caption: [Главная страница]
 )
 
 #figure(
-  image("/assets/image-1.png"),
+  image("assets/image-1.png"),
   caption: [Страница проекта (1/2)]
 )
 
 #figure(
-  image("/assets/image-2.png"),
+  image("assets/image-2.png"),
   caption: [Страница проекта (2/2)]
 )
 
 #figure(
-  image("/assets/image-3.png"),
+  image("assets/image-3.png"),
   caption: [Задание. Назначение командам]
 )
 
 #figure(
-  image("/assets/image-4.png"),
+  image("assets/image-4.png"),
   caption: [Проверка результата выполнения]
 )
 
 #figure(
-  image("/assets/image-5.png"),
+  image("assets/image-5.png"),
   caption: [История попыток выполнения от лица владельца проекта/капитана]
 )
 
 #figure(
-  image("/assets/image-6.png"),
+  image("assets/image-6.png"),
   caption: [Отправка попытки сдачи от лица сдающего]
 )
 
 #figure(
-  image("/assets/image-7.png"),
+  image("assets/image-7.png"),
   caption: [Отправка заявки на вступление в команду]
 )
 
 #figure(
-  image("/assets/image-8.png"),
+  image("assets/image-8.png"),
   caption: [Рассмотрение заявки на вступление в команду]
 )
