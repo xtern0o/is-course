@@ -37,7 +37,7 @@ export function SubmissionForm({
   deadlinePassed,
 }: SubmissionFormProps) {
   const queryClient = useQueryClient()
-  // Нумерация общая для назначения, а индивидуальная история может быть неполной.
+  // Следующий общий номер нужен только для командного задания
   const history = useSubmissionHistory(assignmentId, teamSubmission)
   const latest = history.data?.pages[0]?.content[0]
   const inputRef = useRef<HTMLInputElement>(null)
@@ -126,11 +126,7 @@ export function SubmissionForm({
           type="button"
         >
           <CheckCircle2 size={17} />
-          <span>
-            {teamSubmission
-              ? `Попытка №${submittedAttempt} отправлена`
-              : `Результат отправлен. Общий номер попытки по заданию — ${submittedAttempt}`}
-          </span>
+          <span>Попытка №{submittedAttempt} отправлена</span>
         </button>
       )}
 

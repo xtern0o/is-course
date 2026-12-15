@@ -23,8 +23,8 @@ import java.util.UUID
     name = "submission_attempt",
     uniqueConstraints = [
         UniqueConstraint(
-            name = "uq_submission_assignment_attempt",
-            columnNames = ["team_task_id", "attempt_number"],
+            name = "uq_submission_assignment_author_attempt",
+            columnNames = ["team_task_id", "submitted_by", "attempt_number"],
         ),
     ],
 )

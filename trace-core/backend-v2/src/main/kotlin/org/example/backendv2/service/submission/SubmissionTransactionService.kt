@@ -129,7 +129,7 @@ class SubmissionTransactionService(
         )
 
         val submissions = if (canViewAllAttempts(assignment, ssoSubject)) {
-            submissionAttemptRepository.findAllByAssignmentIdOrderByAttemptNumberDesc(
+            submissionAttemptRepository.findAllByAssignmentIdOrderBySubmittedAtDesc(
                 assignmentId = assignmentId,
                 pageable = pageable,
             )

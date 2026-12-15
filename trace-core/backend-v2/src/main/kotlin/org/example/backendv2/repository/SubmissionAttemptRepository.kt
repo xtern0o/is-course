@@ -19,7 +19,7 @@ import java.util.UUID
 interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
 
     @EntityGraph(attributePaths = ["submittedBy"])
-    fun findAllByAssignmentIdOrderByAttemptNumberDesc(
+    fun findAllByAssignmentIdOrderBySubmittedAtDesc(
         assignmentId: UUID,
         pageable: Pageable,
     ): Slice<SubmissionAttempt>

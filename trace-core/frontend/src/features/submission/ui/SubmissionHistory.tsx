@@ -141,7 +141,7 @@ export function SubmissionHistory({
         </header>
         {individual && (
           <p className={styles.numbering}>
-            Нумерация попыток общая для всех участников этого задания в команде.
+            Номера попыток считаются отдельно для каждого участника.
           </p>
         )}
 
