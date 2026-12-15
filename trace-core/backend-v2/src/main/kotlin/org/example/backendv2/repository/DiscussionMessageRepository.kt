@@ -25,11 +25,16 @@ interface DiscussionMessageRepository :
         """
         select message
         from DiscussionMessage message
+        left join message.submission submission
+        left join submission.submittedBy submissionAuthor
+        left join message.review review
+        left join review.submission reviewedSubmission
+        left join reviewedSubmission.submittedBy reviewedSubmissionAuthor
         where message.assignment.id = :assignmentId
           and (
               (message.submission is null and message.review is null)
-              or message.submission.submittedBy.ssoSubject = :ssoSubject
-              or message.review.submission.submittedBy.ssoSubject = :ssoSubject
+              or submissionAuthor.ssoSubject = :ssoSubject
+              or reviewedSubmissionAuthor.ssoSubject = :ssoSubject
           )
         order by message.createdAt desc
         """,
