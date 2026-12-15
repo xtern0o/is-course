@@ -92,6 +92,18 @@ class TeamService(
             .map { it.toResponse() }
 
     @Transactional(readOnly = true)
+    fun getManagedTeams(
+        jwt: Jwt,
+        pageable: Pageable,
+    ): Slice<TeamSummaryResponse> =
+        teamRepository
+            .findManagedSummariesByUserSsoSubject(
+                ssoSubject = jwtService.getSubject(jwt),
+                pageable = pageable,
+            )
+            .map { it.toResponse() }
+
+    @Transactional(readOnly = true)
     fun getMembers(
         teamId: UUID,
         jwt: Jwt,

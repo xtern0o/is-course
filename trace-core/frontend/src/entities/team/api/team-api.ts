@@ -40,6 +40,14 @@ export async function getCurrentUserTeams(page = 0, size = TEAM_PAGE_SIZE) {
   return response.data
 }
 
+export async function getManagedTeams(page = 0, size = TEAM_PAGE_SIZE) {
+  const response = await httpClient.get<SliceResponse<TeamSummary>>(
+    '/api/teams/me/managed',
+    { params: { page, size } },
+  )
+  return response.data
+}
+
 export async function getTeam(teamId: string) {
   const response = await httpClient.get<Team>(`/api/teams/${teamId}`)
   return response.data

@@ -10,6 +10,7 @@ import { getTeamMembers } from '../../entities/team/api/team-api'
 import {
   teamKeys,
   useCurrentUserTeams,
+  useManagedTeams,
 } from '../../entities/team/api/useProjectTeams'
 import type { TeamSummary } from '../../entities/team/model/team'
 import { TeamRow } from '../../entities/team/ui/TeamRow'
@@ -17,18 +18,25 @@ import type { UserSummary } from '../../entities/user/model/user'
 import { UserSummaryRow } from '../../entities/user/ui/UserSummaryRow'
 import styles from './MyTeamsPage.module.css'
 
-type MyTeamsView = 'teams' | 'members'
+type MyTeamsView = 'participating' | 'managed' | 'members'
 
 const teamSections = [
-  { id: 'teams', label: 'Команды по проектам' },
+  { id: 'participating', label: 'Участвую' },
+  { id: 'managed', label: 'Управляю' },
   { id: 'members', label: 'Участники' },
 ] as const
 
 export function MyTeamsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const requestedView = searchParams.get('view')
   const view: MyTeamsView =
-    searchParams.get('view') === 'members' ? 'members' : 'teams'
-  const teamsQuery = useCurrentUserTeams()
+    requestedView === 'managed' || requestedView === 'members'
+      ? requestedView
+      : 'participating'
+  const participatingTeamsQuery = useCurrentUserTeams(view !== 'managed')
+  const managedTeamsQuery = useManagedTeams(view === 'managed')
+  const teamsQuery =
+    view === 'managed' ? managedTeamsQuery : participatingTeamsQuery
   const teams = useMemo(
     () => teamsQuery.data?.pages.flatMap(({ content }) => content) ?? [],
     [teamsQuery.data?.pages],
@@ -59,7 +67,9 @@ export function MyTeamsPage() {
   const groups = groupTeams(teams, projectNames)
 
   const changeView = (nextView: MyTeamsView) => {
-    setSearchParams(nextView === 'teams' ? {} : { view: nextView })
+    setSearchParams(
+      nextView === 'participating' ? {} : { view: nextView },
+    )
   }
 
   return (
@@ -67,7 +77,7 @@ export function MyTeamsPage() {
       <header className={styles.header}>
         <div>
           <h1>Мои команды</h1>
-          <p>Команды, в которых вы участвуете, и их состав</p>
+          <p>Участие, управление и состав ваших команд</p>
         </div>
         {!teamsQuery.isPending && <span>{teams.length}</span>}
       </header>
@@ -91,21 +101,29 @@ export function MyTeamsPage() {
 
       {!teamsQuery.isPending && !teamsQuery.isError && teams.length === 0 && (
         <PageState
-          description="Присоединиться к команде можно со страницы активного проекта"
-          title="Вы пока не состоите в командах"
+          description={
+            view === 'managed'
+              ? 'Команды появятся после их создания в одном из ваших проектов'
+              : 'Присоединиться к команде можно со страницы активного проекта'
+          }
+          title={
+            view === 'managed'
+              ? 'В ваших проектах пока нет команд'
+              : 'Вы пока не состоите в командах'
+          }
         />
       )}
 
       {teams.length > 0 && (
         <main className={styles.content} key={view}>
-          {view === 'teams' ? (
-            <TeamsByProject groups={groups} />
-          ) : (
+          {view === 'members' ? (
             <TeamMembers
               memberQueries={memberQueries}
               projectNames={projectNames}
               teams={teams}
             />
+          ) : (
+            <TeamsByProject groups={groups} />
           )}
         </main>
       )}

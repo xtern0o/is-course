@@ -1,0 +1,1 @@
+Result attachment created for the TRACE happy path simulation.
