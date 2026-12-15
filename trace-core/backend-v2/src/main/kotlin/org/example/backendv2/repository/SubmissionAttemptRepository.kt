@@ -2,6 +2,7 @@ package org.example.backendv2.repository
 
 import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.SubmissionAttempt
+import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
 import org.springframework.data.domain.Pageable
@@ -110,6 +111,7 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
           where review.submission = submission
       )
       and author.ssoSubject <> :ssoSubject
+      and project.status = :projectStatus
       and (
           :projectFilterDisabled = true
           or project.id = :projectId
@@ -126,6 +128,9 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
 
         @Param("captainRole")
         captainRole: TeamMemberRole,
+
+        @Param("projectStatus")
+        projectStatus: ProjectStatus,
 
         @Param("projectId")
         projectId: UUID?,

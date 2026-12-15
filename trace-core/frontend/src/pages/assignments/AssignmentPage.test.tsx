@@ -22,6 +22,11 @@ vi.mock('../../entities/project/api/useProjectCatalog', () => ({
     },
   }),
 }))
+vi.mock('../../entities/team/api/useProjectTeams', () => ({
+  useTeamMembers: () => ({
+    data: state.userId === 'student' ? [{ id: 'student' }] : [],
+  }),
+}))
 vi.mock('../../entities/assignment/api/useTeamAssignments', () => ({
   useAssignment: () => ({
     data: {
@@ -36,7 +41,7 @@ vi.mock('../../entities/assignment/api/useTeamAssignments', () => ({
   }),
 }))
 vi.mock('../../features/submission/ui/SubmissionForm', () => ({
-  SubmissionForm: () => null,
+  SubmissionForm: () => <div>Форма отправки</div>,
 }))
 vi.mock('../../features/submission/ui/SubmissionHistory', () => ({
   SubmissionHistory: () => null,
@@ -74,6 +79,9 @@ it.each(['student', 'manager'])(
     const management = screen.queryByRole('link', { name: 'Открыть задание' })
     expect(management?.getAttribute('href')).toBe(
       userId === 'manager' ? '/projects/p/tasks/task' : undefined,
+    )
+    expect(Boolean(screen.queryByText('Форма отправки'))).toBe(
+      userId === 'student',
     )
   },
 )

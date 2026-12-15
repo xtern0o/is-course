@@ -31,17 +31,6 @@
   line-height: 1.6;
 }
 
-.headerActions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: var(--space-2);
-}
-
-.headerActions a {
-  flex: 0 0 auto;
-  text-decoration: none;
-}
-
 .resultsHeader {
   min-height: 2rem;
   display: flex;
@@ -266,14 +255,6 @@
 @media (max-width: 640px) {
   .header {
     display: grid;
-  }
-
-  .headerActions {
-    flex-wrap: wrap;
-  }
-
-  .headerActions a {
-    width: fit-content;
   }
 }
 

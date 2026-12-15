@@ -16,6 +16,7 @@ import { useAssignment } from '../../entities/assignment/api/useTeamAssignments'
 import type { AssignmentParameterValue } from '../../entities/assignment/model/assignment'
 import { AssignmentStatusBadge } from '../../entities/assignment/ui/AssignmentStatusBadge'
 import { useProject } from '../../entities/project/api/useProjectCatalog'
+import { useTeamMembers } from '../../entities/team/api/useProjectTeams'
 import { SubmissionForm } from '../../features/submission/ui/SubmissionForm'
 import { SubmissionHistory } from '../../features/submission/ui/SubmissionHistory'
 import { cn } from '../../shared/lib/cn'
@@ -94,6 +95,10 @@ function AssignmentWorkspace({ assignmentId }: { assignmentId: string }) {
     Boolean(assignment),
   )
   const project = projectQuery.data
+  const teamMembersQuery = useTeamMembers(
+    assignment?.team.id ?? '',
+    Boolean(assignment && currentUser),
+  )
 
   if (assignmentQuery.isPending || (assignment && projectQuery.isPending)) {
     return (
@@ -128,6 +133,8 @@ function AssignmentWorkspace({ assignmentId }: { assignmentId: string }) {
   const deadlinePassed = deadline !== null && deadline.getTime() < renderedAt
   const taskPath = `/projects/${project.id}/tasks/${assignment.task.id}`
   const projectActive = project.status === 'ACTIVE'
+  const isTeamMember =
+    teamMembersQuery.data?.some(({ id }) => id === currentUser?.id) ?? false
 
   return (
     <div className={styles.page}>
@@ -229,15 +236,17 @@ function AssignmentWorkspace({ assignmentId }: { assignmentId: string }) {
           assignmentId={assignment.id}
           discussionOnly={tab === 'discussion'}
         />
-        <div hidden={tab !== 'work'}>
-          <SubmissionForm
-            assignmentId={assignment.id}
-            teamSubmission={assignment.task.executionMode === 'TEAM'}
-            available={projectActive}
-            deadlinePassed={deadlinePassed}
-            status={assignment.status}
-          />
-        </div>
+        {isTeamMember && (
+          <div hidden={tab !== 'work'}>
+            <SubmissionForm
+              assignmentId={assignment.id}
+              teamSubmission={assignment.task.executionMode === 'TEAM'}
+              available={projectActive}
+              deadlinePassed={deadlinePassed}
+              status={assignment.status}
+            />
+          </div>
+        )}
       </div>
     </div>
   )

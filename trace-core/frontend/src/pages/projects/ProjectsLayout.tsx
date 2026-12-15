@@ -1,5 +1,7 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { SectionTabs } from '../../components/navigation/SectionTabs'
+import { Button } from '../../components/ui/Button'
 import styles from './ProjectsLayout.module.css'
 
 const projectSections = [
@@ -27,11 +29,19 @@ export function ProjectsLayout() {
   return (
     <div className={styles.layout}>
       {activeSection && (
-        <SectionTabs
-          activeId={activeSection.id}
-          ariaLabel="Разделы проектов"
-          items={projectSections}
-        />
+        <div className={styles.navigation}>
+          <SectionTabs
+            activeId={activeSection.id}
+            ariaLabel="Разделы проектов"
+            items={projectSections}
+          />
+          <Button asChild variant="primary">
+            <Link to="/projects/new">
+              <Plus size={16} />
+              Создать проект
+            </Link>
+          </Button>
+        </div>
       )}
 
       <div className={styles.contentTransition} key={pathname}>

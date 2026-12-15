@@ -4,6 +4,22 @@
   gap: var(--space-8);
 }
 
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.navigation nav {
+  min-width: 0;
+  flex: 1;
+}
+
+.navigation > a {
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
 .contentTransition {
   animation: content-enter 180ms ease-out both;
 }
@@ -23,6 +39,15 @@
 @media (max-width: 680px) {
   .layout {
     gap: var(--space-6);
+  }
+
+  .navigation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .navigation > a {
+    width: fit-content;
   }
 }
 
