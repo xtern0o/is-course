@@ -4,6 +4,7 @@ import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResp
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
+import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.enums.TaskExecutionMode
 import org.example.backendv2.entity.toResponse
@@ -128,7 +129,7 @@ class SubmissionTransactionService(
         )
 
         val submissions = if (canViewAllAttempts(assignment, ssoSubject)) {
-            submissionAttemptRepository.findAllByAssignmentIdOrderByAttemptNumberDesc(
+            submissionAttemptRepository.findAllByAssignmentIdOrderBySubmittedAtDesc(
                 assignmentId = assignmentId,
                 pageable = pageable,
             )
@@ -207,6 +208,7 @@ class SubmissionTransactionService(
             .findPendingReview(
                 ssoSubject = ssoSubject,
                 captainRole = TeamMemberRole.CAPTAIN,
+                projectStatus = ProjectStatus.ACTIVE,
                 projectId = projectId,
                 projectFilterDisabled = projectId == null,
                 teamId = teamId,

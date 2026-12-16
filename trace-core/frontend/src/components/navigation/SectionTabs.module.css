@@ -16,11 +16,11 @@
   position: relative;
   flex: 0 0 auto;
   padding: var(--space-3) var(--space-4);
-  color: var(--color-text-muted);
+  color: var(--color-link);
   background: transparent;
   border: 0;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-weight: 550;
   text-decoration: none;
   cursor: pointer;
@@ -56,14 +56,15 @@
 }
 
 .activeTab {
-  color: var(--color-text-strong);
+  color: var(--color-link);
+  font-weight: 700;
 }
 
 .indicator {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 2px;
+  height: 3px;
   opacity: 0;
   background: var(--color-primary);
   pointer-events: none;

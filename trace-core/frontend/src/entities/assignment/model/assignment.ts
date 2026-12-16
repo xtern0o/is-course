@@ -25,6 +25,7 @@ export interface Assignment {
   id: string
   team: TeamSummary
   task: TaskSummary
+  instructions?: string | null
   status: AssignmentStatus
   completion: AssignmentCompletion | null
   parameterValues: AssignmentParameterValue[]

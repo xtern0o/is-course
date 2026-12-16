@@ -66,6 +66,7 @@ fun Assignment.toResponse(
     effectiveStatus: AssignmentStatus = status,
     effectiveCompletedAt: Instant? = completedAt,
     completion: AssignmentCompletionResponse? = null,
+    instructions: String? = null,
 ): AssignmentResponse =
     AssignmentResponse(
         id = requireNotNull(id),
@@ -78,4 +79,5 @@ fun Assignment.toResponse(
         ),
         assignedAt = requireNotNull(assignedAt),
         completedAt = effectiveCompletedAt,
+        instructions = instructions,
     )

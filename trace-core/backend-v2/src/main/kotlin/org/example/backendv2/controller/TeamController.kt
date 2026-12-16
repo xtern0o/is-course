@@ -75,6 +75,16 @@ class TeamController(
     ): Slice<TeamSummaryResponse> = teamService.getCurrentUserTeams(jwt, pageable)
 
     /**
+     * Получить команды проектов текущего пользователя
+     */
+    @GetMapping("/me/managed")
+    fun getManagedTeams(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PageableDefault(size = 20)
+        pageable: Pageable,
+    ): Slice<TeamSummaryResponse> = teamService.getManagedTeams(jwt, pageable)
+
+    /**
      * Получить участников команды
      */
     @GetMapping("/{teamId}/members")

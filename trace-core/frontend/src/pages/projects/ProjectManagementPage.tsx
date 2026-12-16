@@ -3,7 +3,6 @@ import {
   AlertCircle,
   Archive,
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Check,
   Circle,
@@ -198,10 +197,6 @@ function ProjectManagementContent({
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to={`/projects/${project.id}`}>
-        <ArrowLeft size={15} />К проекту
-      </Link>
-
       <header className={styles.pageHeader}>
         <div>
           <h1>Управление проектом</h1>

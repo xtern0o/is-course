@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   FileText,
   LoaderCircle,
@@ -170,10 +169,6 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to="/task-templates">
-        <ArrowLeft size={15} />К шаблонам
-      </Link>
-
       <header className={styles.pageHeader}>
         <div>
           <h1>{pageTitle}</h1>
@@ -331,10 +326,6 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
 function TaskTemplateView({ template }: { template: TaskTemplate }) {
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to="/task-templates">
-        <ArrowLeft size={15} />К шаблонам
-      </Link>
-
       <header className={styles.viewerHero}>
         <span className={styles.modeBadge}>Шаблон задания</span>
         <h1>{template.title}</h1>

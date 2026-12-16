@@ -83,19 +83,27 @@ export function ReviewsPage() {
       />
 
       <div className={styles.tabContent} key={tab}>
-        {tab === 'pending' ? <PendingReviews /> : <ReviewHistory />}
+        {tab === 'pending' ? (
+          <PendingReviews
+            key={searchParams.get('submission')}
+            requestedId={searchParams.get('submission')}
+          />
+        ) : (
+          <ReviewHistory />
+        )}
       </div>
     </div>
   )
 }
 
-function PendingReviews() {
+function PendingReviews({ requestedId }: { requestedId: string | null }) {
   const queryClient = useQueryClient()
   const currentUserQuery = useCurrentUser()
   const pendingQuery = usePendingReviews()
   const items = pendingQuery.data?.pages.flatMap(({ content }) => content) ?? []
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected = items.find(({ id }) => id === selectedId) ?? items[0]
+  const [selectedId, setSelectedId] = useState<string | null>(requestedId)
+  const selected =
+    selectedId === null ? items[0] : items.find(({ id }) => id === selectedId)
   const submissionQuery = useQuery({
     queryKey: ['submissions', 'detail', selected?.id],
     queryFn: () => getSubmission(selected!.id),
@@ -129,6 +137,8 @@ function PendingReviews() {
         queryClient.invalidateQueries({ queryKey: ['assignments'] }),
         queryClient.invalidateQueries({ queryKey: ['submissions'] }),
       ])
+      setDecision('ACCEPTED')
+      setComment('')
       setSelectedId(null)
     },
   })
@@ -213,7 +223,12 @@ function PendingReviews() {
       </section>
 
       <section className={styles.reviewDetail}>
-        {submissionQuery.isPending || !selected ? (
+        {!selected ? (
+          <EmptyState
+            title="Выберите работу из очереди"
+            description="Выбранная попытка больше не отображается в списке"
+          />
+        ) : submissionQuery.isPending ? (
           <LoadingState label="Открываем попытку" compact />
         ) : submissionQuery.isError || !submissionQuery.data ? (
           <EmptyState
@@ -244,7 +259,10 @@ function PendingReviews() {
                     styles.acceptOption,
                     decision === 'ACCEPTED' && styles.selectedDecision,
                   )}
-                  onClick={() => setDecision('ACCEPTED')}
+                  onClick={() => {
+                    setSelectedId(selected.id)
+                    setDecision('ACCEPTED')
+                  }}
                   type="button"
                 >
                   <CheckCircle2 size={18} />
@@ -259,7 +277,10 @@ function PendingReviews() {
                     styles.revisionOption,
                     decision === 'REVISION_REQUIRED' && styles.selectedDecision,
                   )}
-                  onClick={() => setDecision('REVISION_REQUIRED')}
+                  onClick={() => {
+                    setSelectedId(selected.id)
+                    setDecision('REVISION_REQUIRED')
+                  }}
                   type="button"
                 >
                   <RotateCcw size={18} />
@@ -279,7 +300,10 @@ function PendingReviews() {
                 </span>
                 <textarea
                   maxLength={10_000}
-                  onChange={(event) => setComment(event.target.value)}
+                  onChange={(event) => {
+                    setSelectedId(selected.id)
+                    setComment(event.target.value)
+                  }}
                   placeholder={
                     decision === 'REVISION_REQUIRED'
                       ? 'Объясните, что нужно исправить'
@@ -428,7 +452,7 @@ function SubmissionDetail({
 
       <Link
         className={styles.openAssignment}
-        to={`/assignments/${item.assignmentId}`}
+        to={`/assignments/${item.assignmentId}?submission=${item.id}`}
       >
         Открыть задание и обсуждение
       </Link>
@@ -500,7 +524,7 @@ function ReviewHistory() {
               <Link
                 className={styles.historyItem}
                 key={review.id}
-                to={`/assignments/${review.assignmentId}`}
+                to={`/assignments/${review.assignmentId}?submission=${review.submissionId}`}
               >
                 <span
                   className={cn(

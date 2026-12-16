@@ -6,7 +6,7 @@ import {
   UserRound,
   UsersRound,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '../../../shared/lib/cn'
 import type { AssignmentSummary } from '../model/assignment'
@@ -24,14 +24,26 @@ export function AssignmentSummaryRow({
 }: {
   assignment: AssignmentSummary
 }) {
-  const [renderedAt] = useState(() => Date.now())
-  const deadline = assignment.deadlineAt
-    ? new Date(assignment.deadlineAt)
-    : null
-  const overdue =
-    deadline !== null &&
-    deadline.getTime() < renderedAt &&
-    assignment.status !== 'COMPLETED'
+  const [now, setNow] = useState(() => Date.now())
+  const parsedDeadline = assignment.deadlineAt
+    ? Date.parse(assignment.deadlineAt)
+    : NaN
+  const deadlineAt = Number.isFinite(parsedDeadline) ? parsedDeadline : null
+  const finished = assignment.status === 'COMPLETED'
+
+  useEffect(() => {
+    if (deadlineAt === null || finished || deadlineAt <= now) return
+
+    const remaining = deadlineAt - Date.now()
+    // Browsers limit the duration of a timer to a signed 32-bit integer.
+    const timer = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.min(Math.max(1, remaining), 2_147_483_647),
+    )
+    return () => window.clearTimeout(timer)
+  }, [deadlineAt, finished, now])
+
+  const overdue = deadlineAt !== null && deadlineAt <= now && !finished
 
   return (
     <Link className={styles.row} to={`/assignments/${assignment.id}`}>
@@ -59,8 +71,8 @@ export function AssignmentSummaryRow({
 
       <span className={cn(styles.deadline, overdue && styles.overdue)}>
         <CalendarClock size={15} aria-hidden="true" />
-        {deadline
-          ? `${overdue ? 'Просрочено' : 'До'} ${deadlineFormatter.format(deadline)}`
+        {deadlineAt !== null
+          ? `${overdue ? 'Просрочено' : 'До'} ${deadlineFormatter.format(deadlineAt)}`
           : 'Без срока'}
       </span>
 

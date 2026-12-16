@@ -4,7 +4,6 @@ import {
   Code2,
   FolderOpen,
   LoaderCircle,
-  Plus,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -68,16 +67,6 @@ export function CurrentUserProjectsPage({
           <h1>{content.title}</h1>
           <p>{content.description}</p>
         </div>
-        {scope === 'managed' && (
-          <div className={styles.headerActions}>
-            <Button asChild variant="primary">
-              <Link to="/projects/new">
-                <Plus size={16} />
-                Создать проект
-              </Link>
-            </Button>
-          </div>
-        )}
       </header>
 
       <div className={styles.resultsHeader}>

@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   CalendarDays,
   FolderKanban,
@@ -227,13 +226,6 @@ export function TeamPage() {
 
   return (
     <div className={styles.page}>
-      <Link
-        className={styles.backLink}
-        to={`/projects/${team.projectId}/teams`}
-      >
-        <ArrowLeft size={15} />К командам
-      </Link>
-
       <header className={styles.hero}>
         <div className={styles.heroTop}>
           <div className={styles.heroMeta}>

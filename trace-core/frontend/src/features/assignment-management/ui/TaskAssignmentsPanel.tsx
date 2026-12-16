@@ -12,6 +12,7 @@ import {
 import { useMemo, useState, type FormEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import {
+  getTaskAssignments,
   revokeAssignment,
   upsertAssignment,
   type UpsertAssignmentPayload,
@@ -74,13 +75,30 @@ export function TaskAssignmentsPanel({
       teamId: string
       payload: UpsertAssignmentPayload
     }) => upsertAssignment(teamId, taskId, payload),
-    onSuccess: (assignment) => {
-      void queryClient.invalidateQueries({
-        queryKey: assignmentKeys.task(taskId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: assignmentKeys.team(assignment.team.id),
-      })
+    onSuccess: async (assignment) => {
+      const taskKey = assignmentKeys.task(taskId)
+      await queryClient.cancelQueries({ queryKey: taskKey })
+      queryClient.setQueryData<Awaited<ReturnType<typeof getTaskAssignments>>>(
+        taskKey,
+        (current) => {
+          if (!current) return current
+          const exists = current.content.some(({ id }) => id === assignment.id)
+          return {
+            ...current,
+            content: exists
+              ? current.content.map((item) =>
+                  item.id === assignment.id ? assignment : item,
+                )
+              : [assignment, ...current.content],
+          }
+        },
+      )
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: taskKey }),
+        queryClient.invalidateQueries({
+          queryKey: assignmentKeys.team(assignment.team.id),
+        }),
+      ])
     },
   })
 
@@ -95,7 +113,9 @@ export function TaskAssignmentsPanel({
     assignmentsQuery.isPending ||
     templateQuery.isPending
   const failed =
-    teamsQuery.isError || assignmentsQuery.isError || templateQuery.isError
+    teamsQuery.isLoadingError ||
+    assignmentsQuery.isLoadingError ||
+    templateQuery.isLoadingError
 
   return (
     <section className={styles.panel}>
@@ -197,7 +217,7 @@ export function TaskAssignmentsPanel({
                 }
               }}
               onSubmit={(payload) =>
-                upsertMutation.mutate({ teamId: selectedTeam.id, payload })
+                upsertMutation.mutateAsync({ teamId: selectedTeam.id, payload })
               }
             />
           )}
@@ -221,26 +241,26 @@ function AssignmentEditor({
   parameters: TaskParameter[]
   editable: boolean
   pending: boolean
-  onSubmit: (payload: UpsertAssignmentPayload) => void
+  onSubmit: (payload: UpsertAssignmentPayload) => Promise<Assignment>
   onRevoke: () => void
 }) {
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      parameters.map((parameter) => [
-        parameter.id,
-        assignment?.parameterValues.find(
-          ({ parameter: assignedParameter }) =>
-            assignedParameter.id === parameter.id,
-        )?.value ??
-          parameter.defaultValue ??
-          '',
-      ]),
-    ),
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const savedValues = Object.fromEntries(
+    parameters.map((parameter) => [
+      parameter.id,
+      assignment?.parameterValues.find(
+        ({ parameter: assignedParameter }) =>
+          assignedParameter.id === parameter.id,
+      )?.value ??
+        parameter.defaultValue ??
+        '',
+    ]),
   )
   const [validationError, setValidationError] = useState<string>()
   const [confirmingRevoke, setConfirmingRevoke] = useState(false)
   const locked = Boolean(assignment && assignment.status !== 'ASSIGNED')
   const canEdit = editable && !locked
+  const values = locked ? savedValues : { ...savedValues, ...draft }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -255,12 +275,16 @@ function AssignmentEditor({
     }
 
     setValidationError(undefined)
-    onSubmit({
+    void onSubmit({
       parameterValues: parameters.flatMap((parameter) => {
         const value = values[parameter.id]?.trim()
         return value ? [{ parameterId: parameter.id, value }] : []
       }),
-    })
+    }).then(
+      () => setDraft({}),
+      // Общий обработчик мутаций покажет ошибку, черновик остаётся в форме.
+      () => {},
+    )
   }
 
   return (
@@ -321,10 +345,15 @@ function AssignmentEditor({
                 parameter={parameter}
                 value={values[parameter.id] ?? ''}
                 onChange={(value) => {
-                  setValues((current) => ({
-                    ...current,
-                    [parameter.id]: value,
-                  }))
+                  setDraft((current) => {
+                    const next = { ...current }
+                    if (value === savedValues[parameter.id]) {
+                      delete next[parameter.id]
+                    } else {
+                      next[parameter.id] = value
+                    }
+                    return next
+                  })
                   setValidationError(undefined)
                 }}
               />

@@ -5,21 +5,6 @@
   animation: page-enter 180ms ease-out both;
 }
 
-.backLink {
-  width: fit-content;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  font-weight: 550;
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--color-primary);
-}
-
 .header {
   display: flex;
   align-items: flex-start;
@@ -197,6 +182,8 @@
   color: var(--color-text-muted);
   font-size: 0.875rem;
   line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }

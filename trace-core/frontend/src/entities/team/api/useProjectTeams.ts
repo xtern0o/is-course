@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   getCurrentUserTeams,
+  getManagedTeams,
   getProjectTeams,
   getTeam,
   getTeamMembers,
@@ -12,6 +13,7 @@ const TEAM_PREVIEW_SIZE = 3
 export const teamKeys = {
   all: ['teams'] as const,
   currentUser: () => [...teamKeys.all, 'current-user'] as const,
+  managed: () => [...teamKeys.all, 'managed'] as const,
   project: (projectId: string) =>
     [...teamKeys.all, 'project', projectId] as const,
   projectPreview: (projectId: string) =>
@@ -20,13 +22,25 @@ export const teamKeys = {
   members: (teamId: string) => [...teamKeys.detail(teamId), 'members'] as const,
 }
 
-export function useCurrentUserTeams() {
+export function useCurrentUserTeams(enabled = true) {
   return useInfiniteQuery({
     queryKey: teamKeys.currentUser(),
     queryFn: ({ pageParam }) => getCurrentUserTeams(pageParam, TEAM_PAGE_SIZE),
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.last ? undefined : lastPage.number + 1,
+    enabled,
+  })
+}
+
+export function useManagedTeams(enabled = true) {
+  return useInfiniteQuery({
+    queryKey: teamKeys.managed(),
+    queryFn: ({ pageParam }) => getManagedTeams(pageParam, TEAM_PAGE_SIZE),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) =>
+      lastPage.last ? undefined : lastPage.number + 1,
+    enabled,
   })
 }
 

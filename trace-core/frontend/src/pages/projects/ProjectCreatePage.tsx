@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, LoaderCircle } from 'lucide-react'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import {
   createProject,
@@ -70,10 +70,6 @@ export function ProjectCreatePage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to="/projects/managed">
-        <ArrowLeft size={15} />К моим проектам
-      </Link>
-
       <header className={styles.pageHeader}>
         <div>
           <h1>Новый проект</h1>

@@ -4,21 +4,6 @@
   gap: var(--space-6);
 }
 
-.backLink {
-  width: fit-content;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  font-weight: 550;
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--color-primary);
-}
-
 .hero {
   padding: var(--space-8);
   background: var(--color-surface);
@@ -63,6 +48,8 @@
   margin: var(--space-5) 0 0;
   color: var(--color-text-muted);
   line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .editPanel {
@@ -235,12 +222,15 @@
 }
 
 .announcementPreview p {
+  display: -webkit-box;
   overflow: hidden;
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.875rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 
 .announcementPreviewMeta {

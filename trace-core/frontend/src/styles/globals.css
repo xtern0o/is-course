@@ -8,14 +8,14 @@ html {
   min-width: 20rem;
   background: var(--color-background);
   font-family:
-    Inter,
+    'Inter Variable',
     ui-sans-serif,
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  font-size: 17px;
+  font-size: 16px;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -64,4 +64,14 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+html {
+  scroll-padding-top: var(--topbar-height);
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
 }

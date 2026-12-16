@@ -1,5 +1,6 @@
 package org.example.backendv2.controller.advice
 
+import org.example.backendv2.exception.RateLimitExceededException
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataAccessException
 import org.springframework.dao.DataIntegrityViolationException
@@ -148,6 +149,15 @@ class GlobalExceptionHandler {
             exception.message ?: "неверные данные",
         )
     }
+
+    @ExceptionHandler(RateLimitExceededException::class)
+    fun handleRateLimitExceeded(
+        exception: RateLimitExceededException,
+    ): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.TOO_MANY_REQUESTS,
+            exception.message ?: "слишком много запросов",
+        )
 
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleDataIntegrityViolationException(): ProblemDetail =

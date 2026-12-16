@@ -15,4 +15,5 @@ data class AssignmentResponse(
     val parameterValues: List<AssignmentParameterValueResponse>,
     val assignedAt: Instant,
     val completedAt: Instant?,
+    val instructions: String?,
 )

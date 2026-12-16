@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ArrowLeft,
   LoaderCircle,
   Plus,
   RefreshCw,
@@ -123,10 +122,6 @@ export function ProjectTeamsPage() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.backLink} to={`/projects/${project.id}`}>
-        <ArrowLeft size={15} />К проекту
-      </Link>
-
       <header className={styles.header}>
         <div>
           <h1>Команды</h1>

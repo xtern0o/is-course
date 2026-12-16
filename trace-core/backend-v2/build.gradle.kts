@@ -24,7 +24,11 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+
+    // rate limit
+    implementation("com.bucket4j:bucket4j_jdk17-core:8.22.0")
 
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 

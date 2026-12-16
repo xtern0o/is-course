@@ -49,4 +49,22 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         @Param("projectId") projectId: UUID,
         pageable: Pageable,
     ): Slice<TeamSummaryProjection>
+
+    @Query(
+        """
+        select
+            team.id as id,
+            team.project.id as projectId,
+            team.name as name,
+            team.description as description,
+            team.recruitmentOpen as recruitmentOpen
+        from Team team
+        where team.project.manager.ssoSubject = :ssoSubject
+        order by team.createdAt desc
+        """,
+    )
+    fun findManagedSummariesByUserSsoSubject(
+        @Param("ssoSubject") ssoSubject: String,
+        pageable: Pageable,
+    ): Slice<TeamSummaryProjection>
 }

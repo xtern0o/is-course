@@ -147,6 +147,7 @@ class AssignmentService(
             effectiveStatus = view.status,
             effectiveCompletedAt = view.completedAt,
             completion = view.completion,
+            instructions = assignment.task.instructions,
         )
     }
 

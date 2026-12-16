@@ -47,7 +47,7 @@ export function BreadcrumbTrail({ items }: { items: BreadcrumbTrailItem[] }) {
           const current = index === items.length - 1
 
           return (
-            <li key={item.href}>
+            <li key={item.href ?? 'current'}>
               {index > 0 && (
                 <span className={styles.separator} aria-hidden="true">
                   /
