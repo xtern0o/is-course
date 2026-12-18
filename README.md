@@ -12,6 +12,21 @@
 
 TRACE помогает организовать работу учебных и проектных команд в одном месте: собрать участников, распределить задания, принять результаты и сохранить историю работы.
 
+## Стек
+
+| часть системы | технологии |
+|---|---|
+| Backend | Kotlin, Spring Boot, Spring Web, Spring Data JPA, Actuator |
+| База данных | PostgreSQL, Liquibase |
+| Frontend | React, TypeScript, Vite, TanStack Query, React Router, React Hook Form, Zod, CSS Modules |
+| Security | Keycloak, OAuth 2.0, OpenID Connect, JWT, Spring Security Resource Server |
+| API и realtime | REST, OpenAPI / Swagger UI, Server-Sent Events |
+| Файлы | S3-совместимое хранилище, Spring Cloud AWS |
+| Инфраструктура | Docker Compose, Caddy, healthchecks |
+| Тестирование | JUnit, Gatling |
+
+## Основные возможности
+
 ### Структура проекта
 
 ```text
@@ -101,7 +116,9 @@ Review
 
 В командном режиме назначение завершается после принятия общего результата. В индивидуальном режиме результат должен быть принят у каждого участника.
 
-> TODO: добавить sequence-диаграмму отправки результата: frontend, backend, S3, postgres и компенсационное удаление файлов при ошибке.
+Sequence-диаграма работы распределенной saga-транзакции и ее компенсации при отправке файла в приложении к заданию. Скриншот прямо из [отчёта](./docs/is_course3.pdf)
+
+![saga sequence](img/image.png)
 
 ### Обсуждения и объявления
 
