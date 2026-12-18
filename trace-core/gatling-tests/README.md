@@ -1,8 +1,10 @@
 # TRACE Gatling tests
 
-## Happy path
+## Сценарии
 
-Сценарий проверяет основной бизнес-процесс:
+### Happy path
+
+`HappyPathSimulation` проверяет основной бизнес-процесс:
 
 1. авторизация и синхронизация двух пользователей
 2. создание проекта, команды, шаблона и задания
@@ -10,71 +12,28 @@
 4. подача и принятие заявки
 5. отправка результата с файлом
 6. принятие результата и проверка статуса назначения
-7. архивация и удаление созданного проекта
+7. архивация и удаление проекта
+8. удаление созданного шаблона
 
-Для теста нужен отдельный конфиденциальный клиент Keycloak с включённым Direct Access Grants и два пользователя с ролью `USER`.
+После успешного сценария проект, его связанные данные и тестовый шаблон удаляются. Тестовые пользователи остаются в Keycloak и backend.
+
+Запуск:
 
 ```bash
-cp .env.example .env
-# заполнить адреса, пароли и client secret
 ./gradlew gatlingRun --simulation org.example.trace.HappyPathSimulation
 ```
 
-Каждый запуск создаёт данные с уникальными названиями. Проект и связанные с ним
-данные удаляются в конце сценария, но созданный шаблон остаётся в базе.
+### Нагрузочный тест
 
-## Нагрузочный тест
+`LoadSimulation` проверяет основные операции чтения:
 
-`LoadSimulation` проверяет основные операции чтения по требованиям `NFR-01`:
+- каталог проектов
+- проекты текущего пользователя
+- текущие задания
 
-- 50 одновременно работающих пользователей
-- 20 запросов в секунду
-- продолжительность 5 минут
-- p95 не больше 5 секунд
-- не больше 1% неуспешных запросов
+По умолчанию используются 50 пользователей, нагрузка 20 запросов в секунду и длительность 5 минут. Сценарий не создаёт бизнес-данные, но при первом входе синхронизирует профили пользователей с backend.
 
-Сценарий запрашивает каталог проектов, проекты пользователя и его задания. Данные не изменяются.
-
-Нагрузочные пользователи создаются через Keycloak Admin API. Завайбкоженный скрипт может сам
-сгенерировать CSV со случайными паролями и создать пользователей из него. Это очень упрощает процесс :)
-
-Добавьте в `.env` данные администратора Keycloak:
-
-```env
-KEYCLOAK_ADMIN_REALM=master
-KEYCLOAK_ADMIN_CLIENT_ID=admin-cli
-KEYCLOAK_ADMIN_USERNAME=admin
-KEYCLOAK_ADMIN_PASSWORD=change-me
-```
-
-Для первого запуска:
-
-```bash
-python3 scripts/provision_load_users.py --generate 50
-```
-
-CSV будет создан в `src/gatling/resources/load-users.csv`. Он и `.env` не
-попадают в Git. При повторном запуске скрипт читает существующий CSV, обновляет
-пароли и проверяет роль `USER`:
-
-```bash
-python3 scripts/provision_load_users.py
-```
-
-При необходимости CSV можно создать или отредактировать вручную:
-
-```bash
-cp src/gatling/resources/load-users.csv.example \
-  src/gatling/resources/load-users.csv
-```
-
-```csv
-username,password
-gatling-user-01,password
-gatling-user-02,password
-```
-
-Отдельные пользователи нужны из-за ограничения в 100 запросов в минуту на один профиль. Количество строк должно быть не меньше `LOAD_USERS`.
+Подробные результаты последнего запуска находятся в [REPORT.md](./REPORT.md).
 
 Запуск:
 
@@ -82,4 +41,57 @@ gatling-user-02,password
 ./gradlew gatlingRun --simulation org.example.trace.LoadSimulation
 ```
 
-Параметры `LOAD_USERS`, `LOAD_RPS` и `LOAD_DURATION_SECONDS` можно изменить в `.env`. Перед запуском против production необходимо отдельно согласовать нагрузку.
+Перед запуском против production нагрузку нужно согласовать. Для контрольного прогона с небольшим запасом над требованием можно установить `LOAD_RPS=21`.
+
+## Настройка окружения
+
+```bash
+cp .env.example .env
+```
+
+| Переменная | Пример или значение по умолчанию | Назначение |
+|---|---|---|
+| `BASE_URL` | `https://trace-edu.ru` | адрес backend |
+| `KEYCLOAK_URL` | `https://auth.trace-edu.ru` | адрес Keycloak |
+| `KEYCLOAK_REALM` | `trace` | realm приложения |
+| `KEYCLOAK_CLIENT_ID` | `trace-load-test` | конфиденциальный клиент для тестов |
+| `KEYCLOAK_CLIENT_SECRET` | без значения | secret клиента |
+| `KEYCLOAK_ADMIN_REALM` | `master` | realm администратора |
+| `KEYCLOAK_ADMIN_CLIENT_ID` | `admin-cli` | клиент Admin API |
+| `KEYCLOAK_ADMIN_USERNAME` | без значения | логин администратора для provisioning |
+| `KEYCLOAK_ADMIN_PASSWORD` | без значения | пароль администратора для provisioning |
+| `KEYCLOAK_LOAD_ROLE` | `USER` | роль нагрузочных пользователей |
+| `MANAGER_USERNAME` | `gatling-manager` | управляющий для Happy Path |
+| `MANAGER_PASSWORD` | без значения | пароль управляющего |
+| `MEMBER_USERNAME` | `gatling-member` | участник для Happy Path |
+| `MEMBER_PASSWORD` | без значения | пароль участника |
+| `LOAD_USERS` | `50` | число одновременных пользователей |
+| `LOAD_RPS` | `20` | подаваемая нагрузка в запросах в секунду |
+| `LOAD_DURATION_SECONDS` | `300` | длительность основной нагрузки |
+
+`.env`, CSV с паролями и отчёты сборки не должны попадать в Git.
+
+## Нагрузочные пользователи
+
+Скрипт может создать CSV со случайными паролями и зарегистрировать пользователей через Keycloak Admin API:
+
+```bash
+python3 scripts/provision_load_users.py \
+  --generate 50 \
+  --batch-size 5 \
+  --batch-delay 8 \
+  --retries 3
+```
+
+Если CSV уже существует, `--generate` указывать не нужно:
+
+```bash
+python3 scripts/provision_load_users.py \
+  --batch-size 5 \
+  --batch-delay 8 \
+  --retries 3
+```
+
+Скрипт обновляет существующих пользователей, поэтому повторный запуск безопасен. CSV хранится в `src/gatling/resources/load-users.csv` и не попадает в Git. Число строк в нём должно быть не меньше `LOAD_USERS`.
+
+Тестовые пользователи автоматически не удаляются. Они нужны для повторных запусков и не содержат рабочих данных.

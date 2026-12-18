@@ -121,6 +121,21 @@ class TaskTemplateService(
         return template.toResponse(parameters)
     }
 
+    @Transactional
+    fun delete(
+        id: UUID,
+        jwt: Jwt,
+    ) {
+        val template = requireOwnedTemplate(
+            id = id,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        checkTemplateNotUsed(id)
+        taskParameterRepository.deleteAllByTemplateId(id)
+        taskTemplateRepository.delete(template)
+    }
+
     private fun requireOwnedTemplate(
         id: UUID,
         ssoSubject: String,

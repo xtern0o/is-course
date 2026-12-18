@@ -455,6 +455,57 @@
   text-align: center;
 }
 
+.dangerCard {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-background);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border));
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-card);
+}
+
+.dangerHeader {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.dangerHeader > svg {
+  margin-top: 0.1rem;
+  color: var(--color-danger);
+}
+
+.dangerHeader > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dangerHeader strong {
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+}
+
+.dangerHeader p,
+.dangerConfirmation p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.dangerConfirmation {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.dangerConfirmation > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 .state {
   min-height: 28rem;
   display: flex;
@@ -544,7 +595,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .saveCard {
+  .saveCard,
+  .dangerCard {
     grid-column: 1 / -1;
   }
 
@@ -573,7 +625,8 @@
     grid-template-columns: 1fr;
   }
 
-  .saveCard {
+  .saveCard,
+  .dangerCard {
     grid-column: auto;
   }
 

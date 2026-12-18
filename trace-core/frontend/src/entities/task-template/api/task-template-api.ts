@@ -58,3 +58,7 @@ export async function updateTaskTemplate(
   )
   return response.data
 }
+
+export async function deleteTaskTemplate(templateId: string) {
+  await httpClient.delete(`/api/task-templates/${templateId}`)
+}

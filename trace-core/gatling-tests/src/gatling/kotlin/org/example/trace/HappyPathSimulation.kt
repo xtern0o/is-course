@@ -307,6 +307,12 @@ class HappyPathSimulation : Simulation() {
                 .header("Authorization", bearer("managerToken"))
                 .check(status().shouldBe(204)),
         )
+        .exec(
+            http("Delete test task template")
+                .delete("/api/task-templates/#{templateId}")
+                .header("Authorization", bearer("managerToken"))
+                .check(status().shouldBe(204)),
+        )
 
     init {
         setUp(
