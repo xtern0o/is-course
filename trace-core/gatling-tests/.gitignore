@@ -1,4 +1,5 @@
 .env
+src/gatling/resources/load-users.csv
 .gradle/
 .idea/
 .kotlin/
@@ -39,3 +40,4 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+__pycache__/

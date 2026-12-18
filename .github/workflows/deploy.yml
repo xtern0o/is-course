@@ -1,0 +1,73 @@
+name: TRACE
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: TRACE CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Frontend tests
+        working-directory: trace-core/frontend
+        run: |
+          npm ci
+          npm test -- --run
+      - name: Verify production Dockerfiles on PR
+        if: github.event_name == 'pull_request'
+        working-directory: trace-core
+        run: |
+          docker build -f deploy/backend.Dockerfile .
+          docker build -f deploy/frontend.Dockerfile --build-arg TRACE_DOMAIN=trace-edu.ru --build-arg KEYCLOAK_DOMAIN=auth.trace-edu.ru .
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 35
+    concurrency:
+      group: trace-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build release
+        working-directory: trace-core
+        run: |
+          docker build -t "trace-ci-backend:$GITHUB_SHA" -f deploy/backend.Dockerfile .
+          docker build -t "trace-ci-frontend:$GITHUB_SHA" -f deploy/frontend.Dockerfile --build-arg TRACE_DOMAIN=trace-edu.ru --build-arg KEYCLOAK_DOMAIN=auth.trace-edu.ru .
+      - name: Deploy current main only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_KEY: ${{ secrets.TRACE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TRACE_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [[ "$latest" == "$GITHUB_SHA" ]] || { echo "Superseded by $latest"; exit 1; }
+          umask 077
+          keydir=$(mktemp -d)
+          trap 'rm -f "$keydir/key" "$keydir/hosts"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$keydir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$keydir/hosts"
+          unset SSH_KEY KNOWN_HOSTS GH_TOKEN
+          docker save "trace-ci-backend:$GITHUB_SHA" "trace-ci-frontend:$GITHUB_SHA" | gzip -1 |
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$keydir/hosts" -o ConnectTimeout=15 -o ServerAliveInterval=20 \
+              -i "$keydir/key" root@91.107.127.120 "deploy $GITHUB_SHA"

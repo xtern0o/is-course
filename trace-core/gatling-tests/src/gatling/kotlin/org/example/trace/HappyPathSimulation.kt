@@ -301,6 +301,18 @@ class HappyPathSimulation : Simulation() {
                     jsonPath("$.status").shouldBe("ARCHIVED"),
                 ),
         )
+        .exec(
+            http("Delete test project")
+                .delete("/api/projects/#{projectId}")
+                .header("Authorization", bearer("managerToken"))
+                .check(status().shouldBe(204)),
+        )
+        .exec(
+            http("Delete test task template")
+                .delete("/api/task-templates/#{templateId}")
+                .header("Authorization", bearer("managerToken"))
+                .check(status().shouldBe(204)),
+        )
 
     init {
         setUp(

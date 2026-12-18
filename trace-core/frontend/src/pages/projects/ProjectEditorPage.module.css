@@ -487,6 +487,55 @@
   margin-top: var(--space-4);
 }
 
+.dangerCard {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dangerHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.dangerHeader > svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: var(--color-danger);
+}
+
+.dangerHeader h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 630;
+}
+
+.dangerHeader p,
+.dangerConfirmation p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.dangerCard > button {
+  width: 100%;
+}
+
+.dangerConfirmation {
+  padding-top: var(--space-4);
+  border-top: 1px solid
+    color-mix(in srgb, var(--color-danger) 20%, var(--color-border));
+}
+
+.dangerConfirmation > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
 .pageState {
   min-height: 22rem;
   display: flex;

@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Save,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -14,6 +15,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import {
   createTaskTemplate,
+  deleteTaskTemplate,
   updateTaskTemplate,
   type TaskParameterPayload,
   type TaskTemplatePayload,
@@ -93,6 +95,7 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const currentUserQuery = useCurrentUser()
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false)
   const canEdit =
     !template || currentUserQuery.data?.id === template.createdBy.id
   const [parameters, setParameters] = useState<TaskParameterDraft[]>(
@@ -140,6 +143,28 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
       })
 
       if (!template) navigate(`/task-templates/${savedTemplate.id}`)
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: () => {
+      if (!template) throw new Error('Шаблон не загружен')
+      return deleteTaskTemplate(template.id)
+    },
+    onSuccess: () => {
+      if (!template) return
+
+      queryClient.removeQueries({
+        queryKey: taskTemplateKeys.detail(template.id),
+        exact: true,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: taskTemplateKeys.list('available'),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: taskTemplateKeys.list('mine'),
+      })
+      navigate('/task-templates?scope=mine', { replace: true })
     },
   })
 
@@ -317,9 +342,75 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
                   : 'Создать шаблон'}
             </Button>
           </section>
+
+          {template && (
+            <DeleteTemplatePanel
+              confirming={confirmingDeletion}
+              pending={deleteMutation.isPending}
+              onCancel={() => setConfirmingDeletion(false)}
+              onConfirm={() => deleteMutation.mutate()}
+              onSelect={() => setConfirmingDeletion(true)}
+            />
+          )}
         </aside>
       </form>
     </div>
+  )
+}
+
+function DeleteTemplatePanel({
+  confirming,
+  pending,
+  onSelect,
+  onCancel,
+  onConfirm,
+}: {
+  confirming: boolean
+  pending: boolean
+  onSelect: () => void
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <section className={styles.dangerCard}>
+      <div className={styles.dangerHeader}>
+        <Trash2 size={17} />
+        <div>
+          <strong>Удаление шаблона</strong>
+          <p>Доступно, пока по шаблону не создано ни одного задания</p>
+        </div>
+      </div>
+
+      {confirming ? (
+        <div className={styles.dangerConfirmation}>
+          <p>Шаблон и его параметры будут удалены без возможности восстановления.</p>
+          <div>
+            <Button
+              disabled={pending}
+              onClick={onCancel}
+              size="small"
+              type="button"
+            >
+              Отмена
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={onConfirm}
+              size="small"
+              type="button"
+              variant="danger"
+            >
+              {pending ? 'Удаляем...' : 'Удалить'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button onClick={onSelect} type="button" variant="danger">
+          <Trash2 size={16} />
+          Удалить шаблон
+        </Button>
+      )}
+    </section>
   )
 }
 
