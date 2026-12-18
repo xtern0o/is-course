@@ -13,7 +13,9 @@ import org.example.backendv2.repository.ProjectMilestoneRepository
 import org.example.backendv2.repository.ProjectRepository
 import org.example.backendv2.repository.projection.toResponse
 import org.example.backendv2.service.jwt.JwtService
+import org.example.backendv2.service.storage.StorageService
 import org.example.backendv2.service.user.UserService
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
@@ -30,6 +32,8 @@ class ProjectService(
     private val milestoneRepository: ProjectMilestoneRepository,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val deletionTransactionService: ProjectDeletionTransactionService,
+    private val storageService: StorageService,
 ) {
     @Transactional
     fun create(
@@ -202,6 +206,29 @@ class ProjectService(
         return project.toResponse()
     }
 
+    /**
+     * Удалить архивированный проект вместе со связанными данными
+     */
+    fun delete(id: UUID, jwt: Jwt) {
+        val objectKeys = deletionTransactionService.delete(
+            id = id,
+            ssoSubject = jwtService.getSubject(jwt),
+        )
+
+        objectKeys.forEach { objectKey ->
+            runCatching {
+                storageService.delete(objectKey)
+            }.onFailure { exception ->
+                logger.error(
+                    "Не удалось удалить вложение {} удалённого проекта {}",
+                    objectKey,
+                    id,
+                    exception,
+                )
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     fun requireById(id: UUID): Project =
         projectRepository.findDetailedById(id)
@@ -242,5 +269,9 @@ class ProjectService(
                 "операция доступна только управляющему проектом",
             )
         }
+    }
+
+    private companion object {
+        val logger = LoggerFactory.getLogger(ProjectService::class.java)
     }
 }

@@ -1,4 +1,5 @@
 .env
+src/gatling/resources/load-users.csv
 .gradle/
 .idea/
 .kotlin/

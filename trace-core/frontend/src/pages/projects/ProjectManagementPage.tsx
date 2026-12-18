@@ -16,13 +16,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import {
   activateProject,
   archiveProject,
   completeProject,
   createProjectMilestone,
+  deleteProject,
   deleteProjectMilestone,
   reorderProjectMilestones,
   replaceProjectMilestones,
@@ -95,6 +96,7 @@ function ProjectManagementContent({
   progressPending: boolean
   queryClient: ReturnType<typeof useQueryClient>
 }) {
+  const navigate = useNavigate()
   const [draftMilestones, setDraftMilestones] = useState<
     ProjectMilestonePayload[]
   >(
@@ -107,6 +109,7 @@ function ProjectManagementContent({
   const [milestoneError, setMilestoneError] = useState('')
   const [confirmingAction, setConfirmingAction] =
     useState<LifecycleAction | null>(null)
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false)
   const [savedSection, setSavedSection] = useState<string | null>(null)
   const {
     register,
@@ -161,6 +164,22 @@ function ProjectManagementContent({
         queryKey: projectKeys.currentUser('managed'),
       })
       setConfirmingAction(null)
+    },
+  })
+
+  const deleteProjectMutation = useMutation({
+    mutationFn: () => deleteProject(project.id),
+    onSuccess: () => {
+      queryClient.removeQueries({
+        queryKey: projectKeys.detail(project.id),
+        exact: true,
+      })
+      queryClient.removeQueries({
+        queryKey: projectKeys.progress(project.id),
+        exact: true,
+      })
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all })
+      navigate('/projects/managed', { replace: true })
     },
   })
 
@@ -331,9 +350,77 @@ function ProjectManagementContent({
             onConfirm={performLifecycleAction}
             onSelect={setConfirmingAction}
           />
+          {project.status === 'ARCHIVED' && (
+            <DeleteProjectPanel
+              confirming={confirmingDeletion}
+              pending={deleteProjectMutation.isPending}
+              onCancel={() => setConfirmingDeletion(false)}
+              onConfirm={() => deleteProjectMutation.mutate()}
+              onSelect={() => setConfirmingDeletion(true)}
+            />
+          )}
         </aside>
       </div>
     </div>
+  )
+}
+
+function DeleteProjectPanel({
+  confirming,
+  pending,
+  onSelect,
+  onCancel,
+  onConfirm,
+}: {
+  confirming: boolean
+  pending: boolean
+  onSelect: () => void
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <section className={`${styles.card} ${styles.dangerCard}`}>
+      <div className={styles.dangerHeader}>
+        <Trash2 size={18} />
+        <div>
+          <h2>Удаление проекта</h2>
+          <p>Это действие нельзя отменить</p>
+        </div>
+      </div>
+
+      {confirming ? (
+        <div className={styles.dangerConfirmation}>
+          <p>
+            Команды, задания, заявки и история работы будут удалены. Пользователи
+            и шаблоны заданий сохранятся.
+          </p>
+          <div>
+            <Button
+              disabled={pending}
+              onClick={onCancel}
+              size="small"
+              type="button"
+            >
+              Отмена
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={onConfirm}
+              size="small"
+              type="button"
+              variant="danger"
+            >
+              {pending ? 'Удаляем...' : 'Удалить навсегда'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button onClick={onSelect} type="button" variant="danger">
+          <Trash2 size={16} />
+          Удалить проект
+        </Button>
+      )}
+    </section>
   )
 }
 

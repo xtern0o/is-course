@@ -17,7 +17,42 @@
 ```bash
 cp .env.example .env
 # заполнить адреса, пароли и client secret
-./gradlew gatlingRun-org.example.trace.HappyPathSimulation
+./gradlew gatlingRun --simulation org.example.trace.HappyPathSimulation
 ```
 
 Каждый запуск создаёт данные с уникальными названиями. Проект архивируется в конце сценария, но созданный шаблон остаётся в базе.
+
+## Нагрузочный тест
+
+`LoadSimulation` проверяет основные операции чтения по требованиям `NFR-01`:
+
+- 50 одновременно работающих пользователей
+- 20 запросов в секунду
+- продолжительность 5 минут
+- p95 не больше 5 секунд
+- не больше 1% неуспешных запросов
+
+Сценарий запрашивает каталог проектов, проекты пользователя и его задания. Данные не изменяются.
+
+Создайте 50 отдельных пользователей с ролью `USER` и заполните файл:
+
+```bash
+cp src/gatling/resources/load-users.csv.example \
+  src/gatling/resources/load-users.csv
+```
+
+```csv
+username,password
+gatling-user-01,password
+gatling-user-02,password
+```
+
+Отдельные пользователи нужны из-за ограничения в 100 запросов в минуту на один профиль. Количество строк должно быть не меньше `LOAD_USERS`.
+
+Запуск:
+
+```bash
+./gradlew gatlingRun --simulation org.example.trace.LoadSimulation
+```
+
+Параметры `LOAD_USERS`, `LOAD_RPS` и `LOAD_DURATION_SECONDS` можно изменить в `.env`. Перед запуском против production необходимо отдельно согласовать нагрузку.

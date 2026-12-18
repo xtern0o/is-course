@@ -120,6 +120,10 @@ export const completeProject = (projectId: string) =>
 export const archiveProject = (projectId: string) =>
   changeProjectStatus(projectId, 'archive')
 
+export async function deleteProject(projectId: string) {
+  await httpClient.delete(`/api/projects/${projectId}`)
+}
+
 export async function replaceProjectMilestones(
   projectId: string,
   milestones: ProjectMilestonePayload[],
