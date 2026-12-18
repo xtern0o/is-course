@@ -74,12 +74,14 @@ class LoadSimulation : Simulation() {
                     jsonPath("$.refresh_token").saveAs("refreshToken"),
                 ),
         )
+        .exitHereIfFailed()
         .exec(
             http("Synchronize user")
                 .get("/api/users/me")
                 .header("Authorization", "Bearer #{accessToken}")
                 .check(status().shouldBe(200)),
         )
+        .exitHereIfFailed()
         .during(mainDuration).on(keyOperations)
         .exec(
             http("Refresh access token")
@@ -95,6 +97,7 @@ class LoadSimulation : Simulation() {
                     jsonPath("$.refresh_token").saveAs("refreshToken"),
                 ),
         )
+        .exitHereIfFailed()
         .during(refreshTail).on(keyOperations)
 
     init {
