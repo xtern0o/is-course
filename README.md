@@ -153,6 +153,7 @@ Review
 
 - [Backend](./trace-core/backend-v2/README.md)
 - [Развёртывание на сервере](./trace-core/deploy/README.md)
+- [Интеграционное и нагрузочное тестирование](./trace-core/gatling-tests/README.md)
 
 ### Переменные окружения
 
