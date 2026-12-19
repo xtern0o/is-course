@@ -46,6 +46,7 @@ import {
   type ProjectStatus,
 } from '../../entities/project/model/project'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import { MilestoneSequenceEditor } from './MilestoneSequenceEditor'
 import styles from './ProjectEditorPage.module.css'
 
@@ -59,8 +60,9 @@ export function ProjectManagementPage() {
   const progressQuery = useProjectProgress(projectId, projectQuery.isSuccess)
   const project = projectQuery.data
   const progress = progressQuery.data
-  const isOwner = Boolean(
-    project && currentUserQuery.data?.id === project.manager.id,
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
   )
 
   if (
@@ -71,12 +73,13 @@ export function ProjectManagementPage() {
     return <ManagementLoading />
   }
 
-  if (!project || !isOwner) {
+  if (!project || !canManage) {
     return <ManagementUnavailable />
   }
 
   return (
     <ProjectManagementContent
+      canDelete={canManage}
       progress={progress}
       progressPending={progressQuery.isPending}
       project={project}
@@ -87,11 +90,13 @@ export function ProjectManagementPage() {
 
 function ProjectManagementContent({
   project,
+  canDelete,
   progress,
   progressPending,
   queryClient,
 }: {
   project: Project
+  canDelete: boolean
   progress?: ProjectProgress
   progressPending: boolean
   queryClient: ReturnType<typeof useQueryClient>
@@ -350,7 +355,7 @@ function ProjectManagementContent({
             onConfirm={performLifecycleAction}
             onSelect={setConfirmingAction}
           />
-          {project.status === 'ARCHIVED' && (
+          {canDelete && project.status === 'ARCHIVED' && (
             <DeleteProjectPanel
               confirming={confirmingDeletion}
               pending={deleteProjectMutation.isPending}
@@ -391,8 +396,8 @@ function DeleteProjectPanel({
       {confirming ? (
         <div className={styles.dangerConfirmation}>
           <p>
-            Команды, задания, заявки и история работы будут удалены. Пользователи
-            и шаблоны заданий сохранятся.
+            Команды, задания, заявки и история работы будут удалены.
+            Пользователи и шаблоны заданий сохранятся.
           </p>
           <div>
             <Button

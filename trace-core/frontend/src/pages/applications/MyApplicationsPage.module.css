@@ -83,6 +83,12 @@
   font-size: 0.8125rem;
 }
 
+.applicationActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .state,
 .skeleton {
   min-height: 18rem;
@@ -127,5 +133,10 @@
   .application header {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .applicationActions {
+    width: 100%;
+    justify-content: space-between;
   }
 }

@@ -80,6 +80,19 @@
   margin-left: auto;
 }
 
+.headerActions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.headerActions time {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
 .editAction {
   display: inline-flex;
   align-items: center;
@@ -232,9 +245,15 @@
     flex-wrap: wrap;
   }
 
-  .bubble time {
+  .headerActions {
     width: 100%;
+    flex-wrap: wrap;
     margin-left: 0;
+  }
+
+  .headerActions time {
+    width: auto;
+    margin-left: auto;
   }
 
   .composer footer > span {

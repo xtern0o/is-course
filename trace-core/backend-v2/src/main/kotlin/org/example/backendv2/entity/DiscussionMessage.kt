@@ -1,6 +1,7 @@
 package org.example.backendv2.entity
 
 import jakarta.persistence.Column
+import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
@@ -11,6 +12,7 @@ import jakarta.persistence.Table
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -48,6 +50,9 @@ class DiscussionMessage(
     @field:Column(nullable = false, columnDefinition = "text")
     var content: String,
 
+    @field:Embedded
+    var moderation: ContentModeration = ContentModeration(),
+
     @field:CreationTimestamp
     @field:Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,
@@ -60,6 +65,9 @@ fun DiscussionMessage.toResponse(): DiscussionMessageResponse =
         author = author.toSummaryResponse(),
         submissionId = submission?.id,
         reviewId = review?.id,
-        content = content,
+        content = content.takeUnless {
+            moderation.status == ContentModerationStatus.BLOCKED
+        },
         createdAt = requireNotNull(createdAt),
+        moderation = moderation.toResponse(),
     )

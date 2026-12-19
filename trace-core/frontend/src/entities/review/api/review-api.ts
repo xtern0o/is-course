@@ -1,4 +1,5 @@
 import { httpClient } from '../../../shared/api/http-client'
+import type { UpdateContentModerationPayload } from '../../moderation/model/content-moderation'
 import type { SliceResponse } from '../../../shared/api/slice'
 import type {
   PendingReviewSubmission,
@@ -50,6 +51,17 @@ export async function getCurrentUserReviews(
     },
   )
 
+  return response.data
+}
+
+export async function updateReviewModeration(
+  id: string,
+  payload: UpdateContentModerationPayload,
+) {
+  const response = await httpClient.put<Review>(
+    `/api/reviews/${id}/moderation`,
+    payload,
+  )
   return response.data
 }
 

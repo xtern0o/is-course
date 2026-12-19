@@ -3,9 +3,11 @@ package org.example.backendv2.service.discussion_message
 import org.example.backendv2.dto.discussion_message.request.CreateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.request.UpdateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.entity.DiscussionMessage
 import org.example.backendv2.entity.Review
 import org.example.backendv2.entity.SubmissionAttempt
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.DiscussionMessageRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
@@ -82,7 +84,7 @@ class DiscussionService(
         (submission ?: review?.submission)?.let {
             submissionTransactionService.checkSubmissionVisible(
                 submission = it,
-                ssoSubject = ssoSubject,
+                jwt = jwt,
             )
         }
 
@@ -112,11 +114,11 @@ class DiscussionService(
                 "сообщение с id=$id не найдено",
             )
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = message.assignment.team,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
-        checkScopedMessageVisible(message, jwtService.getSubject(jwt))
+        checkScopedMessageVisible(message, jwt)
 
         return message.toResponse()
     }
@@ -138,7 +140,7 @@ class DiscussionService(
             team = message.assignment.team,
             ssoSubject = ssoSubject,
         )
-        checkScopedMessageVisible(message, ssoSubject)
+        checkScopedMessageVisible(message, jwt)
         projectService.checkActive(message.assignment.team.project)
 
         if (message.author.ssoSubject != ssoSubject) {
@@ -147,7 +149,35 @@ class DiscussionService(
             )
         }
 
+        check(
+            message.moderation.status != ContentModerationStatus.BLOCKED,
+        ) {
+            "заблокированное сообщение нельзя изменить"
+        }
+
         message.content = request.content.trim()
+
+        publishDiscussionChanged(message)
+        return message.toResponse()
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    fun updateModeration(
+        id: UUID,
+        request: UpdateContentModerationRequest,
+        jwt: Jwt,
+    ): DiscussionMessageResponse {
+        val message = discussionMessageRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "сообщение с id=$id не найдено",
+            )
+
+        message.moderation.update(
+            blocked = request.blocked,
+            reason = request.reason,
+            moderator = userService.requireCurrentUser(jwt),
+        )
 
         publishDiscussionChanged(message)
         return message.toResponse()
@@ -162,15 +192,15 @@ class DiscussionService(
     ): Slice<DiscussionMessageResponse> {
         val assignment = assignmentService.requireById(assignmentId)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         val messages = if (
             submissionTransactionService.canViewAllAttempts(
                 assignment = assignment,
-                ssoSubject = jwtService.getSubject(jwt),
+                jwt = jwt,
             )
         ) {
             discussionMessageRepository.findAllByAssignmentIdOrderByCreatedAtDesc(
@@ -227,12 +257,12 @@ class DiscussionService(
 
     private fun checkScopedMessageVisible(
         message: DiscussionMessage,
-        ssoSubject: String,
+        jwt: Jwt,
     ) {
         (message.submission ?: message.review?.submission)?.let {
             submissionTransactionService.checkSubmissionVisible(
                 submission = it,
-                ssoSubject = ssoSubject,
+                jwt = jwt,
             )
         }
     }

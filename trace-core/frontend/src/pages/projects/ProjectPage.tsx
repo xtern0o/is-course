@@ -45,6 +45,7 @@ import type { TeamSummary } from '../../entities/team/model/team'
 import { TeamRow } from '../../entities/team/ui/TeamRow'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
 import {
+  canManageOwnedResource,
   getUserInitials,
 } from '../../entities/user/model/user'
 import { cn } from '../../shared/lib/cn'
@@ -77,15 +78,19 @@ export function ProjectPage() {
     currentUserQuery.data &&
     project.manager.id === currentUserQuery.data.id,
   )
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const pendingApplicationsQuery = usePendingProjectApplications(
     projectId,
-    isManager,
+    canManage,
   )
   const pendingApplicationCount =
     pendingApplicationsQuery.data?.content.length ?? 0
   const tasksQuery = useProjectTasks(
     projectId,
-    relatedQueriesEnabled && isManager,
+    relatedQueriesEnabled && canManage,
   )
   const completionMutation = useMutation({
     mutationFn: ({
@@ -133,6 +138,7 @@ export function ProjectPage() {
     <div className={styles.page}>
       <ProjectHeader
         project={project}
+        canManage={canManage}
         isManager={isManager}
         pendingApplicationCount={pendingApplicationCount}
         pendingApplicationCountComplete={
@@ -146,7 +152,7 @@ export function ProjectPage() {
         <Link to={`/projects/${project.id}/teams`}>Команды</Link>
         <Link
           to={
-            isManager
+            canManage
               ? `/projects/${project.id}/tasks`
               : `/assignments?project=${project.id}`
           }
@@ -176,7 +182,7 @@ export function ProjectPage() {
 
       <ProjectMilestonesSection
         canManage={
-          isManager &&
+          canManage &&
           (project.status === 'DRAFT' || project.status === 'ACTIVE')
         }
         progress={progress}
@@ -211,9 +217,9 @@ export function ProjectPage() {
             tasks &&
             (tasks.length > 3 || (tasksQuery.data && !tasksQuery.data.last)),
           )}
-          isManager={isManager}
-          pending={isManager && tasksQuery.isPending}
-          failed={isManager && tasksQuery.isError}
+          isManager={canManage}
+          pending={canManage && tasksQuery.isPending}
+          failed={canManage && tasksQuery.isError}
           onRetry={() => void tasksQuery.refetch()}
         />
       </div>
@@ -223,11 +229,13 @@ export function ProjectPage() {
 
 function ProjectHeader({
   project,
+  canManage,
   isManager,
   pendingApplicationCount,
   pendingApplicationCountComplete,
 }: {
   project: Project
+  canManage: boolean
   isManager: boolean
   pendingApplicationCount: number
   pendingApplicationCountComplete: boolean
@@ -253,8 +261,11 @@ function ProjectHeader({
           {isManager && (
             <span className={styles.managerBadge}>Вы управляете</span>
           )}
+          {!isManager && canManage && (
+            <span className={styles.managerBadge}>Администрирование</span>
+          )}
         </div>
-        {isManager && (
+        {canManage && (
           <div className={styles.heroActions}>
             <Button
               asChild

@@ -1,9 +1,12 @@
 package org.example.backendv2.service.submission
 
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResponse
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
+import org.example.backendv2.entity.User
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.enums.TaskExecutionMode
@@ -13,6 +16,8 @@ import org.example.backendv2.repository.SubmissionAttachmentRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
+import org.example.backendv2.service.access.AccessPolicy
+import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.realtime.RealtimeEventPublisher
 import org.example.backendv2.service.realtime.RealtimeEventType
@@ -22,6 +27,7 @@ import org.example.backendv2.service.team.TeamService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.example.backendv2.repository.projection.toResponse
@@ -35,6 +41,8 @@ class SubmissionTransactionService(
     private val teamMemberRepository: TeamMemberRepository,
     private val projectService: ProjectService,
     private val teamService: TeamService,
+    private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
     private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @Transactional(readOnly = true)
@@ -93,7 +101,7 @@ class SubmissionTransactionService(
     @Transactional(readOnly = true)
     fun getById(
         id: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
     ): SubmissionResponse {
         val submission = submissionAttemptRepository.findById(id)
             .orElseThrow {
@@ -104,7 +112,7 @@ class SubmissionTransactionService(
 
         checkSubmissionVisible(
             submission = submission,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
         val attachments = submissionAttachmentRepository.findAllBySubmissionIdOrderByUploadedAtAsc(id)
@@ -118,17 +126,18 @@ class SubmissionTransactionService(
     @Transactional(readOnly = true)
     fun getHistory(
         assignmentId: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
         pageable: Pageable,
     ): Slice<SubmissionResponse> {
+        val ssoSubject = jwtService.getSubject(jwt)
         val assignment = requireAssignment(assignmentId)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
-        val submissions = if (canViewAllAttempts(assignment, ssoSubject)) {
+        val submissions = if (canViewAllAttempts(assignment, jwt)) {
             submissionAttemptRepository.findAllByAssignmentIdOrderBySubmittedAtDesc(
                 assignmentId = assignmentId,
                 pageable = pageable,
@@ -171,10 +180,34 @@ class SubmissionTransactionService(
         }
     }
 
+    @Transactional
+    fun updateModeration(
+        id: UUID,
+        request: UpdateContentModerationRequest,
+        moderator: User,
+    ): SubmissionResponse {
+        val submission = submissionAttemptRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "попытка сдачи с id=$id не найдена",
+            )
+
+        submission.moderation.update(
+            blocked = request.blocked,
+            reason = request.reason,
+            moderator = moderator,
+        )
+
+        val attachments = submissionAttachmentRepository
+            .findAllBySubmissionIdOrderByUploadedAtAsc(id)
+
+        publishSubmissionChanged(submission.assignment, id)
+        return submission.toResponse(attachments)
+    }
+
     @Transactional(readOnly = true)
     fun getAttachmentForDownload(
         attachmentId: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
     ): AttachmentDownloadInfo {
         val attachment = submissionAttachmentRepository
             .findById(attachmentId)
@@ -186,8 +219,17 @@ class SubmissionTransactionService(
 
         checkSubmissionVisible(
             submission = attachment.submission,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
+
+        if (
+            attachment.submission.moderation.status ==
+            ContentModerationStatus.BLOCKED
+        ) {
+            throw AccessDeniedException(
+                "вложения заблокированной попытки недоступны",
+            )
+        }
 
         return AttachmentDownloadInfo(
             objectKey = attachment.objectKey,
@@ -209,6 +251,7 @@ class SubmissionTransactionService(
                 ssoSubject = ssoSubject,
                 captainRole = TeamMemberRole.CAPTAIN,
                 projectStatus = ProjectStatus.ACTIVE,
+                visibleModerationStatus = ContentModerationStatus.VISIBLE,
                 projectId = projectId,
                 projectFilterDisabled = projectId == null,
                 teamId = teamId,
@@ -246,16 +289,18 @@ class SubmissionTransactionService(
 
     fun checkSubmissionVisible(
         submission: org.example.backendv2.entity.SubmissionAttempt,
-        ssoSubject: String,
+        jwt: Jwt,
     ) {
         val assignment = submission.assignment
+        val ssoSubject = jwtService.getSubject(jwt)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
         if (
+            !accessPolicy.isAdmin(jwt) &&
             assignment.task.executionMode == TaskExecutionMode.INDIVIDUAL &&
             submission.submittedBy.ssoSubject != ssoSubject &&
             !canReviewTeam(assignment, ssoSubject)
@@ -268,10 +313,11 @@ class SubmissionTransactionService(
 
     fun canViewAllAttempts(
         assignment: Assignment,
-        ssoSubject: String,
+        jwt: Jwt,
     ): Boolean =
-        assignment.task.executionMode == TaskExecutionMode.TEAM ||
-                canReviewTeam(assignment, ssoSubject)
+        accessPolicy.isAdmin(jwt) ||
+                assignment.task.executionMode == TaskExecutionMode.TEAM ||
+                canReviewTeam(assignment, jwtService.getSubject(jwt))
 
     private fun canReviewTeam(
         assignment: Assignment,

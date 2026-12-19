@@ -12,6 +12,7 @@ import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ProjectMilestoneRepository
 import org.example.backendv2.repository.ProjectRepository
 import org.example.backendv2.repository.projection.toResponse
+import org.example.backendv2.service.access.AccessPolicy
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.storage.StorageService
 import org.example.backendv2.service.user.UserService
@@ -32,6 +33,7 @@ class ProjectService(
     private val milestoneRepository: ProjectMilestoneRepository,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
     private val deletionTransactionService: ProjectDeletionTransactionService,
     private val storageService: StorageService,
 ) {
@@ -76,7 +78,7 @@ class ProjectService(
 
         if (
             project.status == ProjectStatus.DRAFT &&
-            project.manager.ssoSubject != jwtService.getSubject(jwt)
+            !accessPolicy.canActFor(project.manager.ssoSubject, jwt)
         ) {
             throw AccessDeniedException(
                 "черновик доступен только управляющему проекта",
@@ -136,7 +138,7 @@ class ProjectService(
     fun update(id: UUID, jwt: Jwt, request: UpdateProjectRequest): ProjectResponse {
         val project = requireManagedProject(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         checkEditable(project)
@@ -155,7 +157,7 @@ class ProjectService(
     fun activate(id: UUID, jwt: Jwt): ProjectResponse {
         val project = requireManagedProject(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         check(project.status == ProjectStatus.DRAFT || project.status == ProjectStatus.ARCHIVED) {
@@ -175,7 +177,7 @@ class ProjectService(
     fun complete(id: UUID, jwt: Jwt): ProjectResponse {
         val project = requireManagedProject(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         check(project.status == ProjectStatus.ACTIVE) {
@@ -195,7 +197,7 @@ class ProjectService(
     fun archive(id: UUID, jwt: Jwt): ProjectResponse {
         val project = requireManagedProject(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         check(project.status != ProjectStatus.ARCHIVED) {
@@ -212,7 +214,7 @@ class ProjectService(
     fun delete(id: UUID, jwt: Jwt) {
         val objectKeys = deletionTransactionService.delete(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         objectKeys.forEach { objectKey ->
@@ -237,13 +239,14 @@ class ProjectService(
             )
 
     @Transactional(readOnly = true)
-    fun requireManagedProject(id: UUID, ssoSubject: String): Project =
-        projectRepository.findByIdAndManagerSsoSubject(
-            id = id,
-            ssoSubject = ssoSubject,
-        ) ?: throw AccessDeniedException(
-            "проект не найден или пользователь не является его управляющим",
-        )
+    fun requireManagedProject(id: UUID, jwt: Jwt): Project =
+        requireById(id).also { project ->
+            accessPolicy.checkCanActFor(
+                ownerSsoSubject = project.manager.ssoSubject,
+                jwt = jwt,
+                message = "операция доступна только управляющему проектом или администратору",
+            )
+        }
 
     fun checkEditable(project: Project) {
         check(
@@ -262,13 +265,13 @@ class ProjectService(
 
     fun checkManaged(
         project: Project,
-        ssoSubject: String,
+        jwt: Jwt,
     ) {
-        if (project.manager.ssoSubject != ssoSubject) {
-            throw AccessDeniedException(
-                "операция доступна только управляющему проектом",
-            )
-        }
+        accessPolicy.checkCanActFor(
+            ownerSsoSubject = project.manager.ssoSubject,
+            jwt = jwt,
+            message = "операция доступна только управляющему проектом или администратору",
+        )
     }
 
     private companion object {

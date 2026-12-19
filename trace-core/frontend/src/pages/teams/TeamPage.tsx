@@ -6,15 +6,17 @@ import {
   FolderKanban,
   ListTodo,
   LoaderCircle,
+  LogOut,
   Megaphone,
   Pencil,
   RefreshCw,
+  Trash2,
   UserPlus,
   UsersRound,
   X,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { useTeamAnnouncements } from '../../entities/announcement/api/useTeamAnnouncements'
 import { useTeamAssignments } from '../../entities/assignment/api/useTeamAssignments'
@@ -27,6 +29,8 @@ import {
   usePendingTeamApplications,
 } from '../../entities/team-application/api/useCurrentUserApplications'
 import {
+  deleteTeam,
+  leaveTeam,
   setTeamRecruitment,
   updateTeam,
   type UpsertTeamPayload,
@@ -38,6 +42,7 @@ import {
 } from '../../entities/team/api/useProjectTeams'
 import { TeamRecruitmentBadge } from '../../entities/team/ui/TeamRecruitmentBadge'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import { TeamAnnouncementsPanel } from '../../features/announcement/ui/TeamAnnouncementsPanel'
 import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import { TeamApplicationPanel } from '../../features/team-application/ui/TeamApplicationPanel'
@@ -75,11 +80,14 @@ export function TeamBreadcrumb() {
 export function TeamPage() {
   const { projectId = '', teamId = '' } = useParams()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const requestedActiveTab = isTeamTab(requestedTab) ? requestedTab : 'overview'
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
   const [teamPreview, setTeamPreview] = useState<UpsertTeamPayload>()
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const editing = editingTeamId === teamId
   const teamQuery = useTeam(teamId)
   const projectQuery = useProject(projectId)
@@ -89,14 +97,18 @@ export function TeamPage() {
   const project = projectQuery.data
   const members = membersQuery.data
   const isManager = currentUserQuery.data?.id === project?.manager.id
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const currentMembership = members?.find(
     ({ id }) => id === currentUserQuery.data?.id,
   )
   const isMember = Boolean(currentMembership)
   const isCaptain = currentMembership?.membershipRole === 'CAPTAIN'
-  const canViewAssignments = isManager || isMember
-  const canViewAnnouncements = isManager || isMember
-  const canManageApplications = isManager || isCaptain
+  const canViewAssignments = canManage || isMember
+  const canViewAnnouncements = canManage || isMember
+  const canManageApplications = canManage || isCaptain
   const activeTab =
     (requestedActiveTab === 'applications' && !canManageApplications) ||
     (requestedActiveTab === 'assignments' && !canViewAssignments) ||
@@ -107,11 +119,13 @@ export function TeamPage() {
     teamId,
     teamQuery.isSuccess &&
       ((activeTab === 'assignments' && canViewAssignments) ||
-        (activeTab === 'announcements' && canViewAnnouncements)),
+        (activeTab === 'announcements' && canViewAnnouncements) ||
+        (editing && canManage)),
   )
   const assignments = assignmentsQuery.data?.pages.flatMap(
     ({ content }) => content,
   )
+  const hasAssignments = Boolean(assignments?.length)
   const announcementsQuery = useTeamAnnouncements(
     teamId,
     teamQuery.isSuccess && canViewAnnouncements,
@@ -128,7 +142,7 @@ export function TeamPage() {
     pendingApplicationsQuery.data?.content.length ?? 0
   const editable = project?.status === 'DRAFT' || project?.status === 'ACTIVE'
   const applicationsQuery = useCurrentUserApplications(
-    Boolean(currentUserQuery.data) && !isManager && !isMember,
+    Boolean(currentUserQuery.data) && !canManage && !isMember,
   )
   const latestApplication = applicationsQuery.data?.content.find(
     ({ team: applicationTeam }) => applicationTeam.id === teamId,
@@ -190,6 +204,36 @@ export function TeamPage() {
     },
   })
 
+  const leaveMutation = useMutation({
+    mutationFn: () => leaveTeam(teamId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.currentUser(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.members(teamId),
+      })
+      navigate('/projects/' + projectId + '/teams')
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteTeam(teamId),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: teamKeys.detail(teamId) })
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.project(projectId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.currentUser(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.managed(),
+      })
+      navigate('/projects/' + projectId + '/teams', { replace: true })
+    },
+  })
+
   const saveTeam = (payload: UpsertTeamPayload) => {
     updateMutation.mutate(payload)
   }
@@ -235,52 +279,89 @@ export function TeamPage() {
               Создана {dateFormatter.format(new Date(team.createdAt))}
             </span>
           </div>
-          {isManager && editable && (
-            <Button
-              onClick={() => {
-                if (editing) {
-                  setEditingTeamId(null)
-                  setTeamPreview(undefined)
-                } else {
-                  setEditingTeamId(teamId)
-                  setTeamPreview({
-                    name: team.name,
-                    description: team.description,
-                  })
-                }
-              }}
-              variant="secondary"
-            >
-              {editing ? <X size={16} /> : <Pencil size={16} />}
-              {editing ? 'Закрыть' : 'Редактировать'}
-            </Button>
-          )}
+          <div className={styles.heroActions}>
+            {isMember && editable && (
+              <Button
+                disabled={leaveMutation.isPending}
+                onClick={() => {
+                  if (!confirmLeave) {
+                    setConfirmLeave(true)
+                    return
+                  }
+                  leaveMutation.mutate()
+                }}
+                variant={confirmLeave ? 'danger' : 'secondary'}
+              >
+                <LogOut size={16} />
+                {leaveMutation.isPending
+                  ? 'Выходим'
+                  : confirmLeave
+                    ? 'Подтвердить выход'
+                    : 'Выйти из команды'}
+              </Button>
+            )}
+            {canManage && editable && (
+              <Button
+                onClick={() => {
+                  if (editing) {
+                    setEditingTeamId(null)
+                    setTeamPreview(undefined)
+                    setConfirmDelete(false)
+                  } else {
+                    setEditingTeamId(teamId)
+                    setTeamPreview({
+                      name: team.name,
+                      description: team.description,
+                    })
+                  }
+                }}
+                variant="secondary"
+              >
+                {editing ? <X size={16} /> : <Pencil size={16} />}
+                {editing ? 'Закрыть' : 'Редактировать'}
+              </Button>
+            )}
+          </div>
         </div>
         <h1>{displayedName}</h1>
         <p>{displayedDescription}</p>
       </header>
 
       {editing && (
-        <section className={styles.editPanel}>
-          <div className={styles.editHeading}>
-            <span>Основная информация</span>
-            <p>Изменения увидят все участники проекта</p>
-          </div>
-          <TeamEditorForm
-            initialValues={{
-              name: team.name,
-              description: team.description,
-            }}
-            pending={updateMutation.isPending}
-            submitLabel="Сохранить изменения"
-            onCancel={() => {
-              setEditingTeamId(null)
-              setTeamPreview(undefined)
-            }}
-            onChange={setTeamPreview}
-            onSubmit={saveTeam}
+        <div className={styles.managementPanel}>
+          <section className={styles.editPanel}>
+            <div className={styles.editHeading}>
+              <span>Основная информация</span>
+              <p>Изменения увидят все участники проекта</p>
+            </div>
+            <TeamEditorForm
+              initialValues={{
+                name: team.name,
+                description: team.description,
+              }}
+              pending={updateMutation.isPending}
+              submitLabel="Сохранить изменения"
+              onCancel={() => {
+                setEditingTeamId(null)
+                setTeamPreview(undefined)
+                setConfirmDelete(false)
+              }}
+              onChange={setTeamPreview}
+              onSubmit={saveTeam}
+            />
+          </section>
+
+          <DeleteTeamPanel
+            checking={assignmentsQuery.isPending}
+            confirming={confirmDelete}
+            deleting={deleteMutation.isPending}
+            failed={assignmentsQuery.isError}
+            hasAssignments={hasAssignments}
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={() => deleteMutation.mutate()}
+            onSelect={() => setConfirmDelete(true)}
           />
-        </section>
+        </div>
       )}
 
       <nav className={styles.tabs} aria-label="Разделы команды">
@@ -351,7 +432,7 @@ export function TeamPage() {
               </Link>
             )}
             <TeamOverview
-              canManage={isManager && editable}
+              canManage={canManage && editable}
               memberCount={members?.length}
               membersPending={membersQuery.isPending}
               projectId={project.id}
@@ -360,7 +441,7 @@ export function TeamPage() {
               recruitmentPending={recruitmentMutation.isPending}
               onRecruitmentChange={changeRecruitment}
             />
-            {!isManager && !isMember && (
+            {!canManage && !isMember && (
               <TeamApplicationPanel
                 application={latestApplication}
                 enabled={project.status === 'ACTIVE' && team.recruitmentOpen}
@@ -374,9 +455,11 @@ export function TeamPage() {
 
         {activeTab === 'members' && (
           <TeamMembersPanel
+            canKick={canManage || isCaptain}
+            currentUserId={currentUserQuery.data?.id}
             editable={editable}
             failed={membersQuery.isError}
-            manager={isManager}
+            manager={canManage}
             members={members}
             pending={membersQuery.isPending}
             projectId={project.id}
@@ -414,10 +497,92 @@ export function TeamPage() {
         )}
 
         {activeTab === 'applications' && canManageApplications && (
-          <IncomingApplicationsPanel scope={{ type: 'team', id: team.id }} />
+          <IncomingApplicationsPanel
+            readOnly={!isManager && !isCaptain}
+            scope={{ type: 'team', id: team.id }}
+          />
         )}
       </main>
     </div>
+  )
+}
+
+function DeleteTeamPanel({
+  checking,
+  confirming,
+  deleting,
+  failed,
+  hasAssignments,
+  onCancel,
+  onConfirm,
+  onSelect,
+}: {
+  checking: boolean
+  confirming: boolean
+  deleting: boolean
+  failed: boolean
+  hasAssignments: boolean
+  onCancel: () => void
+  onConfirm: () => void
+  onSelect: () => void
+}) {
+  const blocked = checking || failed || hasAssignments
+
+  return (
+    <section className={styles.dangerPanel}>
+      <div className={styles.dangerHeading}>
+        <Trash2 size={18} />
+        <div>
+          <strong>Удаление команды</strong>
+          <p>
+            {checking
+              ? 'Проверяем, есть ли у команды назначения'
+              : failed
+                ? 'Не удалось проверить назначения. Обновите страницу и повторите попытку'
+                : hasAssignments
+                  ? 'Сначала отзовите все назначения этой команды'
+                  : 'Участники и заявки команды будут удалены без возможности восстановления'}
+          </p>
+        </div>
+      </div>
+
+      {confirming && !blocked ? (
+        <div className={styles.deleteConfirmation} role="alert">
+          <p>Удалить команду без возможности восстановления?</p>
+          <div>
+            <Button
+              disabled={deleting}
+              onClick={onCancel}
+              size="small"
+              variant="ghost"
+            >
+              Отмена
+            </Button>
+            <Button
+              disabled={deleting}
+              onClick={onConfirm}
+              size="small"
+              variant="danger"
+            >
+              {deleting && (
+                <LoaderCircle className={styles.spinner} size={14} />
+              )}
+              {deleting ? 'Удаляем' : 'Удалить команду'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          disabled={blocked}
+          onClick={onSelect}
+          size="small"
+          variant="danger"
+        >
+          <Trash2 size={15} />
+          Удалить команду
+        </Button>
+      )}
+    </section>
   )
 }
 

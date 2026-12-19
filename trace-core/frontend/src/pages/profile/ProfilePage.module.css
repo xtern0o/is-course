@@ -96,6 +96,9 @@
 }
 
 .role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-left: auto;
   padding: 0.375rem 0.625rem;
   color: var(--color-primary);
@@ -104,6 +107,16 @@
   border-radius: var(--radius-2);
   font-size: 0.8125rem;
   font-weight: 650;
+}
+
+.adminRole {
+  color: var(--color-text-strong);
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 16%,
+    var(--color-surface)
+  );
+  border-color: color-mix(in srgb, var(--color-primary) 42%, transparent);
 }
 
 .details {

@@ -2,6 +2,7 @@ package org.example.backendv2.repository
 
 import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.SubmissionAttempt
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
@@ -112,6 +113,7 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
       )
       and author.ssoSubject <> :ssoSubject
       and project.status = :projectStatus
+      and submission.moderation.status = :visibleModerationStatus
       and (
           :projectFilterDisabled = true
           or project.id = :projectId
@@ -131,6 +133,9 @@ interface SubmissionAttemptRepository : JpaRepository<SubmissionAttempt, UUID> {
 
         @Param("projectStatus")
         projectStatus: ProjectStatus,
+
+        @Param("visibleModerationStatus")
+        visibleModerationStatus: ContentModerationStatus,
 
         @Param("projectId")
         projectId: UUID?,

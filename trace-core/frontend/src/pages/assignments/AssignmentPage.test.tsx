@@ -52,7 +52,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it.each(['student', 'manager'])(
+it.each(['student', 'manager', 'admin'])(
   'показывает условие назначения для %s',
   (userId) => {
     state.userId = userId

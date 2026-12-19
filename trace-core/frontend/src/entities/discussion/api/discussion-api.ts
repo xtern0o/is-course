@@ -1,4 +1,5 @@
 import { httpClient } from '../../../shared/api/http-client'
+import type { UpdateContentModerationPayload } from '../../moderation/model/content-moderation'
 import type { SliceResponse } from '../../../shared/api/slice'
 import type {
   CreateDiscussionMessagePayload,
@@ -34,6 +35,17 @@ export async function createDiscussionMessage(
     payload,
   )
 
+  return response.data
+}
+
+export async function updateDiscussionModeration(
+  messageId: string,
+  payload: UpdateContentModerationPayload,
+) {
+  const response = await httpClient.put<DiscussionMessage>(
+    `/api/discussion-messages/${messageId}/moderation`,
+    payload,
+  )
   return response.data
 }
 

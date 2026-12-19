@@ -15,8 +15,8 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '../../../components/ui/Button'
 import {
   addTeamMember,
+  kickTeamMember,
   moveTeamMember,
-  removeTeamMember,
   setTeamMemberRole,
 } from '../../../entities/team/api/team-api'
 import {
@@ -30,7 +30,6 @@ import type {
 } from '../../../entities/team/model/team'
 import type { UserSummary } from '../../../entities/user/model/user'
 import { UserSummaryRow } from '../../../entities/user/ui/UserSummaryRow'
-import { cn } from '../../../shared/lib/cn'
 import styles from './TeamMembersPanel.module.css'
 
 interface TeamMembersPanelProps {
@@ -38,6 +37,8 @@ interface TeamMembersPanelProps {
   pending: boolean
   failed: boolean
   manager: boolean
+  canKick: boolean
+  currentUserId?: string
   editable: boolean
   teamId: string
   projectId: string
@@ -49,6 +50,8 @@ export function TeamMembersPanel({
   pending,
   failed,
   manager,
+  canKick,
+  currentUserId,
   editable,
   teamId,
   projectId,
@@ -57,7 +60,8 @@ export function TeamMembersPanel({
   const queryClient = useQueryClient()
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+  const [removingMember, setRemovingMember] = useState<TeamMember | null>(null)
+  const [removalReason, setRemovalReason] = useState('')
   const [roleDraft, setRoleDraft] = useState<{
     userId: string
     role: TeamMemberRole
@@ -86,10 +90,12 @@ export function TeamMembersPanel({
       void refreshMembers()
     },
   })
-  const removeMutation = useMutation({
-    mutationFn: (userId: string) => removeTeamMember(teamId, userId),
+  const kickMutation = useMutation({
+    mutationFn: ({ userId, reason }: { userId: string; reason: string }) =>
+      kickTeamMember(teamId, userId, reason),
     onSuccess: () => {
-      setConfirmRemove(null)
+      setRemovingMember(null)
+      setRemovalReason('')
       void refreshMembers()
     },
   })
@@ -116,14 +122,6 @@ export function TeamMembersPanel({
 
   const add = (user: UserSummary) => {
     addMutation.mutate(user.id)
-  }
-
-  const remove = (userId: string) => {
-    if (confirmRemove !== userId) {
-      setConfirmRemove(userId)
-      return
-    }
-    removeMutation.mutate(userId)
   }
 
   const move = () => {
@@ -237,6 +235,51 @@ export function TeamMembersPanel({
         </div>
       )}
 
+      {removingMember && (
+        <div className={styles.kickPanel}>
+          <div>
+            <strong>Исключить {removingMember.displayName}</strong>
+            <span>
+              Укажите причину. Она сохранится в истории действий команды
+            </span>
+          </div>
+          <textarea
+            autoFocus
+            maxLength={1000}
+            placeholder="Причина исключения"
+            rows={3}
+            value={removalReason}
+            onChange={(event) => setRemovalReason(event.target.value)}
+          />
+          <div className={styles.kickActions}>
+            <Button
+              onClick={() => {
+                setRemovingMember(null)
+                setRemovalReason('')
+              }}
+              size="small"
+              variant="ghost"
+            >
+              Отмена
+            </Button>
+            <Button
+              disabled={!removalReason.trim() || kickMutation.isPending}
+              onClick={() =>
+                kickMutation.mutate({
+                  userId: removingMember.id,
+                  reason: removalReason.trim(),
+                })
+              }
+              size="small"
+              variant="danger"
+            >
+              <Trash2 size={14} />
+              Исключить
+            </Button>
+          </div>
+        </div>
+      )}
+
       {pending && <RowsSkeleton />}
       {failed && (
         <State
@@ -260,82 +303,94 @@ export function TeamMembersPanel({
               roleDraft?.userId === member.id
                 ? roleDraft.role
                 : member.membershipRole
+            const canKickMember =
+              canKick &&
+              editable &&
+              member.id !== currentUserId &&
+              (manager || member.membershipRole !== 'CAPTAIN')
+            const hasActions =
+              (manager && editable) ||
+              canKickMember ||
+              member.membershipRole === 'CAPTAIN'
 
             return (
               <UserSummaryRow
                 key={member.id}
                 user={member}
                 actions={
-                  manager && editable ? (
+                  hasActions ? (
                     <>
-                      <span className={styles.roleControl}>
-                        <Crown size={14} aria-hidden="true" />
-                        <select
-                          aria-label={`Роль ${member.displayName} в команде`}
-                          value={selectedRole}
-                          onChange={(event) => {
-                            const role = event.target.value as TeamMemberRole
-                            setRoleDraft(
-                              role === member.membershipRole
-                                ? null
-                                : { userId: member.id, role },
-                            )
-                          }}
-                        >
-                          <option value="MEMBER">Участник</option>
-                          <option value="CAPTAIN">Капитан</option>
-                        </select>
-                      </span>
-                      {roleDraft?.userId === member.id && (
-                        <Button
-                          disabled={roleMutation.isPending}
-                          onClick={() => roleMutation.mutate(roleDraft)}
-                          size="small"
-                          variant="primary"
-                        >
-                          <Check size={14} />
-                          Подтвердить
-                        </Button>
+                      {manager && editable && (
+                        <>
+                          <span className={styles.roleControl}>
+                            <Crown size={14} aria-hidden="true" />
+                            <select
+                              aria-label={`Роль ${member.displayName} в команде`}
+                              value={selectedRole}
+                              onChange={(event) => {
+                                const role = event.target
+                                  .value as TeamMemberRole
+                                setRoleDraft(
+                                  role === member.membershipRole
+                                    ? null
+                                    : { userId: member.id, role },
+                                )
+                              }}
+                            >
+                              <option value="MEMBER">Участник</option>
+                              <option value="CAPTAIN">Капитан</option>
+                            </select>
+                          </span>
+                          {roleDraft?.userId === member.id && (
+                            <Button
+                              disabled={roleMutation.isPending}
+                              onClick={() => roleMutation.mutate(roleDraft)}
+                              size="small"
+                              variant="primary"
+                            >
+                              <Check size={14} />
+                              Подтвердить
+                            </Button>
+                          )}
+                          <Button
+                            aria-label={`Переместить ${member.displayName}`}
+                            onClick={() => {
+                              setMovingMember(member)
+                              setTargetTeamId('')
+                            }}
+                            size="icon"
+                            title="Переместить"
+                            variant="ghost"
+                          >
+                            <MoveRight size={15} />
+                          </Button>
+                        </>
                       )}
-                      <Button
-                        aria-label={`Переместить ${member.displayName}`}
-                        onClick={() => {
-                          setMovingMember(member)
-                          setTargetTeamId('')
-                        }}
-                        size="icon"
-                        title="Переместить"
-                        variant="ghost"
-                      >
-                        <MoveRight size={15} />
-                      </Button>
-                      <Button
-                        aria-label={`Удалить ${member.displayName}`}
-                        className={cn(
-                          styles.removeButton,
-                          confirmRemove === member.id && styles.confirmRemove,
+                      {canKick &&
+                        editable &&
+                        member.id !== currentUserId &&
+                        (manager || member.membershipRole !== 'CAPTAIN') && (
+                          <Button
+                            aria-label={`Исключить ${member.displayName}`}
+                            className={styles.removeButton}
+                            onClick={() => {
+                              setRemovingMember(member)
+                              setRemovalReason('')
+                            }}
+                            size="icon"
+                            title="Исключить из команды"
+                            variant="ghost"
+                          >
+                            <Trash2 size={15} />
+                          </Button>
                         )}
-                        disabled={removeMutation.isPending}
-                        onClick={() => remove(member.id)}
-                        size={confirmRemove === member.id ? 'small' : 'icon'}
-                        title="Удалить из команды"
-                        variant="ghost"
-                      >
-                        {confirmRemove === member.id ? (
-                          <>
-                            <Check size={14} />
-                            Подтвердить
-                          </>
-                        ) : (
-                          <Trash2 size={15} />
-                        )}
-                      </Button>
+                      {!manager && member.membershipRole === 'CAPTAIN' && (
+                        <span className={styles.captainBadge}>
+                          <Crown size={13} />
+                          Капитан
+                        </span>
+                      )}
                     </>
-                  ) : member.membershipRole === 'CAPTAIN' ? (
-                    <span className={styles.captainBadge}>
-                      <Crown size={13} />
-                      Капитан
-                    </span>
                   ) : undefined
                 }
               />

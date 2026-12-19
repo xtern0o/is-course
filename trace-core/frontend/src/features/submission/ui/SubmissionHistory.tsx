@@ -16,6 +16,7 @@ import { Button } from '../../../components/ui/Button'
 import {
   createDiscussionMessage,
   updateDiscussionMessage,
+  updateDiscussionModeration,
 } from '../../../entities/discussion/api/discussion-api'
 import {
   discussionKeys,
@@ -25,10 +26,20 @@ import type {
   CreateDiscussionMessagePayload,
   DiscussionMessage,
 } from '../../../entities/discussion/model/discussion-message'
-import { useSubmissionReviews } from '../../../entities/review/api/useSubmissionReviews'
+import {
+  reviewKeys,
+  useSubmissionReviews,
+} from '../../../entities/review/api/useSubmissionReviews'
+import { updateReviewModeration } from '../../../entities/review/api/review-api'
 import type { Review } from '../../../entities/review/model/review'
-import { downloadSubmissionAttachment } from '../../../entities/submission/api/submission-api'
-import { useSubmissionHistory } from '../../../entities/submission/api/useSubmissionHistory'
+import {
+  downloadSubmissionAttachment,
+  updateSubmissionModeration,
+} from '../../../entities/submission/api/submission-api'
+import {
+  submissionKeys,
+  useSubmissionHistory,
+} from '../../../entities/submission/api/useSubmissionHistory'
 import type {
   Submission,
   SubmissionAttachment,
@@ -36,9 +47,20 @@ import type {
 import { getUserInitials } from '../../../entities/user/model/user'
 import { useCurrentUser } from '../../../entities/user/api/useCurrentUser'
 import { CommentThread } from '../../discussion/ui/CommentThread'
+import {
+  ModerationControl,
+  ModerationNotice,
+  ModerationRestoreAction,
+} from '../../moderation/ui/ContentModeration'
 import { cn } from '../../../shared/lib/cn'
 import panel from '../../../components/ui/PanelHeader.module.css'
 import styles from './SubmissionHistory.module.css'
+
+interface ModerationMutation {
+  id: string
+  blocked: boolean
+  reason: string | null
+}
 
 const dateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -100,12 +122,45 @@ export function SubmissionHistory({
         queryKey: discussionKeys.assignment(assignmentId),
       }),
   })
+  const submissionModerationMutation = useMutation({
+    mutationFn: ({ id, blocked, reason }: ModerationMutation) =>
+      updateSubmissionModeration(id, { blocked, reason }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: submissionKeys.history(assignmentId),
+      }),
+  })
+  const reviewModerationMutation = useMutation({
+    mutationFn: ({ id, blocked, reason }: ModerationMutation) =>
+      updateReviewModeration(id, { blocked, reason }),
+    onSuccess: (review) =>
+      queryClient.setQueryData(
+        reviewKeys.submission(review.submissionId),
+        review,
+      ),
+  })
+  const discussionModerationMutation = useMutation({
+    mutationFn: ({ id, blocked, reason }: ModerationMutation) =>
+      updateDiscussionModeration(id, { blocked, reason }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: discussionKeys.assignment(assignmentId),
+      }),
+  })
 
   const comment = (payload: CreateDiscussionMessagePayload) =>
     commentMutation.mutateAsync(payload).then(() => undefined)
   const editComment = (messageId: string, content: string) =>
     editCommentMutation
       .mutateAsync({ messageId, content })
+      .then(() => undefined)
+  const moderateDiscussion = (
+    id: string,
+    blocked: boolean,
+    reason: string | null,
+  ) =>
+    discussionModerationMutation
+      .mutateAsync({ id, blocked, reason })
       .then(() => undefined)
 
   const download = async (attachment: SubmissionAttachment) => {
@@ -200,8 +255,34 @@ export function SubmissionHistory({
                     commentMutation.isPending || editCommentMutation.isPending
                   }
                   currentUserId={currentUserQuery.data?.id}
+                  canModerate={currentUserQuery.data?.role === 'ADMIN'}
+                  moderatingMessageId={
+                    discussionModerationMutation.isPending
+                      ? discussionModerationMutation.variables?.id
+                      : undefined
+                  }
+                  submissionModerating={
+                    submissionModerationMutation.isPending &&
+                    submissionModerationMutation.variables?.id === submission.id
+                  }
+                  reviewModerating={
+                    reviewModerationMutation.isPending &&
+                    reviewModerationMutation.variables?.id ===
+                      reviewQuery?.data?.id
+                  }
                   onComment={comment}
                   onEditComment={editComment}
+                  onModerateComment={moderateDiscussion}
+                  onModerateSubmission={(blocked, reason) =>
+                    submissionModerationMutation
+                      .mutateAsync({ id: submission.id, blocked, reason })
+                      .then(() => undefined)
+                  }
+                  onModerateReview={(reviewId, blocked, reason) =>
+                    reviewModerationMutation
+                      .mutateAsync({ id: reviewId, blocked, reason })
+                      .then(() => undefined)
+                  }
                 />
               )
             })}
@@ -253,7 +334,14 @@ export function SubmissionHistory({
           )}
           pending={commentMutation.isPending || editCommentMutation.isPending}
           currentUserId={currentUserQuery.data?.id}
+          canModerate={currentUserQuery.data?.role === 'ADMIN'}
+          moderatingId={
+            discussionModerationMutation.isPending
+              ? discussionModerationMutation.variables?.id
+              : undefined
+          }
           onEdit={editComment}
+          onModerate={moderateDiscussion}
           onSubmit={(content) => comment({ content })}
         />
         {olderComments}
@@ -273,8 +361,15 @@ function SubmissionItem({
   messages,
   commentPending,
   currentUserId,
+  canModerate,
+  moderatingMessageId,
+  submissionModerating,
+  reviewModerating,
   onComment,
   onEditComment,
+  onModerateComment,
+  onModerateSubmission,
+  onModerateReview,
 }: {
   submission: Submission
   selected: boolean
@@ -286,8 +381,26 @@ function SubmissionItem({
   messages: DiscussionMessage[]
   commentPending: boolean
   currentUserId?: string
+  canModerate: boolean
+  moderatingMessageId?: string
+  submissionModerating: boolean
+  reviewModerating: boolean
   onComment: (payload: CreateDiscussionMessagePayload) => Promise<void>
   onEditComment: (messageId: string, content: string) => Promise<void>
+  onModerateComment: (
+    id: string,
+    blocked: boolean,
+    reason: string | null,
+  ) => Promise<void>
+  onModerateSubmission: (
+    blocked: boolean,
+    reason: string | null,
+  ) => Promise<void>
+  onModerateReview: (
+    id: string,
+    blocked: boolean,
+    reason: string | null,
+  ) => Promise<void>
 }) {
   const article = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -332,33 +445,56 @@ function SubmissionItem({
           )}
         </header>
 
-        {submission.content && (
-          <p className={styles.content}>{submission.content}</p>
+        {canModerate && submission.moderation.status !== 'BLOCKED' && (
+          <ModerationControl
+            moderation={submission.moderation}
+            pending={submissionModerating}
+            onChange={onModerateSubmission}
+          />
         )}
 
-        {submission.attachments.length > 0 && (
-          <div className={styles.attachments}>
-            {submission.attachments.map((attachment) => (
-              <button
-                disabled={downloadingId === attachment.id}
-                key={attachment.id}
-                onClick={() => void onDownload(attachment)}
-                type="button"
-              >
-                {downloadingId === attachment.id ? (
-                  <LoaderCircle className={styles.spinner} size={16} />
-                ) : (
-                  <FileText size={16} />
-                )}
-                <span>
-                  <strong>{attachment.originalName}</strong>
-                  <small>{formatFileSize(attachment.sizeBytes)}</small>
-                </span>
-                <Download size={15} />
-              </button>
-            ))}
-          </div>
+        {submission.moderation.status === 'BLOCKED' ? (
+          <ModerationNotice
+            action={
+              canModerate ? (
+                <ModerationRestoreAction
+                  pending={submissionModerating}
+                  onRestore={() => onModerateSubmission(false, null)}
+                />
+              ) : undefined
+            }
+            moderation={submission.moderation}
+          />
+        ) : (
+          submission.content && (
+            <p className={styles.content}>{submission.content}</p>
+          )
         )}
+
+        {submission.moderation.status !== 'BLOCKED' &&
+          submission.attachments.length > 0 && (
+            <div className={styles.attachments}>
+              {submission.attachments.map((attachment) => (
+                <button
+                  disabled={downloadingId === attachment.id}
+                  key={attachment.id}
+                  onClick={() => void onDownload(attachment)}
+                  type="button"
+                >
+                  {downloadingId === attachment.id ? (
+                    <LoaderCircle className={styles.spinner} size={16} />
+                  ) : (
+                    <FileText size={16} />
+                  )}
+                  <span>
+                    <strong>{attachment.originalName}</strong>
+                    <small>{formatFileSize(attachment.sizeBytes)}</small>
+                  </span>
+                  <Download size={15} />
+                </button>
+              ))}
+            </div>
+          )}
 
         <CommentThread
           actionLabel="Прокомментировать попытку"
@@ -366,7 +502,10 @@ function SubmissionItem({
           messages={submissionMessages}
           pending={commentPending}
           currentUserId={currentUserId}
+          canModerate={canModerate}
+          moderatingId={moderatingMessageId}
           onEdit={onEditComment}
+          onModerate={onModerateComment}
           onSubmit={(content) =>
             onComment({ content, submissionId: submission.id })
           }
@@ -382,9 +521,12 @@ function SubmissionItem({
             )}
           >
             <ReviewResult
+              canModerate={canModerate}
               failed={reviewFailed}
+              moderationPending={reviewModerating}
               pending={reviewPending}
               review={review}
+              onModerate={onModerateReview}
             />
             <CommentThread
               actionLabel={
@@ -400,7 +542,10 @@ function SubmissionItem({
               messages={reviewMessages}
               pending={commentPending}
               currentUserId={currentUserId}
+              canModerate={canModerate}
+              moderatingId={moderatingMessageId}
               onEdit={onEditComment}
+              onModerate={onModerateComment}
               onSubmit={(content) =>
                 onComment({ content, reviewId: review.id })
               }
@@ -408,9 +553,12 @@ function SubmissionItem({
           </section>
         ) : (
           <ReviewResult
+            canModerate={canModerate}
             failed={reviewFailed}
+            moderationPending={reviewModerating}
             pending={reviewPending}
             review={review}
+            onModerate={onModerateReview}
           />
         )}
       </div>
@@ -422,10 +570,20 @@ function ReviewResult({
   review,
   pending,
   failed,
+  canModerate,
+  moderationPending,
+  onModerate,
 }: {
   review: Review | null | undefined
   pending: boolean
   failed: boolean
+  canModerate: boolean
+  moderationPending: boolean
+  onModerate: (
+    id: string,
+    blocked: boolean,
+    reason: string | null,
+  ) => Promise<void>
 }) {
   if (pending) {
     return (
@@ -472,7 +630,30 @@ function ReviewResult({
           {review.reviewer.displayName} ·{' '}
           {dateTimeFormatter.format(new Date(review.reviewedAt))}
         </span>
-        {review.comment && <p>{review.comment}</p>}
+        {review.moderation.status === 'BLOCKED' ? (
+          <ModerationNotice
+            action={
+              canModerate ? (
+                <ModerationRestoreAction
+                  pending={moderationPending}
+                  onRestore={() => onModerate(review.id, false, null)}
+                />
+              ) : undefined
+            }
+            moderation={review.moderation}
+          />
+        ) : (
+          review.comment && <p>{review.comment}</p>
+        )}
+        {canModerate && review.moderation.status !== 'BLOCKED' && (
+          <ModerationControl
+            moderation={review.moderation}
+            pending={moderationPending}
+            onChange={(blocked, reason) =>
+              onModerate(review.id, blocked, reason)
+            }
+          />
+        )}
       </div>
     </div>
   )

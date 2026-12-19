@@ -12,6 +12,10 @@ import { useProject } from '../../entities/project/api/useProjectCatalog'
 import { useProjectTaskList } from '../../entities/task/api/useProjectTasks'
 import { TaskRow } from '../../entities/task/ui/TaskRow'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import {
+  canManageOwnedResource,
+  isResourceOwner,
+} from '../../entities/user/model/user'
 import styles from './ProjectTasksPage.module.css'
 
 export function ProjectTasksPage() {
@@ -19,11 +23,17 @@ export function ProjectTasksPage() {
   const projectQuery = useProject(projectId)
   const currentUserQuery = useCurrentUser()
   const project = projectQuery.data
-  const isManager =
-    Boolean(project) && currentUserQuery.data?.id === project?.manager.id
+  const canView = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
+  const isManager = isResourceOwner(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const tasksQuery = useProjectTaskList(
     projectId,
-    projectQuery.isSuccess && isManager,
+    projectQuery.isSuccess && canView,
   )
   const tasks = useMemo(
     () => tasksQuery.data?.pages.flatMap(({ content }) => content) ?? [],
@@ -50,7 +60,7 @@ export function ProjectTasksPage() {
     )
   }
 
-  if (!isManager) {
+  if (!canView) {
     return (
       <PageState
         description="Свои назначения можно открыть в разделе «Мои задания»"
@@ -71,7 +81,7 @@ export function ProjectTasksPage() {
         </div>
         <div className={styles.headerActions}>
           {!tasksQuery.isPending && <span>{tasks.length}</span>}
-          {editable && (
+          {isManager && editable && (
             <Button asChild variant="primary">
               <Link to={`/projects/${project.id}/tasks/new`}>
                 <Plus size={16} />
@@ -133,7 +143,7 @@ export function ProjectTasksPage() {
           <ListTodo size={22} />
           <h2>Заданий пока нет</h2>
           <p>Создайте первое задание на основе готового шаблона</p>
-          {editable && (
+          {isManager && editable && (
             <Button asChild variant="secondary">
               <Link to={`/projects/${project.id}/tasks/new`}>
                 <Plus size={16} />

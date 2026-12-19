@@ -1,6 +1,7 @@
 package org.example.backendv2.controller
 
 import jakarta.validation.Valid
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
 import org.example.backendv2.dto.review.response.ReviewResponse
 import org.example.backendv2.dto.review.response.ReviewSummaryResponse
@@ -15,6 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -65,6 +67,17 @@ class ReviewController(
             pageable = pageable,
             jwt = jwt,
         )
+
+    /**
+     * Изменить видимость комментария проверки
+     */
+    @PutMapping("/{id}/moderation")
+    fun updateModeration(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateContentModerationRequest,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): ReviewResponse =
+        reviewService.updateModeration(id, request, jwt)
 
     /**
      * Получить результат проверки

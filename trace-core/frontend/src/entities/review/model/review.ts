@@ -1,3 +1,4 @@
+import type { ContentModeration } from '../../moderation/model/content-moderation'
 import type { UserSummary } from '../../user/model/user'
 
 export type ReviewDecision = 'ACCEPTED' | 'REVISION_REQUIRED'
@@ -9,6 +10,7 @@ export interface Review {
   decision: ReviewDecision
   comment: string | null
   reviewedAt: string
+  moderation: ContentModeration
 }
 
 export interface PendingReviewSubmission {

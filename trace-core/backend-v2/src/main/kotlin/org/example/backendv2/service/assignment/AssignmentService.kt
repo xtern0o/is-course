@@ -18,6 +18,7 @@ import org.example.backendv2.repository.TaskParameterRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.AssignmentCompletionProjection
 import org.example.backendv2.repository.projection.toResponse
+import org.example.backendv2.service.access.AccessPolicy
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.realtime.RealtimeEventPublisher
@@ -48,6 +49,7 @@ class AssignmentService(
     private val teamService: TeamService,
     private val projectService: ProjectService,
     private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
     private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
 
@@ -61,9 +63,12 @@ class AssignmentService(
     ): AssignmentResponse {
         val ssoSubject = jwtService.getSubject(jwt)
 
-        val team = teamService.requireManagedTeam(
-            id = teamId,
-            ssoSubject = ssoSubject,
+        val team = teamService.requireById(teamId)
+
+        accessPolicy.checkOwner(
+            ownerSsoSubject = team.project.manager.ssoSubject,
+            jwt = jwt,
+            message = "назначать задания может только управляющий проектом",
         )
 
         val task = taskService.requireById(taskId)
@@ -128,9 +133,9 @@ class AssignmentService(
         val assignment = requireById(id)
         val ssoSubject = jwtService.getSubject(jwt)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
         val values = assignmentParameterValueRepository
@@ -139,7 +144,10 @@ class AssignmentService(
         val view = resolveAssignmentViews(
             assignments = listOf(assignment),
             ssoSubject = ssoSubject,
-            aggregateIndividual = assignment.team.project.manager.ssoSubject == ssoSubject,
+            aggregateIndividual = accessPolicy.canActFor(
+                assignment.team.project.manager.ssoSubject,
+                jwt,
+            ),
         ).getValue(id)
 
         return assignment.toResponse(
@@ -161,7 +169,7 @@ class AssignmentService(
         val ssoSubject = jwtService.getSubject(jwt)
         val team = teamService.requireById(teamId)
 
-        teamService.checkMemberOrManagerAccess(team, ssoSubject)
+        teamService.checkMemberManagerOrAdminAccess(team, jwt)
 
         val assignments = assignmentRepository
             .findAllByTeamIdOrderByAssignedAtDesc(
@@ -172,7 +180,10 @@ class AssignmentService(
         return attachParameterValues(
             assignments = assignments,
             ssoSubject = ssoSubject,
-            aggregateIndividual = team.project.manager.ssoSubject == ssoSubject,
+            aggregateIndividual = accessPolicy.canActFor(
+                team.project.manager.ssoSubject,
+                jwt,
+            ),
         )
     }
 
@@ -187,7 +198,7 @@ class AssignmentService(
 
         projectService.checkManaged(
             project = task.project,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         val assignments = assignmentRepository
@@ -219,7 +230,7 @@ class AssignmentService(
 
         projectService.checkManaged(
             project = assignment.team.project,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
         projectService.checkEditable(assignment.team.project)
 

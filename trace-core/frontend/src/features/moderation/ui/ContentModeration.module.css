@@ -1,0 +1,187 @@
+.control {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.openAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  color: var(--color-text-subtle);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.openAction:hover:not(:disabled) {
+  color: var(--color-danger);
+}
+
+.openAction:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.form {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: color-mix(
+    in srgb,
+    var(--color-danger) 3%,
+    var(--color-background)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--color-danger) 25%, var(--color-border));
+  border-radius: var(--radius-2);
+  animation: moderation-enter 150ms ease-out both;
+}
+
+.formEmbedded {
+  border: 0;
+  border-radius: 0;
+}
+
+.form label {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.form textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.form textarea:focus {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.notice {
+  display: grid;
+  grid-template-areas:
+    'icon title action'
+    '. reason action'
+    '. meta action';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  row-gap: 0.375rem;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  background: color-mix(
+    in srgb,
+    var(--color-danger) 5%,
+    var(--color-background)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--color-danger) 22%, var(--color-border));
+  border-radius: var(--radius-2);
+}
+
+.noticeEmbedded {
+  column-gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 0;
+}
+
+.notice > svg {
+  grid-area: icon;
+  align-self: center;
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.notice > strong {
+  grid-area: title;
+  align-self: center;
+  color: var(--color-text-strong);
+  font-size: 0.875rem;
+  font-weight: 630;
+}
+
+.noticeAction {
+  grid-area: action;
+  align-self: start;
+  margin-left: var(--space-2);
+}
+
+.notice > .noticeReason {
+  grid-area: reason;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notice > small {
+  grid-area: meta;
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes moderation-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.2rem);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .notice {
+    grid-template-areas:
+      'icon title'
+      '. reason'
+      '. meta'
+      '. action';
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .noticeAction {
+    margin-top: var(--space-1);
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form {
+    animation: none;
+  }
+}

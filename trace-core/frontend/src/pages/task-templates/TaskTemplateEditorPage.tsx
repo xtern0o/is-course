@@ -29,7 +29,10 @@ import {
   type TaskTemplate,
 } from '../../entities/task-template/model/task-template'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
-import { getUserInitials } from '../../entities/user/model/user'
+import {
+  canManageOwnedResource,
+  getUserInitials,
+} from '../../entities/user/model/user'
 import type { TaskParameterDraft } from '../../features/task-template/model/task-parameter-draft'
 import { TaskParameterEditor } from '../../features/task-template/ui/TaskParameterEditor'
 import styles from './TaskTemplateEditorPage.module.css'
@@ -97,7 +100,8 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
   const currentUserQuery = useCurrentUser()
   const [confirmingDeletion, setConfirmingDeletion] = useState(false)
   const canEdit =
-    !template || currentUserQuery.data?.id === template.createdBy.id
+    !template ||
+    canManageOwnedResource(currentUserQuery.data, template.createdBy.id)
   const [parameters, setParameters] = useState<TaskParameterDraft[]>(
     template
       ? template.parameters.map((parameter) => ({
@@ -343,7 +347,7 @@ function TaskTemplateEditor({ template }: { template?: TaskTemplate }) {
             </Button>
           </section>
 
-          {template && (
+          {template && canEdit && (
             <DeleteTemplatePanel
               confirming={confirmingDeletion}
               pending={deleteMutation.isPending}
@@ -383,7 +387,9 @@ function DeleteTemplatePanel({
 
       {confirming ? (
         <div className={styles.dangerConfirmation}>
-          <p>Шаблон и его параметры будут удалены без возможности восстановления.</p>
+          <p>
+            Шаблон и его параметры будут удалены без возможности восстановления.
+          </p>
           <div>
             <Button
               disabled={pending}
@@ -471,7 +477,9 @@ function TaskTemplateView({ template }: { template: TaskTemplate }) {
                   <strong>{parameter.name}</strong>
                   <span>
                     {getTaskParameterTypeLabel(parameter.dataType)}
-                    {parameter.required ? ' · обязательный' : ' · необязательный'}
+                    {parameter.required
+                      ? ' · обязательный'
+                      : ' · необязательный'}
                   </span>
                 </div>
                 {parameter.description && <p>{parameter.description}</p>}

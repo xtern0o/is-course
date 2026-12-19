@@ -1,3 +1,4 @@
+import type { ContentModeration } from '../../moderation/model/content-moderation'
 import type { UserSummary } from '../../user/model/user'
 
 export interface DiscussionMessage {
@@ -6,8 +7,9 @@ export interface DiscussionMessage {
   author: UserSummary
   submissionId: string | null
   reviewId: string | null
-  content: string
+  content: string | null
   createdAt: string
+  moderation: ContentModeration
 }
 
 export interface CreateDiscussionMessagePayload {

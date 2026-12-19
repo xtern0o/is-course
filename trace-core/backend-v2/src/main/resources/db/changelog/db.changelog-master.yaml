@@ -41,3 +41,9 @@ databaseChangeLog:
   - include:
       file: changes/014-individual-attempt-numbering.sql
       relativeToChangelogFile: true
+  - include:
+      file: changes/015-team-membership-events.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/016-content-moderation.sql
+      relativeToChangelogFile: true

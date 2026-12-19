@@ -76,6 +76,10 @@ export async function updateTeam(teamId: string, payload: UpsertTeamPayload) {
   return response.data
 }
 
+export async function deleteTeam(teamId: string) {
+  await httpClient.delete(`/api/teams/${teamId}`)
+}
+
 export async function setTeamRecruitment(teamId: string, open: boolean) {
   const response = await httpClient.patch<Team>(
     `/api/teams/${teamId}/recruitment`,
@@ -92,8 +96,19 @@ export async function addTeamMember(teamId: string, userId: string) {
   return response.data
 }
 
-export async function removeTeamMember(teamId: string, userId: string) {
-  await httpClient.delete(`/api/teams/${teamId}/members/${userId}`)
+export async function kickTeamMember(
+  teamId: string,
+  userId: string,
+  reason: string,
+) {
+  await httpClient.post(
+    '/api/teams/' + teamId + '/members/' + userId + '/kick',
+    { reason },
+  )
+}
+
+export async function leaveTeam(teamId: string) {
+  await httpClient.delete('/api/teams/' + teamId + '/members/me')
 }
 
 export async function setTeamMemberRole(

@@ -8,7 +8,6 @@ import org.example.backendv2.entity.ProjectMilestone
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ProjectMilestoneRepository
-import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.realtime.RealtimeEventPublisher
 import org.example.backendv2.service.realtime.RealtimeEventType
 import org.example.backendv2.service.realtime.RealtimeScope
@@ -23,7 +22,6 @@ import java.util.UUID
 class ProjectMilestonesService(
     private val milestoneRepository: ProjectMilestoneRepository,
     private val projectService: ProjectService,
-    private val jwtService: JwtService,
     private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @PreAuthorize("isAuthenticated()")
@@ -35,7 +33,7 @@ class ProjectMilestonesService(
     ): ProjectMilestoneResponse {
         val project = projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(project)
@@ -66,7 +64,7 @@ class ProjectMilestonesService(
     ): List<ProjectMilestoneResponse> {
         val project = projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(project)
@@ -101,7 +99,7 @@ class ProjectMilestonesService(
     ): ProjectMilestoneResponse {
         val milestone = requireManagedMilestone(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(milestone.project)
@@ -127,7 +125,7 @@ class ProjectMilestonesService(
     ): ProjectMilestoneResponse {
         val milestone = requireManagedMilestone(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(milestone.project)
@@ -199,7 +197,7 @@ class ProjectMilestonesService(
     ): List<ProjectMilestoneResponse> {
         val project = projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(project)
@@ -237,7 +235,7 @@ class ProjectMilestonesService(
     ) {
         val milestone = requireManagedMilestone(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         val project = milestone.project
@@ -274,12 +272,12 @@ class ProjectMilestonesService(
 
     private fun requireManagedMilestone(
         id: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
     ): ProjectMilestone =
         requireById(id).also { milestone ->
             projectService.checkManaged(
                 project = milestone.project,
-                ssoSubject = ssoSubject,
+                jwt = jwt,
             )
         }
 
@@ -321,7 +319,7 @@ class ProjectMilestonesService(
     ): List<ProjectMilestoneResponse> {
         val project = projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         milestoneRepository.deleteAllByProjectId(projectId)
