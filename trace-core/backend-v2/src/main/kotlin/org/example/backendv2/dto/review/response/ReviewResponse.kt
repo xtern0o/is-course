@@ -1,5 +1,6 @@
 package org.example.backendv2.dto.review.response
 
+import org.example.backendv2.dto.moderation.response.ContentModerationResponse
 import org.example.backendv2.dto.user.response.UserSummaryResponse
 import org.example.backendv2.entity.enums.ReviewDecision
 import java.time.Instant
@@ -12,4 +13,5 @@ data class ReviewResponse(
     val decision: ReviewDecision,
     val comment: String?,
     val reviewedAt: Instant,
+    val moderation: ContentModerationResponse,
 )

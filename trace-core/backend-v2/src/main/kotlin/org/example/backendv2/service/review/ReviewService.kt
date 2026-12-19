@@ -1,9 +1,11 @@
 package org.example.backendv2.service.review
 
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.dto.review.request.ReviewSubmissionRequest
 import org.example.backendv2.dto.review.response.ReviewResponse
 import org.example.backendv2.dto.review.response.ReviewSummaryResponse
 import org.example.backendv2.entity.Review
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.enums.ReviewDecision
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.ReviewRepository
@@ -64,6 +66,12 @@ class ReviewService(
 
         check(submission.submittedBy.id != reviewer.id) {
             "нельзя проверять собственную попытку сдачи"
+        }
+
+        check(
+            submission.moderation.status != ContentModerationStatus.BLOCKED,
+        ) {
+            "нельзя проверить заблокированную попытку сдачи"
         }
 
         check(!reviewRepository.existsBySubmissionId(submissionId)) {
@@ -149,6 +157,24 @@ class ReviewService(
                 pageable = pageable,
             )
             .map { it.toResponse() }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    fun updateModeration(
+        id: UUID,
+        request: UpdateContentModerationRequest,
+        jwt: Jwt,
+    ): ReviewResponse {
+        val review = requireById(id)
+        review.moderation.update(
+            blocked = request.blocked,
+            reason = request.reason,
+            moderator = userService.requireCurrentUser(jwt),
+        )
+
+        publishReviewChanged(review)
+        return review.toResponse()
+    }
 
     @Transactional(readOnly = true)
     fun requireById(id: UUID): Review =

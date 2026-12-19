@@ -1,6 +1,7 @@
 package org.example.backendv2.entity
 
 import jakarta.persistence.Column
+import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
@@ -12,6 +13,7 @@ import jakarta.persistence.UniqueConstraint
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 import org.example.backendv2.dto.submission.response.SubmissionResponse
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.id.uuid.UuidVersion7Strategy
@@ -52,6 +54,9 @@ class SubmissionAttempt(
     @field:Column(columnDefinition = "text")
     var content: String? = null,
 
+    @field:Embedded
+    var moderation: ContentModeration = ContentModeration(),
+
     @field:CreationTimestamp
     @field:Column(name = "submitted_at", nullable = false, updatable = false)
     var submittedAt: Instant? = null,
@@ -62,15 +67,21 @@ fun SubmissionAttempt.toResponse(
     attachments: List<SubmissionAttachment>,
 ): SubmissionResponse {
     val submittedAt = requireNotNull(submittedAt)
+    val blocked = moderation.status == ContentModerationStatus.BLOCKED
 
     return SubmissionResponse(
         id = requireNotNull(id),
         assignmentId = requireNotNull(assignment.id),
         submittedBy = submittedBy.toSummaryResponse(),
         attemptNumber = attemptNumber,
-        content = content,
-        attachments = attachments.map(SubmissionAttachment::toResponse),
+        content = content.takeUnless { blocked },
+        attachments = if (blocked) {
+            emptyList()
+        } else {
+            attachments.map(SubmissionAttachment::toResponse)
+        },
         submittedAt = submittedAt,
         late = assignment.task.deadlineAt?.let(submittedAt::isAfter) ?: false,
+        moderation = moderation.toResponse(),
     )
 }

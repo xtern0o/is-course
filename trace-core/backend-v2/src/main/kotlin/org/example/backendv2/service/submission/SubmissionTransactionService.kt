@@ -1,9 +1,12 @@
 package org.example.backendv2.service.submission
 
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResponse
 import org.example.backendv2.dto.submission.response.SubmissionResponse
 import org.example.backendv2.entity.Assignment
 import org.example.backendv2.entity.SubmissionAttachment
+import org.example.backendv2.entity.User
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.enums.ProjectStatus
 import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.enums.TaskExecutionMode
@@ -177,6 +180,30 @@ class SubmissionTransactionService(
         }
     }
 
+    @Transactional
+    fun updateModeration(
+        id: UUID,
+        request: UpdateContentModerationRequest,
+        moderator: User,
+    ): SubmissionResponse {
+        val submission = submissionAttemptRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "попытка сдачи с id=$id не найдена",
+            )
+
+        submission.moderation.update(
+            blocked = request.blocked,
+            reason = request.reason,
+            moderator = moderator,
+        )
+
+        val attachments = submissionAttachmentRepository
+            .findAllBySubmissionIdOrderByUploadedAtAsc(id)
+
+        publishSubmissionChanged(submission.assignment, id)
+        return submission.toResponse(attachments)
+    }
+
     @Transactional(readOnly = true)
     fun getAttachmentForDownload(
         attachmentId: UUID,
@@ -194,6 +221,15 @@ class SubmissionTransactionService(
             submission = attachment.submission,
             jwt = jwt,
         )
+
+        if (
+            attachment.submission.moderation.status ==
+            ContentModerationStatus.BLOCKED
+        ) {
+            throw AccessDeniedException(
+                "вложения заблокированной попытки недоступны",
+            )
+        }
 
         return AttachmentDownloadInfo(
             objectKey = attachment.objectKey,
@@ -215,6 +251,7 @@ class SubmissionTransactionService(
                 ssoSubject = ssoSubject,
                 captainRole = TeamMemberRole.CAPTAIN,
                 projectStatus = ProjectStatus.ACTIVE,
+                visibleModerationStatus = ContentModerationStatus.VISIBLE,
                 projectId = projectId,
                 projectFilterDisabled = projectId == null,
                 teamId = teamId,

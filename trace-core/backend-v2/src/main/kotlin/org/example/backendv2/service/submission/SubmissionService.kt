@@ -1,5 +1,6 @@
 package org.example.backendv2.service.submission
 
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.dto.submission.request.CreateSubmissionRequest
 import org.example.backendv2.dto.submission.response.PendingReviewSubmissionResponse
 import org.example.backendv2.dto.submission.response.SubmissionResponse
@@ -129,6 +130,18 @@ class SubmissionService(
             sizeBytes = attachment.sizeBytes,
         )
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    fun updateModeration(
+        id: UUID,
+        request: UpdateContentModerationRequest,
+        jwt: Jwt,
+    ): SubmissionResponse =
+        transactionService.updateModeration(
+            id = id,
+            request = request,
+            moderator = userService.requireCurrentUser(jwt),
+        )
 
     @PreAuthorize("isAuthenticated()")
     fun getPendingReview(

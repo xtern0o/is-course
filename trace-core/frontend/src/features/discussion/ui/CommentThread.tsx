@@ -8,6 +8,12 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../../components/ui/Button'
+import {
+  ModerationNotice,
+  ModerationReasonForm,
+  ModerationRestoreAction,
+  ModerationTrigger,
+} from '../../moderation/ui/ContentModeration'
 import type { DiscussionMessage } from '../../../entities/discussion/model/discussion-message'
 import { getUserInitials } from '../../../entities/user/model/user'
 import styles from './CommentThread.module.css'
@@ -26,7 +32,10 @@ export function CommentThread({
   label = 'Комментарии',
   actionLabel = 'Прокомментировать',
   currentUserId,
+  canModerate = false,
+  moderatingId,
   onEdit,
+  onModerate,
   onSubmit,
 }: {
   messages: DiscussionMessage[]
@@ -34,13 +43,21 @@ export function CommentThread({
   label?: string
   actionLabel?: string
   currentUserId?: string
+  canModerate?: boolean
+  moderatingId?: string
   onEdit?: (messageId: string, content: string) => Promise<void>
+  onModerate?: (
+    messageId: string,
+    blocked: boolean,
+    reason: string | null,
+  ) => Promise<void>
   onSubmit: (content: string) => Promise<void>
 }) {
   const [expanded, setExpanded] = useState(false)
   const [content, setContent] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editedContent, setEditedContent] = useState('')
+  const [moderationFormId, setModerationFormId] = useState<string | null>(null)
   const orderedMessages = [...messages].reverse()
 
   const submit = async () => {
@@ -86,7 +103,9 @@ export function CommentThread({
           {orderedMessages.map((message) => {
             const editing = editingId === message.id
             const canEdit =
-              Boolean(onEdit) && message.author.id === currentUserId
+              Boolean(onEdit) &&
+              message.author.id === currentUserId &&
+              message.moderation.status !== 'BLOCKED'
 
             return (
               <article className={styles.comment} key={message.id}>
@@ -97,25 +116,70 @@ export function CommentThread({
                   <header>
                     <strong>{message.author.displayName}</strong>
                     <span>@{message.author.username}</span>
-                    <time dateTime={message.createdAt}>
-                      {dateTimeFormatter.format(new Date(message.createdAt))}
-                    </time>
-                    {canEdit && !editing && (
-                      <button
-                        className={styles.editAction}
-                        disabled={pending || editingId !== null}
-                        onClick={() => {
-                          setEditingId(message.id)
-                          setEditedContent(message.content)
-                        }}
-                        type="button"
-                      >
-                        <Pencil size={12} />
-                        Изменить
-                      </button>
-                    )}
+                    <div className={styles.headerActions}>
+                      {canModerate &&
+                        onModerate &&
+                        message.moderation.status !== 'BLOCKED' && (
+                          <ModerationTrigger
+                            disabled={
+                              moderatingId === message.id ||
+                              moderationFormId !== null
+                            }
+                            onClick={() => setModerationFormId(message.id)}
+                          />
+                        )}
+                      <time dateTime={message.createdAt}>
+                        {dateTimeFormatter.format(new Date(message.createdAt))}
+                      </time>
+                      {canEdit && !editing && (
+                        <button
+                          className={styles.editAction}
+                          disabled={
+                            pending ||
+                            editingId !== null ||
+                            moderationFormId !== null
+                          }
+                          onClick={() => {
+                            setEditingId(message.id)
+                            setEditedContent(message.content ?? '')
+                          }}
+                          type="button"
+                        >
+                          <Pencil size={12} />
+                          Изменить
+                        </button>
+                      )}
+                    </div>
                   </header>
-                  {editing ? (
+                  {moderationFormId === message.id &&
+                    message.moderation.status !== 'BLOCKED' &&
+                    onModerate && (
+                      <ModerationReasonForm
+                        embedded
+                        pending={moderatingId === message.id}
+                        onCancel={() => setModerationFormId(null)}
+                        onSubmit={async (reason) => {
+                          await onModerate(message.id, true, reason)
+                          setModerationFormId(null)
+                        }}
+                      />
+                    )}
+                  {message.moderation.status === 'BLOCKED' ? (
+                    <ModerationNotice
+                      embedded
+                      action={
+                        canModerate && onModerate ? (
+                          <ModerationRestoreAction
+                            pending={moderatingId === message.id}
+                            onRestore={() =>
+                              onModerate(message.id, false, null)
+                            }
+                          />
+                        ) : undefined
+                      }
+                      moderation={message.moderation}
+                    />
+                  ) : editing ? (
                     <div className={styles.editForm}>
                       <textarea
                         autoFocus
@@ -154,7 +218,10 @@ export function CommentThread({
                           variant="primary"
                         >
                           {pending ? (
-                            <LoaderCircle className={styles.spinner} size={14} />
+                            <LoaderCircle
+                              className={styles.spinner}
+                              size={14}
+                            />
                           ) : (
                             <Save size={14} />
                           )}

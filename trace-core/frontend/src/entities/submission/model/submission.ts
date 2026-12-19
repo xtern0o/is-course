@@ -1,3 +1,4 @@
+import type { ContentModeration } from '../../moderation/model/content-moderation'
 import type { UserSummary } from '../../user/model/user'
 
 export interface SubmissionAttachment {
@@ -17,4 +18,5 @@ export interface Submission {
   attachments: SubmissionAttachment[]
   submittedAt: string
   late: boolean
+  moderation: ContentModeration
 }

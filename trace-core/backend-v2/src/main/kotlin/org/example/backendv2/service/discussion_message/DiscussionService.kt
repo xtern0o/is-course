@@ -3,9 +3,11 @@ package org.example.backendv2.service.discussion_message
 import org.example.backendv2.dto.discussion_message.request.CreateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.request.UpdateDiscussionMessageRequest
 import org.example.backendv2.dto.discussion_message.response.DiscussionMessageResponse
+import org.example.backendv2.dto.moderation.request.UpdateContentModerationRequest
 import org.example.backendv2.entity.DiscussionMessage
 import org.example.backendv2.entity.Review
 import org.example.backendv2.entity.SubmissionAttempt
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.DiscussionMessageRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
@@ -147,7 +149,35 @@ class DiscussionService(
             )
         }
 
+        check(
+            message.moderation.status != ContentModerationStatus.BLOCKED,
+        ) {
+            "заблокированное сообщение нельзя изменить"
+        }
+
         message.content = request.content.trim()
+
+        publishDiscussionChanged(message)
+        return message.toResponse()
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    fun updateModeration(
+        id: UUID,
+        request: UpdateContentModerationRequest,
+        jwt: Jwt,
+    ): DiscussionMessageResponse {
+        val message = discussionMessageRepository.findOneById(id)
+            ?: throw NoSuchElementException(
+                "сообщение с id=$id не найдено",
+            )
+
+        message.moderation.update(
+            blocked = request.blocked,
+            reason = request.reason,
+            moderator = userService.requireCurrentUser(jwt),
+        )
 
         publishDiscussionChanged(message)
         return message.toResponse()

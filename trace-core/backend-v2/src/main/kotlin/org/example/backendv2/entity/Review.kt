@@ -1,6 +1,7 @@
 package org.example.backendv2.entity
 
 import jakarta.persistence.Column
+import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -13,6 +14,7 @@ import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
 import jakarta.validation.constraints.NotNull
 import org.example.backendv2.dto.review.response.ReviewResponse
+import org.example.backendv2.entity.enums.ContentModerationStatus
 import org.example.backendv2.entity.enums.ReviewDecision
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UuidGenerator
@@ -47,6 +49,9 @@ class Review(
     @field:Column(columnDefinition = "text")
     var comment: String? = null,
 
+    @field:Embedded
+    var moderation: ContentModeration = ContentModeration(),
+
     @field:CreationTimestamp
     @field:Column(name = "reviewed_at", nullable = false, updatable = false)
     var reviewedAt: Instant? = null,
@@ -58,6 +63,9 @@ fun Review.toResponse(): ReviewResponse =
         submissionId = requireNotNull(submission.id),
         reviewer = reviewer.toSummaryResponse(),
         decision = decision,
-        comment = comment,
+        comment = comment.takeUnless {
+            moderation.status == ContentModerationStatus.BLOCKED
+        },
         reviewedAt = requireNotNull(reviewedAt),
+        moderation = moderation.toResponse(),
     )

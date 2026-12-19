@@ -1,4 +1,5 @@
 import { httpClient } from '../../../shared/api/http-client'
+import type { UpdateContentModerationPayload } from '../../moderation/model/content-moderation'
 import type { SliceResponse } from '../../../shared/api/slice'
 import type { Submission, SubmissionAttachment } from '../model/submission'
 
@@ -20,6 +21,17 @@ export async function getSubmissionHistory(assignmentId: string, page: number) {
 
 export async function getSubmission(id: string) {
   const response = await httpClient.get<Submission>(`/api/submissions/${id}`)
+  return response.data
+}
+
+export async function updateSubmissionModeration(
+  id: string,
+  payload: UpdateContentModerationPayload,
+) {
+  const response = await httpClient.put<Submission>(
+    `/api/submissions/${id}/moderation`,
+    payload,
+  )
   return response.data
 }
 
