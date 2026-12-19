@@ -15,6 +15,7 @@ import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.enums.TeamMembershipEventType
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.entity.toSummaryResponse
+import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.TeamMembershipEventRepository
 import org.example.backendv2.repository.TeamRepository
@@ -37,6 +38,7 @@ import java.util.UUID
 @Service
 class TeamService(
     private val teamRepository: TeamRepository,
+    private val assignmentRepository: AssignmentRepository,
     private val teamMemberRepository: TeamMemberRepository,
     private val teamMembershipEventRepository: TeamMembershipEventRepository,
     private val projectService: ProjectService,
@@ -139,6 +141,35 @@ class TeamService(
             name = request.name.trim()
             description = request.description?.trim()
         }.toResponse()
+    }
+
+    /**
+     * Удалить команду без назначенных заданий
+     */
+    @Transactional
+    fun delete(
+        id: UUID,
+        jwt: Jwt,
+    ) {
+        val team = teamRepository.findOneForUpdateById(id)
+            ?: throw NoSuchElementException(
+                "команда с id=$id не найдена",
+            )
+
+        accessPolicy.checkCanActFor(
+            ownerSsoSubject = team.project.manager.ssoSubject,
+            jwt = jwt,
+            message = "удалить команду может только управляющий проектом или администратор",
+        )
+
+        projectService.checkEditable(team.project)
+
+        check(!assignmentRepository.existsByTeamId(id)) {
+            "нельзя удалить команду, которой назначены задания"
+        }
+
+        teamRepository.delete(team)
+        teamRepository.flush()
     }
 
     @Transactional

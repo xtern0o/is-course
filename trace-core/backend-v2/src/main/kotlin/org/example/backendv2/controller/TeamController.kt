@@ -105,6 +105,18 @@ class TeamController(
     ): TeamResponse = teamService.update(id, jwt, request)
 
     /**
+     * Удалить команду без назначенных заданий
+     */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun delete(
+        @PathVariable id: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+    ) {
+        teamService.delete(id, jwt)
+    }
+
+    /**
      * Изменить состояние набора
      */
     @PatchMapping("/{id}/recruitment")

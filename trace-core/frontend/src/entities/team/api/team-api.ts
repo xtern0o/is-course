@@ -76,6 +76,10 @@ export async function updateTeam(teamId: string, payload: UpsertTeamPayload) {
   return response.data
 }
 
+export async function deleteTeam(teamId: string) {
+  await httpClient.delete(`/api/teams/${teamId}`)
+}
+
 export async function setTeamRecruitment(teamId: string, open: boolean) {
   const response = await httpClient.patch<Team>(
     `/api/teams/${teamId}/recruitment`,
