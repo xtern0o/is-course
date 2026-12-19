@@ -18,6 +18,8 @@ import { useTaskAssignments } from '../../entities/assignment/api/useTeamAssignm
 import { useProject } from '../../entities/project/api/useProjectCatalog'
 import { deleteTask } from '../../entities/task/api/task-api'
 import { taskKeys, useTask } from '../../entities/task/api/useProjectTasks'
+import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import { TaskAssignmentsPanel } from '../../features/assignment-management/ui/TaskAssignmentsPanel'
 import { cn } from '../../shared/lib/cn'
 import styles from './TaskPage.module.css'
@@ -42,6 +44,7 @@ export function TaskPage() {
   const queryClient = useQueryClient()
   const taskQuery = useTask(taskId)
   const projectQuery = useProject(projectId)
+  const currentUserQuery = useCurrentUser()
   const assignmentsQuery = useTaskAssignments(taskId)
   const task = taskQuery.data
   const project = projectQuery.data
@@ -96,6 +99,10 @@ export function TaskPage() {
     task.template.description,
     task.template.expectedResult,
   )
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project.manager.id,
+  )
 
   return (
     <div className={styles.page}>
@@ -116,23 +123,25 @@ export function TaskPage() {
             <span className={styles.createdAt}>
               Создано {dateTimeFormatter.format(new Date(task.createdAt))}
             </span>
-            <Button
-              aria-label="Удалить задание"
-              disabled={
-                !editable || assignmentsQuery.isPending || hasAssignments
-              }
-              onClick={() => setConfirmingDelete(true)}
-              size="small"
-              title={
-                hasAssignments
-                  ? 'Назначенное задание удалить нельзя'
-                  : 'Удалить задание'
-              }
-              variant="danger"
-            >
-              <Trash2 size={15} />
-              Удалить
-            </Button>
+            {canManage && (
+              <Button
+                aria-label="Удалить задание"
+                disabled={
+                  !editable || assignmentsQuery.isPending || hasAssignments
+                }
+                onClick={() => setConfirmingDelete(true)}
+                size="small"
+                title={
+                  hasAssignments
+                    ? 'Назначенное задание удалить нельзя'
+                    : 'Удалить задание'
+                }
+                variant="danger"
+              >
+                <Trash2 size={15} />
+                Удалить
+              </Button>
+            )}
           </div>
         </div>
 
@@ -166,7 +175,7 @@ export function TaskPage() {
           </span>
         </div>
 
-        {confirmingDelete && (
+        {canManage && confirmingDelete && (
           <div className={styles.deleteConfirmation} role="alert">
             <div>
               <strong>Удалить задание?</strong>

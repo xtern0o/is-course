@@ -63,10 +63,12 @@ export function IncomingApplicationsPanel({
   scope,
   enabled = true,
   showHeader = true,
+  readOnly = false,
 }: {
   scope: ApplicationScope
   enabled?: boolean
   showHeader?: boolean
+  readOnly?: boolean
 }) {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<TeamApplicationStatus | undefined>(
@@ -143,6 +145,7 @@ export function IncomingApplicationsPanel({
       }
       rejecting={rejectingId === application.id}
       reviewComment={rejectingId === application.id ? reviewComment : ''}
+      readOnly={readOnly}
       key={application.id}
       onAccept={() => decisionMutation.mutate({ type: 'accept', application })}
       onCancelReject={() => {
@@ -297,6 +300,7 @@ function ApplicationCard({
   application,
   busy,
   rejecting,
+  readOnly,
   reviewComment,
   onAccept,
   onReject,
@@ -306,6 +310,7 @@ function ApplicationCard({
   application: TeamApplication
   busy: boolean
   rejecting: boolean
+  readOnly: boolean
   reviewComment: string
   onAccept: () => void
   onReject: () => void
@@ -347,7 +352,7 @@ function ApplicationCard({
         />
       )}
 
-      {application.status === 'PENDING' && (
+      {application.status === 'PENDING' && !readOnly && (
         <div className={styles.decision}>
           {rejecting && (
             <label>

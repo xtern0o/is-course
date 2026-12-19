@@ -24,6 +24,15 @@ export function hasAnyRole(role: UserRole, allowedRoles: readonly UserRole[]) {
   return allowedRoles.includes(role)
 }
 
+export function canManageOwnedResource(
+  user: Pick<User, 'id' | 'role'> | null | undefined,
+  ownerId: string | null | undefined,
+) {
+  return Boolean(
+    user && ownerId && (user.id === ownerId || user.role === 'ADMIN'),
+  )
+}
+
 export function getUserInitials(user: Pick<User, 'displayName' | 'username'>) {
   const initials = user.displayName
     .trim()

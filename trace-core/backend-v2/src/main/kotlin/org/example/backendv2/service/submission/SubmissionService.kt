@@ -97,7 +97,7 @@ class SubmissionService(
     ): SubmissionResponse =
         transactionService.getById(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
     @PreAuthorize("isAuthenticated()")
@@ -108,7 +108,7 @@ class SubmissionService(
     ): Slice<SubmissionResponse> =
         transactionService.getHistory(
             assignmentId = assignmentId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
             pageable = pageable,
         )
 
@@ -119,7 +119,7 @@ class SubmissionService(
     ): DownloadedAttachment {
         val attachment = transactionService.getAttachmentForDownload(
             attachmentId = attachmentId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return DownloadedAttachment(

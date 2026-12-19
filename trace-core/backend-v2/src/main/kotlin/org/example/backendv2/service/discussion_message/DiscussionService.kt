@@ -82,7 +82,7 @@ class DiscussionService(
         (submission ?: review?.submission)?.let {
             submissionTransactionService.checkSubmissionVisible(
                 submission = it,
-                ssoSubject = ssoSubject,
+                jwt = jwt,
             )
         }
 
@@ -112,11 +112,11 @@ class DiscussionService(
                 "сообщение с id=$id не найдено",
             )
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = message.assignment.team,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
-        checkScopedMessageVisible(message, jwtService.getSubject(jwt))
+        checkScopedMessageVisible(message, jwt)
 
         return message.toResponse()
     }
@@ -138,7 +138,7 @@ class DiscussionService(
             team = message.assignment.team,
             ssoSubject = ssoSubject,
         )
-        checkScopedMessageVisible(message, ssoSubject)
+        checkScopedMessageVisible(message, jwt)
         projectService.checkActive(message.assignment.team.project)
 
         if (message.author.ssoSubject != ssoSubject) {
@@ -162,15 +162,15 @@ class DiscussionService(
     ): Slice<DiscussionMessageResponse> {
         val assignment = assignmentService.requireById(assignmentId)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         val messages = if (
             submissionTransactionService.canViewAllAttempts(
                 assignment = assignment,
-                ssoSubject = jwtService.getSubject(jwt),
+                jwt = jwt,
             )
         ) {
             discussionMessageRepository.findAllByAssignmentIdOrderByCreatedAtDesc(
@@ -227,12 +227,12 @@ class DiscussionService(
 
     private fun checkScopedMessageVisible(
         message: DiscussionMessage,
-        ssoSubject: String,
+        jwt: Jwt,
     ) {
         (message.submission ?: message.review?.submission)?.let {
             submissionTransactionService.checkSubmissionVisible(
                 submission = it,
-                ssoSubject = ssoSubject,
+                jwt = jwt,
             )
         }
     }

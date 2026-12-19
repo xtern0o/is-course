@@ -7,6 +7,7 @@ import {
   usePendingProjectApplications,
 } from '../../entities/team-application/api/useCurrentUserApplications'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import styles from './ProjectApplicationsPage.module.css'
 
@@ -15,9 +16,12 @@ export function ProjectApplicationsPage() {
   const projectQuery = useProject(projectId)
   const currentUserQuery = useCurrentUser()
   const project = projectQuery.data
-  const isManager =
-    Boolean(project) && currentUserQuery.data?.id === project?.manager.id
-  const pendingQuery = usePendingProjectApplications(projectId, isManager)
+  const isManager = currentUserQuery.data?.id === project?.manager.id
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
+  const pendingQuery = usePendingProjectApplications(projectId, canManage)
   const pendingCount = pendingQuery.data?.content.length ?? 0
 
   if (projectQuery.isPending || currentUserQuery.isPending) {
@@ -42,7 +46,7 @@ export function ProjectApplicationsPage() {
     )
   }
 
-  if (!isManager) {
+  if (!canManage) {
     return (
       <section className={styles.state}>
         <Inbox size={22} />
@@ -84,6 +88,7 @@ export function ProjectApplicationsPage() {
       </header>
 
       <IncomingApplicationsPanel
+        readOnly={!isManager}
         scope={{ type: 'project', id: project.id }}
         showHeader={false}
       />

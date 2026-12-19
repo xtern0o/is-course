@@ -1,6 +1,7 @@
 package org.example.backendv2.controller
 
 import jakarta.validation.Valid
+import org.example.backendv2.dto.team.request.KickTeamMemberRequest
 import org.example.backendv2.dto.team.request.UpsertTeamRequest
 import org.example.backendv2.dto.team.response.TeamMemberResponse
 import org.example.backendv2.dto.team.response.TeamResponse
@@ -125,16 +126,29 @@ class TeamController(
     ): UserSummaryResponse = teamService.addMember(teamId, userId, jwt)
 
     /**
-     * Удалить участника
+     * Исключить участника
      */
-    @DeleteMapping("/{teamId}/members/{userId}")
+    @PostMapping("/{teamId}/members/{userId}/kick")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun removeMember(
+    fun kickMember(
         @PathVariable teamId: UUID,
         @PathVariable userId: UUID,
+        @Valid @RequestBody request: KickTeamMemberRequest,
         @AuthenticationPrincipal jwt: Jwt,
     ) {
-        teamService.removeMember(teamId, userId, jwt)
+        teamService.kickMember(teamId, userId, request, jwt)
+    }
+
+    /**
+     * Выйти из команды
+     */
+    @DeleteMapping("/{teamId}/members/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun leaveTeam(
+        @PathVariable teamId: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+    ) {
+        teamService.leaveTeam(teamId, jwt)
     }
 
     /**

@@ -79,7 +79,15 @@ export function ProfilePage() {
               <h2>{user.displayName}</h2>
               <p>@{user.username}</p>
             </div>
-            <span className={styles.role}>{getUserRoleLabel(user.role)}</span>
+            <span
+              className={cn(
+                styles.role,
+                user.role === 'ADMIN' && styles.adminRole,
+              )}
+            >
+              {user.role === 'ADMIN' && <ShieldCheck size={15} />}
+              {getUserRoleLabel(user.role)}
+            </span>
           </div>
 
           <dl className={styles.details}>

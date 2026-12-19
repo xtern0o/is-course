@@ -1,5 +1,6 @@
 package org.example.backendv2.repository
 
+import jakarta.persistence.LockModeType
 import org.example.backendv2.entity.TeamMember
 import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.repository.projection.TeamSummaryProjection
@@ -7,6 +8,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
@@ -49,6 +51,7 @@ interface TeamMemberRepository : JpaRepository<TeamMember, UUID> {
         pageable: Pageable,
     ): Slice<TeamMember>
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findByTeamIdAndUserId(
         teamId: UUID,
         userId: UUID,

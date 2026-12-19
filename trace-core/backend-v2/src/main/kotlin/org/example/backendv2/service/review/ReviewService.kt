@@ -103,7 +103,7 @@ class ReviewService(
 
         submissionTransactionService.checkSubmissionVisible(
             submission = review.submission,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return review.toResponse()
@@ -122,7 +122,7 @@ class ReviewService(
 
         submissionTransactionService.checkSubmissionVisible(
             submission = review.submission,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return review.toResponse()

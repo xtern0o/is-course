@@ -48,7 +48,8 @@
 }
 
 .searchPanel,
-.movePanel {
+.movePanel,
+.kickPanel {
   padding: var(--space-5);
   background: color-mix(
     in srgb,
@@ -140,6 +141,56 @@
   gap: var(--space-2);
 }
 
+.kickPanel {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.6fr) minmax(16rem, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+}
+
+.kickPanel > div:first-child {
+  display: grid;
+  gap: var(--space-1);
+  align-self: center;
+}
+
+.kickPanel strong {
+  color: var(--color-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.kickPanel span {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.kickPanel textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  outline: 0;
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.kickPanel textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.kickActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .roleControl {
   min-height: 2rem;
   display: inline-flex;
@@ -192,8 +243,7 @@
   display: grid;
 }
 
-.removeButton:hover,
-.confirmRemove {
+.removeButton:hover {
   color: var(--color-danger, #dc2626) !important;
   background: color-mix(in srgb, #ef4444 9%, transparent) !important;
 }

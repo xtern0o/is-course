@@ -25,6 +25,12 @@
   gap: var(--space-3);
 }
 
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .createdAt {
   display: inline-flex;
   align-items: center;
@@ -562,6 +568,12 @@
   .heroMeta {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .heroActions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column-reverse;
   }
 
   .editPanel {

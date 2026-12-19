@@ -1,8 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LoaderCircle, MailPlus } from 'lucide-react'
+import { LoaderCircle, MailPlus, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../../components/ui/Button'
-import { createTeamApplication } from '../../../entities/team-application/api/team-application-api'
+import {
+  createTeamApplication,
+  withdrawTeamApplication,
+} from '../../../entities/team-application/api/team-application-api'
 import { teamApplicationKeys } from '../../../entities/team-application/api/useCurrentUserApplications'
 import type { TeamApplication } from '../../../entities/team-application/model/team-application'
 import { ApplicationTextBlock } from '../../../entities/team-application/ui/ApplicationTextBlock'
@@ -26,6 +29,7 @@ export function TeamApplicationPanel({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false)
   const mutation = useMutation({
     mutationFn: () => createTeamApplication(teamId, message.trim() || null),
     onSuccess: () => {
@@ -33,6 +37,16 @@ export function TeamApplicationPanel({
       setMessage('')
       void queryClient.invalidateQueries({
         queryKey: teamApplicationKeys.currentUser(),
+      })
+    },
+  })
+  const withdrawMutation = useMutation({
+    mutationFn: (applicationId: string) =>
+      withdrawTeamApplication(applicationId),
+    onSuccess: () => {
+      setConfirmWithdraw(false)
+      void queryClient.invalidateQueries({
+        queryKey: teamApplicationKeys.all,
       })
     },
   })
@@ -56,6 +70,28 @@ export function TeamApplicationPanel({
             kind="letter"
             text={application.message || 'Письмо не добавлено'}
           />
+          <Button
+            disabled={withdrawMutation.isPending}
+            onClick={() => {
+              if (!confirmWithdraw) {
+                setConfirmWithdraw(true)
+                return
+              }
+              withdrawMutation.mutate(application.id)
+            }}
+            variant={confirmWithdraw ? 'danger' : 'secondary'}
+          >
+            {withdrawMutation.isPending ? (
+              <LoaderCircle className={styles.spinner} size={16} />
+            ) : (
+              <Undo2 size={16} />
+            )}
+            {withdrawMutation.isPending
+              ? 'Отзываем'
+              : confirmWithdraw
+                ? 'Подтвердить отзыв'
+                : 'Отозвать заявку'}
+          </Button>
         </div>
       </section>
     )

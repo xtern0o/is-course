@@ -29,6 +29,7 @@ import {
 } from '../../entities/team/api/useProjectTeams'
 import { TeamRow } from '../../entities/team/ui/TeamRow'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import { TeamEditorForm } from '../../features/team-management/ui/TeamEditorForm'
 import styles from './ProjectTeamsPage.module.css'
@@ -46,16 +47,20 @@ export function ProjectTeamsPage() {
   const currentUserQuery = useCurrentUser()
   const project = projectQuery.data
   const isManager = currentUserQuery.data?.id === project?.manager.id
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const activeView: ProjectTeamsView =
-    requestedView === 'applications' && isManager ? 'applications' : 'teams'
+    requestedView === 'applications' && canManage ? 'applications' : 'teams'
   const teamsQuery = useProjectTeams(
     projectId,
     requestedView !== 'applications' ||
-      (projectQuery.isSuccess && currentUserQuery.isSuccess && !isManager),
+      (projectQuery.isSuccess && currentUserQuery.isSuccess && !canManage),
   )
   const pendingApplicationsQuery = usePendingProjectApplications(
     projectId,
-    isManager,
+    canManage,
   )
   const teams = teamsQuery.data?.pages.flatMap(({ content }) => content)
   const pendingApplicationCount =
@@ -64,7 +69,7 @@ export function ProjectTeamsPage() {
   const tabs = useMemo<SectionTabItem<ProjectTeamsView>[]>(
     () => [
       { id: 'teams', label: 'Команды' },
-      ...(isManager
+      ...(canManage
         ? [
             {
               id: 'applications' as const,
@@ -80,7 +85,7 @@ export function ProjectTeamsPage() {
           ]
         : []),
     ],
-    [isManager, pendingApplicationCount, pendingApplicationsQuery.data?.last],
+    [canManage, pendingApplicationCount, pendingApplicationsQuery.data?.last],
   )
 
   const createMutation = useMutation({
@@ -131,7 +136,7 @@ export function ProjectTeamsPage() {
         </div>
         <div className={styles.headerActions}>
           {activeView === 'teams' && teams && <span>{teams.length}</span>}
-          {activeView === 'teams' && isManager && editable && (
+          {activeView === 'teams' && canManage && editable && (
             <Button
               onClick={() => setCreating((current) => !current)}
               variant={creating ? 'ghost' : 'primary'}
@@ -231,8 +236,9 @@ export function ProjectTeamsPage() {
           </>
         )}
 
-        {activeView === 'applications' && isManager && (
+        {activeView === 'applications' && canManage && (
           <IncomingApplicationsPanel
+            readOnly={!isManager}
             scope={{ type: 'project', id: project.id }}
           />
         )}

@@ -12,6 +12,7 @@ import { useProject } from '../../entities/project/api/useProjectCatalog'
 import { useProjectTaskList } from '../../entities/task/api/useProjectTasks'
 import { TaskRow } from '../../entities/task/ui/TaskRow'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import styles from './ProjectTasksPage.module.css'
 
 export function ProjectTasksPage() {
@@ -19,8 +20,10 @@ export function ProjectTasksPage() {
   const projectQuery = useProject(projectId)
   const currentUserQuery = useCurrentUser()
   const project = projectQuery.data
-  const isManager =
-    Boolean(project) && currentUserQuery.data?.id === project?.manager.id
+  const isManager = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const tasksQuery = useProjectTaskList(
     projectId,
     projectQuery.isSuccess && isManager,

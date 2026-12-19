@@ -117,7 +117,7 @@ class TeamApplicationService(
     ): Slice<TeamApplicationResponse> {
         projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         val applications = if (status == null) {
@@ -149,9 +149,9 @@ class TeamApplicationService(
         jwt: Jwt,
         pageable: Pageable,
     ): Slice<TeamApplicationResponse> {
-        teamService.requireCaptainOrManagedTeam(
+        teamService.requireCaptainManagerOrAdminTeam(
             id = teamId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         val applications = if (status == null) {
@@ -170,6 +170,29 @@ class TeamApplicationService(
         }
 
         return applications.map { it.toResponse() }
+    }
+
+    /**
+     * Отозвать заявку, которую ещё не рассмотрели
+     */
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    fun withdraw(
+        id: UUID,
+        jwt: Jwt,
+    ) {
+        val application = requireById(id)
+
+        check(application.applicant.ssoSubject == jwtService.getSubject(jwt)) {
+            "отозвать можно только собственную заявку"
+        }
+
+        check(application.status == ApplicationStatus.PENDING) {
+            "отозвать можно только нерассмотренную заявку"
+        }
+
+        teamApplicationRepository.delete(application)
+        publishApplicationChanged(application)
     }
 
     @PreAuthorize("isAuthenticated()")

@@ -7,6 +7,7 @@ import {
   ListTodo,
   Menu,
   Moon,
+  ShieldCheck,
   Sun,
   UserRound,
   UsersRound,
@@ -95,9 +96,7 @@ export function AppShell() {
   return (
     <div className={styles.shell}>
       <RealtimeSync />
-      <aside
-        className={cn(styles.sidebar, menuOpen && styles.sidebarOpen)}
-      >
+      <aside className={cn(styles.sidebar, menuOpen && styles.sidebarOpen)}>
         <div className={styles.sidebarHeader}>
           <NavLink
             className={styles.brand}
@@ -214,8 +213,16 @@ export function AppShell() {
                   <UserRound size={18} />
                 )}
               </span>
-              <span className={styles.name}>
-                {currentUser?.displayName ?? 'Профиль'}
+              <span className={styles.profileText}>
+                <span className={styles.name}>
+                  {currentUser?.displayName ?? 'Профиль'}
+                </span>
+                {currentUser?.role === 'ADMIN' && (
+                  <span className={styles.adminBadge}>
+                    <ShieldCheck size={12} />
+                    Администратор
+                  </span>
+                )}
               </span>
               <ChevronRight size={16} />
             </NavLink>

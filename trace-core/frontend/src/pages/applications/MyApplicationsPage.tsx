@@ -1,4 +1,11 @@
-import { AlertCircle, Inbox, LoaderCircle, RefreshCw } from 'lucide-react'
+import {
+  AlertCircle,
+  Inbox,
+  LoaderCircle,
+  RefreshCw,
+  Undo2,
+} from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -6,7 +13,11 @@ import {
   type SectionTabItem,
 } from '../../components/navigation/SectionTabs'
 import { Button } from '../../components/ui/Button'
-import { useCurrentUserApplications } from '../../entities/team-application/api/useCurrentUserApplications'
+import { withdrawTeamApplication } from '../../entities/team-application/api/team-application-api'
+import {
+  teamApplicationKeys,
+  useCurrentUserApplications,
+} from '../../entities/team-application/api/useCurrentUserApplications'
 import { type TeamApplicationStatus } from '../../entities/team-application/model/team-application'
 import { ApplicationTextBlock } from '../../entities/team-application/ui/ApplicationTextBlock'
 import { TeamApplicationStatusBadge } from '../../entities/team-application/ui/TeamApplicationStatusBadge'
@@ -28,8 +39,19 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 })
 
 export function MyApplicationsPage() {
+  const queryClient = useQueryClient()
   const [status, setStatus] = useState<ApplicationFilter>('ALL')
+  const [confirmWithdraw, setConfirmWithdraw] = useState<string>()
   const applicationsQuery = useCurrentUserApplications()
+  const withdrawMutation = useMutation({
+    mutationFn: withdrawTeamApplication,
+    onSuccess: () => {
+      setConfirmWithdraw(undefined)
+      void queryClient.invalidateQueries({
+        queryKey: teamApplicationKeys.all,
+      })
+    },
+  })
   const applications = useMemo(
     () =>
       (applicationsQuery.data?.content ?? []).filter(
@@ -105,7 +127,37 @@ export function MyApplicationsPage() {
                     {dateFormatter.format(new Date(application.createdAt))}
                   </time>
                 </div>
-                <TeamApplicationStatusBadge status={application.status} />
+                <div className={styles.applicationActions}>
+                  <TeamApplicationStatusBadge status={application.status} />
+                  {application.status === 'PENDING' && (
+                    <Button
+                      disabled={withdrawMutation.isPending}
+                      onClick={() => {
+                        if (confirmWithdraw !== application.id) {
+                          setConfirmWithdraw(application.id)
+                          return
+                        }
+                        withdrawMutation.mutate(application.id)
+                      }}
+                      size="small"
+                      variant={
+                        confirmWithdraw === application.id
+                          ? 'danger'
+                          : 'secondary'
+                      }
+                    >
+                      {withdrawMutation.isPending &&
+                      withdrawMutation.variables === application.id ? (
+                        <LoaderCircle size={14} />
+                      ) : (
+                        <Undo2 size={14} />
+                      )}
+                      {confirmWithdraw === application.id
+                        ? 'Подтвердить'
+                        : 'Отозвать'}
+                    </Button>
+                  )}
+                </div>
               </header>
 
               <ApplicationTextBlock

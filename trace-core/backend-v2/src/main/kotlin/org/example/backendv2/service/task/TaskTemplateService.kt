@@ -11,11 +11,11 @@ import org.example.backendv2.entity.toSummaryResponse
 import org.example.backendv2.repository.TaskParameterRepository
 import org.example.backendv2.repository.TaskRepository
 import org.example.backendv2.repository.TaskTemplateRepository
+import org.example.backendv2.service.access.AccessPolicy
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
-import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,6 +28,7 @@ class TaskTemplateService(
     private val taskRepository: TaskRepository,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
 ) {
     @Transactional
     fun create(
@@ -97,9 +98,9 @@ class TaskTemplateService(
         jwt: Jwt,
         request: UpsertTaskTemplateRequest,
     ): TaskTemplateResponse {
-        val template = requireOwnedTemplate(
+        val template = requireOwnedTemplateOrAdmin(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         checkTemplateNotUsed(id)
@@ -126,9 +127,9 @@ class TaskTemplateService(
         id: UUID,
         jwt: Jwt,
     ) {
-        val template = requireOwnedTemplate(
+        val template = requireOwnedTemplateOrAdmin(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         checkTemplateNotUsed(id)
@@ -136,17 +137,17 @@ class TaskTemplateService(
         taskTemplateRepository.delete(template)
     }
 
-    private fun requireOwnedTemplate(
+    private fun requireOwnedTemplateOrAdmin(
         id: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
     ): TaskTemplate =
-        taskTemplateRepository.findByIdAndCreatedBySsoSubject(
-            id = id,
-            ssoSubject = ssoSubject,
-        ) ?: throw AccessDeniedException(
-            "шаблон не найден или пользователь не является его автором",
-        )
-
+        requireById(id).also { template ->
+            accessPolicy.checkCanActFor(
+                ownerSsoSubject = template.createdBy.ssoSubject,
+                jwt = jwt,
+                message = "изменять шаблон может только его автор или администратор",
+            )
+        }
 
     private fun checkUniqueParameterNames(
         parameters: List<UpsertTaskParameterRequest>,

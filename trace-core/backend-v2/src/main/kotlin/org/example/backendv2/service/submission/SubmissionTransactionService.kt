@@ -13,6 +13,8 @@ import org.example.backendv2.repository.SubmissionAttachmentRepository
 import org.example.backendv2.repository.SubmissionAttemptRepository
 import org.example.backendv2.repository.TeamMemberRepository
 import org.example.backendv2.repository.projection.PendingReviewSubmissionProjection
+import org.example.backendv2.service.access.AccessPolicy
+import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.realtime.RealtimeEventPublisher
 import org.example.backendv2.service.realtime.RealtimeEventType
@@ -22,6 +24,7 @@ import org.example.backendv2.service.team.TeamService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
 import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.example.backendv2.repository.projection.toResponse
@@ -35,6 +38,8 @@ class SubmissionTransactionService(
     private val teamMemberRepository: TeamMemberRepository,
     private val projectService: ProjectService,
     private val teamService: TeamService,
+    private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
     private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @Transactional(readOnly = true)
@@ -93,7 +98,7 @@ class SubmissionTransactionService(
     @Transactional(readOnly = true)
     fun getById(
         id: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
     ): SubmissionResponse {
         val submission = submissionAttemptRepository.findById(id)
             .orElseThrow {
@@ -104,7 +109,7 @@ class SubmissionTransactionService(
 
         checkSubmissionVisible(
             submission = submission,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
         val attachments = submissionAttachmentRepository.findAllBySubmissionIdOrderByUploadedAtAsc(id)
@@ -118,17 +123,18 @@ class SubmissionTransactionService(
     @Transactional(readOnly = true)
     fun getHistory(
         assignmentId: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
         pageable: Pageable,
     ): Slice<SubmissionResponse> {
+        val ssoSubject = jwtService.getSubject(jwt)
         val assignment = requireAssignment(assignmentId)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
-        val submissions = if (canViewAllAttempts(assignment, ssoSubject)) {
+        val submissions = if (canViewAllAttempts(assignment, jwt)) {
             submissionAttemptRepository.findAllByAssignmentIdOrderBySubmittedAtDesc(
                 assignmentId = assignmentId,
                 pageable = pageable,
@@ -174,7 +180,7 @@ class SubmissionTransactionService(
     @Transactional(readOnly = true)
     fun getAttachmentForDownload(
         attachmentId: UUID,
-        ssoSubject: String,
+        jwt: Jwt,
     ): AttachmentDownloadInfo {
         val attachment = submissionAttachmentRepository
             .findById(attachmentId)
@@ -186,7 +192,7 @@ class SubmissionTransactionService(
 
         checkSubmissionVisible(
             submission = attachment.submission,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
         return AttachmentDownloadInfo(
@@ -246,16 +252,18 @@ class SubmissionTransactionService(
 
     fun checkSubmissionVisible(
         submission: org.example.backendv2.entity.SubmissionAttempt,
-        ssoSubject: String,
+        jwt: Jwt,
     ) {
         val assignment = submission.assignment
+        val ssoSubject = jwtService.getSubject(jwt)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = assignment.team,
-            ssoSubject = ssoSubject,
+            jwt = jwt,
         )
 
         if (
+            !accessPolicy.isAdmin(jwt) &&
             assignment.task.executionMode == TaskExecutionMode.INDIVIDUAL &&
             submission.submittedBy.ssoSubject != ssoSubject &&
             !canReviewTeam(assignment, ssoSubject)
@@ -268,10 +276,11 @@ class SubmissionTransactionService(
 
     fun canViewAllAttempts(
         assignment: Assignment,
-        ssoSubject: String,
+        jwt: Jwt,
     ): Boolean =
-        assignment.task.executionMode == TaskExecutionMode.TEAM ||
-                canReviewTeam(assignment, ssoSubject)
+        accessPolicy.isAdmin(jwt) ||
+                assignment.task.executionMode == TaskExecutionMode.TEAM ||
+                canReviewTeam(assignment, jwtService.getSubject(jwt))
 
     private fun canReviewTeam(
         assignment: Assignment,

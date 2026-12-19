@@ -6,6 +6,7 @@ import {
   FolderKanban,
   ListTodo,
   LoaderCircle,
+  LogOut,
   Megaphone,
   Pencil,
   RefreshCw,
@@ -14,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { useTeamAnnouncements } from '../../entities/announcement/api/useTeamAnnouncements'
 import { useTeamAssignments } from '../../entities/assignment/api/useTeamAssignments'
@@ -27,6 +28,7 @@ import {
   usePendingTeamApplications,
 } from '../../entities/team-application/api/useCurrentUserApplications'
 import {
+  leaveTeam,
   setTeamRecruitment,
   updateTeam,
   type UpsertTeamPayload,
@@ -38,6 +40,7 @@ import {
 } from '../../entities/team/api/useProjectTeams'
 import { TeamRecruitmentBadge } from '../../entities/team/ui/TeamRecruitmentBadge'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import { TeamAnnouncementsPanel } from '../../features/announcement/ui/TeamAnnouncementsPanel'
 import { IncomingApplicationsPanel } from '../../features/team-application/ui/IncomingApplicationsPanel'
 import { TeamApplicationPanel } from '../../features/team-application/ui/TeamApplicationPanel'
@@ -75,11 +78,13 @@ export function TeamBreadcrumb() {
 export function TeamPage() {
   const { projectId = '', teamId = '' } = useParams()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const requestedActiveTab = isTeamTab(requestedTab) ? requestedTab : 'overview'
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
   const [teamPreview, setTeamPreview] = useState<UpsertTeamPayload>()
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const editing = editingTeamId === teamId
   const teamQuery = useTeam(teamId)
   const projectQuery = useProject(projectId)
@@ -89,14 +94,18 @@ export function TeamPage() {
   const project = projectQuery.data
   const members = membersQuery.data
   const isManager = currentUserQuery.data?.id === project?.manager.id
+  const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const currentMembership = members?.find(
     ({ id }) => id === currentUserQuery.data?.id,
   )
   const isMember = Boolean(currentMembership)
   const isCaptain = currentMembership?.membershipRole === 'CAPTAIN'
-  const canViewAssignments = isManager || isMember
-  const canViewAnnouncements = isManager || isMember
-  const canManageApplications = isManager || isCaptain
+  const canViewAssignments = canManage || isMember
+  const canViewAnnouncements = canManage || isMember
+  const canManageApplications = canManage || isCaptain
   const activeTab =
     (requestedActiveTab === 'applications' && !canManageApplications) ||
     (requestedActiveTab === 'assignments' && !canViewAssignments) ||
@@ -128,7 +137,7 @@ export function TeamPage() {
     pendingApplicationsQuery.data?.content.length ?? 0
   const editable = project?.status === 'DRAFT' || project?.status === 'ACTIVE'
   const applicationsQuery = useCurrentUserApplications(
-    Boolean(currentUserQuery.data) && !isManager && !isMember,
+    Boolean(currentUserQuery.data) && !canManage && !isMember,
   )
   const latestApplication = applicationsQuery.data?.content.find(
     ({ team: applicationTeam }) => applicationTeam.id === teamId,
@@ -190,6 +199,19 @@ export function TeamPage() {
     },
   })
 
+  const leaveMutation = useMutation({
+    mutationFn: () => leaveTeam(teamId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.currentUser(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.members(teamId),
+      })
+      navigate('/projects/' + projectId + '/teams')
+    },
+  })
+
   const saveTeam = (payload: UpsertTeamPayload) => {
     updateMutation.mutate(payload)
   }
@@ -235,26 +257,48 @@ export function TeamPage() {
               Создана {dateFormatter.format(new Date(team.createdAt))}
             </span>
           </div>
-          {isManager && editable && (
-            <Button
-              onClick={() => {
-                if (editing) {
-                  setEditingTeamId(null)
-                  setTeamPreview(undefined)
-                } else {
-                  setEditingTeamId(teamId)
-                  setTeamPreview({
-                    name: team.name,
-                    description: team.description,
-                  })
-                }
-              }}
-              variant="secondary"
-            >
-              {editing ? <X size={16} /> : <Pencil size={16} />}
-              {editing ? 'Закрыть' : 'Редактировать'}
-            </Button>
-          )}
+          <div className={styles.heroActions}>
+            {isMember && editable && (
+              <Button
+                disabled={leaveMutation.isPending}
+                onClick={() => {
+                  if (!confirmLeave) {
+                    setConfirmLeave(true)
+                    return
+                  }
+                  leaveMutation.mutate()
+                }}
+                variant={confirmLeave ? 'danger' : 'secondary'}
+              >
+                <LogOut size={16} />
+                {leaveMutation.isPending
+                  ? 'Выходим'
+                  : confirmLeave
+                    ? 'Подтвердить выход'
+                    : 'Выйти из команды'}
+              </Button>
+            )}
+            {canManage && editable && (
+              <Button
+                onClick={() => {
+                  if (editing) {
+                    setEditingTeamId(null)
+                    setTeamPreview(undefined)
+                  } else {
+                    setEditingTeamId(teamId)
+                    setTeamPreview({
+                      name: team.name,
+                      description: team.description,
+                    })
+                  }
+                }}
+                variant="secondary"
+              >
+                {editing ? <X size={16} /> : <Pencil size={16} />}
+                {editing ? 'Закрыть' : 'Редактировать'}
+              </Button>
+            )}
+          </div>
         </div>
         <h1>{displayedName}</h1>
         <p>{displayedDescription}</p>
@@ -351,7 +395,7 @@ export function TeamPage() {
               </Link>
             )}
             <TeamOverview
-              canManage={isManager && editable}
+              canManage={canManage && editable}
               memberCount={members?.length}
               membersPending={membersQuery.isPending}
               projectId={project.id}
@@ -360,7 +404,7 @@ export function TeamPage() {
               recruitmentPending={recruitmentMutation.isPending}
               onRecruitmentChange={changeRecruitment}
             />
-            {!isManager && !isMember && (
+            {!canManage && !isMember && (
               <TeamApplicationPanel
                 application={latestApplication}
                 enabled={project.status === 'ACTIVE' && team.recruitmentOpen}
@@ -374,9 +418,11 @@ export function TeamPage() {
 
         {activeTab === 'members' && (
           <TeamMembersPanel
+            canKick={canManage || isCaptain}
+            currentUserId={currentUserQuery.data?.id}
             editable={editable}
             failed={membersQuery.isError}
-            manager={isManager}
+            manager={canManage}
             members={members}
             pending={membersQuery.isPending}
             projectId={project.id}
@@ -414,7 +460,10 @@ export function TeamPage() {
         )}
 
         {activeTab === 'applications' && canManageApplications && (
-          <IncomingApplicationsPanel scope={{ type: 'team', id: team.id }} />
+          <IncomingApplicationsPanel
+            readOnly={!isManager && !isCaptain}
+            scope={{ type: 'team', id: team.id }}
+          />
         )}
       </main>
     </div>

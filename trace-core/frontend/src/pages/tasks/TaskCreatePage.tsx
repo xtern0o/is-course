@@ -24,6 +24,7 @@ import { useTaskTemplates } from '../../entities/task-template/api/useTaskTempla
 import type { TaskTemplateSummary } from '../../entities/task-template/model/task-template'
 import type { TaskExecutionMode } from '../../entities/task/model/task'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
+import { canManageOwnedResource } from '../../entities/user/model/user'
 import styles from './TaskCreatePage.module.css'
 
 type TaskFormValues = {
@@ -55,8 +56,10 @@ export function TaskCreatePage() {
     [templatesQuery.data?.pages],
   )
   const project = projectQuery.data
-  const isManager =
-    Boolean(project) && currentUserQuery.data?.id === project?.manager.id
+  const isManager = canManageOwnedResource(
+    currentUserQuery.data,
+    project?.manager.id,
+  )
   const editable = project?.status === 'DRAFT' || project?.status === 'ACTIVE'
   const {
     register,

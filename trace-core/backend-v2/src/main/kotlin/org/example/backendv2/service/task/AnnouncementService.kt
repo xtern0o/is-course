@@ -8,6 +8,7 @@ import org.example.backendv2.entity.enums.TeamMemberRole
 import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.AnnouncementRepository
 import org.example.backendv2.repository.TeamMemberRepository
+import org.example.backendv2.service.access.AccessPolicy
 import org.example.backendv2.service.jwt.JwtService
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.realtime.RealtimeEventPublisher
@@ -33,6 +34,7 @@ class AnnouncementService(
     private val projectService: ProjectService,
     private val userService: UserService,
     private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
     private val realtimeEventPublisher: RealtimeEventPublisher,
 ) {
     @PreAuthorize("isAuthenticated()")
@@ -86,7 +88,7 @@ class AnnouncementService(
 
         checkCanRead(
             task = announcement.task,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return announcement.toResponse()
@@ -103,7 +105,7 @@ class AnnouncementService(
 
         checkCanRead(
             task = task,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return announcementRepository
@@ -123,9 +125,9 @@ class AnnouncementService(
     ): Slice<AnnouncementResponse> {
         val team = teamService.requireById(teamId)
 
-        teamService.checkMemberOrManagerAccess(
+        teamService.checkMemberManagerOrAdminAccess(
             team = team,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return announcementRepository
@@ -168,8 +170,11 @@ class AnnouncementService(
      */
     private fun checkCanRead(
         task: Task,
-        ssoSubject: String,
+        jwt: Jwt,
     ) {
+        if (accessPolicy.isAdmin(jwt)) return
+
+        val ssoSubject = jwtService.getSubject(jwt)
         val creator = task.createdBy.ssoSubject == ssoSubject
         val manager = task.project.manager.ssoSubject == ssoSubject
 

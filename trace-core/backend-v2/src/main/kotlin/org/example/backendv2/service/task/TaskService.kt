@@ -9,12 +9,11 @@ import org.example.backendv2.entity.toResponse
 import org.example.backendv2.repository.TaskRepository
 import org.example.backendv2.repository.AssignmentRepository
 import org.example.backendv2.repository.projection.toResponse
-import org.example.backendv2.service.jwt.JwtService
+import org.example.backendv2.service.access.AccessPolicy
 import org.example.backendv2.service.project.ProjectService
 import org.example.backendv2.service.user.UserService
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Slice
-import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
@@ -28,7 +27,7 @@ class TaskService(
     private val taskTemplateService: TaskTemplateService,
     private val projectService: ProjectService,
     private val userService: UserService,
-    private val jwtService: JwtService,
+    private val accessPolicy: AccessPolicy,
 ) {
     @PreAuthorize("isAuthenticated()")
     @Transactional
@@ -39,7 +38,7 @@ class TaskService(
     ): TaskResponse {
         val project = projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(project)
@@ -69,7 +68,7 @@ class TaskService(
     ): TaskResponse =
         requireManagedTask(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         ).toResponse()
 
     @Transactional(readOnly = true)
@@ -80,7 +79,7 @@ class TaskService(
     ): Slice<TaskSummaryResponse> {
         projectService.requireManagedProject(
             id = projectId,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         return taskRepository
@@ -100,7 +99,7 @@ class TaskService(
     ): TaskResponse {
         val task = requireManagedTask(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(task.project)
@@ -127,7 +126,7 @@ class TaskService(
     ) {
         val task = requireManagedTask(
             id = id,
-            ssoSubject = jwtService.getSubject(jwt),
+            jwt = jwt,
         )
 
         projectService.checkEditable(task.project)
@@ -148,12 +147,13 @@ class TaskService(
 
     private fun requireManagedTask(
         id: UUID,
-        ssoSubject: String,
-    ): Task = taskRepository.findByIdAndProjectManagerSsoSubject(
-            id = id,
-            ssoSubject = ssoSubject,
-        ) ?: throw AccessDeniedException(
-            "задание не найдено или пользователь не управляет его проектом",
+        jwt: Jwt,
+    ): Task = requireById(id).also { task ->
+        accessPolicy.checkCanActFor(
+            ownerSsoSubject = task.project.manager.ssoSubject,
+            jwt = jwt,
+            message = "операция доступна только управляющему проектом или администратору",
         )
+    }
 
 }

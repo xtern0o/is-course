@@ -56,6 +56,10 @@ export async function createTeamApplication(
   return response.data
 }
 
+export async function withdrawTeamApplication(applicationId: string) {
+  await httpClient.delete('/api/team-applications/' + applicationId)
+}
+
 export async function acceptTeamApplication(applicationId: string) {
   const response = await httpClient.patch<TeamApplication>(
     `/api/team-applications/${applicationId}/accept`,
