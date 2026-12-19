@@ -39,6 +39,20 @@ class AccessPolicyTest {
         }
     }
 
+    @Test
+    fun `admin is not owner of another user resource`() {
+        val jwt = jwt(subject = "admin", roles = listOf("USER", "ADMIN"))
+
+        assertFalse(accessPolicy.isOwner("owner", jwt))
+        assertThrows<AccessDeniedException> {
+            accessPolicy.checkOwner(
+                ownerSsoSubject = "owner",
+                jwt = jwt,
+                message = "нет доступа",
+            )
+        }
+    }
+
     private fun jwt(
         subject: String,
         roles: List<String>,

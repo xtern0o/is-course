@@ -63,9 +63,12 @@ class AssignmentService(
     ): AssignmentResponse {
         val ssoSubject = jwtService.getSubject(jwt)
 
-        val team = teamService.requireManagedTeam(
-            id = teamId,
+        val team = teamService.requireById(teamId)
+
+        accessPolicy.checkOwner(
+            ownerSsoSubject = team.project.manager.ssoSubject,
             jwt = jwt,
+            message = "назначать задания может только управляющий проектом",
         )
 
         val task = taskService.requireById(taskId)

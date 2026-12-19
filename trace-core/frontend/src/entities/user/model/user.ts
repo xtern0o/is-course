@@ -33,6 +33,13 @@ export function canManageOwnedResource(
   )
 }
 
+export function isResourceOwner(
+  user: Pick<User, 'id'> | null | undefined,
+  ownerId: string | null | undefined,
+) {
+  return Boolean(user && ownerId && user.id === ownerId)
+}
+
 export function getUserInitials(user: Pick<User, 'displayName' | 'username'>) {
   const initials = user.displayName
     .trim()

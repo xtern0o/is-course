@@ -13,11 +13,27 @@ class AccessPolicy(
     fun isAdmin(jwt: Jwt): Boolean =
         UserRole.ADMIN in jwtService.getUserRoles(jwt)
 
+    fun isOwner(
+        ownerSsoSubject: String,
+        jwt: Jwt,
+    ): Boolean =
+        ownerSsoSubject == jwtService.getSubject(jwt)
+
+    fun checkOwner(
+        ownerSsoSubject: String,
+        jwt: Jwt,
+        message: String,
+    ) {
+        if (!isOwner(ownerSsoSubject, jwt)) {
+            throw AccessDeniedException(message)
+        }
+    }
+
     fun canActFor(
         ownerSsoSubject: String,
         jwt: Jwt,
     ): Boolean =
-        isAdmin(jwt) || ownerSsoSubject == jwtService.getSubject(jwt)
+        isAdmin(jwt) || isOwner(ownerSsoSubject, jwt)
 
     fun checkCanActFor(
         ownerSsoSubject: String,

@@ -19,7 +19,10 @@ import { useProject } from '../../entities/project/api/useProjectCatalog'
 import { deleteTask } from '../../entities/task/api/task-api'
 import { taskKeys, useTask } from '../../entities/task/api/useProjectTasks'
 import { useCurrentUser } from '../../entities/user/api/useCurrentUser'
-import { canManageOwnedResource } from '../../entities/user/model/user'
+import {
+  canManageOwnedResource,
+  isResourceOwner,
+} from '../../entities/user/model/user'
 import { TaskAssignmentsPanel } from '../../features/assignment-management/ui/TaskAssignmentsPanel'
 import { cn } from '../../shared/lib/cn'
 import styles from './TaskPage.module.css'
@@ -100,6 +103,10 @@ export function TaskPage() {
     task.template.expectedResult,
   )
   const canManage = canManageOwnedResource(
+    currentUserQuery.data,
+    project.manager.id,
+  )
+  const isManager = isResourceOwner(
     currentUserQuery.data,
     project.manager.id,
   )
@@ -231,7 +238,8 @@ export function TaskPage() {
       </main>
 
       <TaskAssignmentsPanel
-        editable={editable}
+        canRevoke={editable && canManage}
+        editable={editable && isManager}
         projectId={project.id}
         taskId={task.id}
         templateId={task.template.id}

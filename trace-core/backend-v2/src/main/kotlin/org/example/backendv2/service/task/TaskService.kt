@@ -36,9 +36,12 @@ class TaskService(
         jwt: Jwt,
         request: CreateTaskRequest,
     ): TaskResponse {
-        val project = projectService.requireManagedProject(
-            id = projectId,
+        val project = projectService.requireById(projectId)
+
+        accessPolicy.checkOwner(
+            ownerSsoSubject = project.manager.ssoSubject,
             jwt = jwt,
+            message = "создавать задания может только управляющий проектом",
         )
 
         projectService.checkEditable(project)
@@ -97,10 +100,7 @@ class TaskService(
         jwt: Jwt,
         request: UpdateTaskRequest,
     ): TaskResponse {
-        val task = requireManagedTask(
-            id = id,
-            jwt = jwt,
-        )
+        val task = requireOwnedTask(id, jwt)
 
         projectService.checkEditable(task.project)
 
@@ -153,6 +153,17 @@ class TaskService(
             ownerSsoSubject = task.project.manager.ssoSubject,
             jwt = jwt,
             message = "операция доступна только управляющему проектом или администратору",
+        )
+    }
+
+    private fun requireOwnedTask(
+        id: UUID,
+        jwt: Jwt,
+    ): Task = requireById(id).also { task ->
+        accessPolicy.checkOwner(
+            ownerSsoSubject = task.project.manager.ssoSubject,
+            jwt = jwt,
+            message = "изменять задание может только управляющий проектом",
         )
     }
 

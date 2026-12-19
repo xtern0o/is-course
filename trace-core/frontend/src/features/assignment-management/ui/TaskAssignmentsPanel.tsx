@@ -38,6 +38,7 @@ interface TaskAssignmentsPanelProps {
   projectId: string
   templateId: string
   editable: boolean
+  canRevoke?: boolean
 }
 
 export function TaskAssignmentsPanel({
@@ -45,6 +46,7 @@ export function TaskAssignmentsPanel({
   projectId,
   templateId,
   editable,
+  canRevoke = editable,
 }: TaskAssignmentsPanelProps) {
   const queryClient = useQueryClient()
   const teamsQuery = useProjectTeams(projectId)
@@ -207,6 +209,7 @@ export function TaskAssignmentsPanel({
             <AssignmentEditor
               assignment={selectedAssignment}
               editable={editable}
+              canRevoke={canRevoke}
               key={`${selectedTeam.id}:${selectedAssignment?.id ?? 'new'}`}
               parameters={templateQuery.data.parameters}
               pending={upsertMutation.isPending || revokeMutation.isPending}
@@ -232,6 +235,7 @@ function AssignmentEditor({
   assignment,
   parameters,
   editable,
+  canRevoke,
   pending,
   onSubmit,
   onRevoke,
@@ -240,6 +244,7 @@ function AssignmentEditor({
   assignment?: Assignment
   parameters: TaskParameter[]
   editable: boolean
+  canRevoke: boolean
   pending: boolean
   onSubmit: (payload: UpsertAssignmentPayload) => Promise<Assignment>
   onRevoke: () => void
@@ -405,8 +410,8 @@ function AssignmentEditor({
       )}
 
       <footer className={styles.editorFooter}>
-        {!editable && <span>Проект недоступен для изменений</span>}
-        {assignment && !locked && editable && (
+        {!editable && <span>Параметры доступны только для просмотра</span>}
+        {assignment && !locked && canRevoke && (
           <Button
             className={styles.revokeButton}
             disabled={pending}
