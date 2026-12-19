@@ -14,18 +14,33 @@ jobs:
     name: TRACE CI
     runs-on: ubuntu-latest
     timeout-minutes: 25
+
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: trace-core/backend-v2/*.gradle.kts
+
+      - name: Backend tests
+        working-directory: trace-core/backend-v2
+        run: ./gradlew test --no-daemon
+
       - name: Frontend tests
         working-directory: trace-core/frontend
         run: |
           npm ci
           npm test -- --run
+
       - name: Verify production Dockerfiles on PR
         if: github.event_name == 'pull_request'
         working-directory: trace-core
@@ -46,11 +61,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
       - name: Build release
         working-directory: trace-core
         run: |
           docker build -t "trace-ci-backend:$GITHUB_SHA" -f deploy/backend.Dockerfile .
           docker build -t "trace-ci-frontend:$GITHUB_SHA" -f deploy/frontend.Dockerfile --build-arg TRACE_DOMAIN=trace-edu.ru --build-arg KEYCLOAK_DOMAIN=auth.trace-edu.ru .
+      
       - name: Deploy current main only
         shell: bash
         env:
